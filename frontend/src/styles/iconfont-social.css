@@ -1,0 +1,65 @@
+@font-face {
+  font-family: 'iconfont-social';
+  src: url('../assets/fonts/font_1736178.woff2') format('woff2'),
+    url('../assets/fonts/font_1736178.woff') format('woff'),
+    url('../assets/fonts/font_1736178.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+.iconfont-social {
+  font-family: 'iconfont-social' !important;
+  font-size: 16px;
+  font-style: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.icon-douban-fill:before { content: '\e60a'; }
+.icon-zhihu-fill:before { content: '\e608'; }
+.icon-gitee-fill:before { content: '\e6d0'; }
+.icon-qrcode:before { content: '\f08d'; }
+.icon-code:before { content: '\ef79'; }
+.icon-comment:before { content: '\ef7e'; }
+.icon-mail:before { content: '\efae'; }
+.icon-image:before { content: '\f024'; }
+.icon-rss:before { content: '\f09c'; }
+.icon-rss-fill:before { content: '\f09d'; }
+.icon-friends:before { content: '\f133'; }
+.icon-users:before { content: '\f13a'; }
+.icon-github-fill:before { content: '\e768'; }
+.icon-gitlab-fill:before { content: '\e769'; }
+.icon-wechat-fill:before { content: '\e78f'; }
+.icon-weibo-fill:before { content: '\e791'; }
+.icon-bilibili-fill:before { content: '\e75d'; }
+.icon-twitter-fill:before { content: '\e789'; }
+.icon-facebook-fill:before { content: '\e764'; }
+/* 网站 / 自定义链接的兜底图标（复用字体中已存在的 code 字形 \ef79） */
+.icon-link:before { content: '\ef79'; }
+
+/* SVG 社交图标：用 mask + currentColor 着色，与字体图标风格统一 */
+.icon-svg {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.icon-svg:before { content: ''; }
+.icon-douyin     { -webkit-mask-image: url('/img/social/douyin.svg');     mask-image: url('/img/social/douyin.svg'); }
+.icon-xiaohongshu{ -webkit-mask-image: url('/img/social/xiaohongshu.svg');mask-image: url('/img/social/xiaohongshu.svg'); }
+.icon-qq         { -webkit-mask-image: url('/img/social/qq.svg');         mask-image: url('/img/social/qq.svg'); }
+.icon-juejin     { -webkit-mask-image: url('/img/social/juejin.svg');     mask-image: url('/img/social/juejin.svg'); }
+.icon-csdn       { -webkit-mask-image: url('/img/social/csdn.svg');       mask-image: url('/img/social/csdn.svg'); }
+.icon-neteasecloudmusic { -webkit-mask-image: url('/img/social/neteasecloudmusic.svg'); mask-image: url('/img/social/neteasecloudmusic.svg'); }
+.icon-telegram   { -webkit-mask-image: url('/img/social/telegram.svg');   mask-image: url('/img/social/telegram.svg'); }
+.icon-youtube    { -webkit-mask-image: url('/img/social/youtube.svg');    mask-image: url('/img/social/youtube.svg'); }
+.icon-linkedin   { -webkit-mask-image: url('/img/social/linkedin.svg');   mask-image: url('/img/social/linkedin.svg'); }
+.icon-instagram  { -webkit-mask-image: url('/img/social/instagram.svg');  mask-image: url('/img/social/instagram.svg'); }

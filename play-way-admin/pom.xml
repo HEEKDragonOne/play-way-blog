@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.tothefor</groupId>
+        <artifactId>play-way</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>play-way-admin</artifactId>
+    <packaging>jar</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>Play-Way 主启动模块 - 聚合各业务演示模块，提供统一启动入口</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+        </dependency>
+        <!-- P6Spy：SQL 性能分析，通过 application-dev.yml 的 p6spy 开关启用 -->
+        <dependency>
+            <groupId>p6spy</groupId>
+            <artifactId>p6spy</artifactId>
+        </dependency>
+        <!-- Redis：引入后 core 自动切换 StringRedisService + RedisLuaLockService -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <!-- Redisson：分布式锁 RedissonLockService（可重入 + WatchDog）+ 限流令牌桶。
+             配置见 application-dev.yml 的 redisson 段 -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-spring-boot-starter</artifactId>
+        </dependency>
+        <!-- 业务演示模块：传递依赖 core / project / goods / award 四个组件 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-demo</artifactId>
+        </dependency>
+        <!-- 博客后台管理模块：文章、分类、标签、友链、页面、配置与评论 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-blog</artifactId>
+        </dependency>
+        <!-- 对象存储模块：按 playway.storage.type 选择 OSS 实现（默认 minio） -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-storage</artifactId>
+        </dependency>
+        <!-- Sa-Token 认证模块：Redis 持久层、权限接口与异常处理 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-satoken</artifactId>
+        </dependency>
+        <!-- 后台登录验证码模块：图形验证码生成与一次性校验 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-captcha</artifactId>
+        </dependency>
+        <!-- 敏感词模块：黑/白名单检测引擎与后台管理接口 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-sensitive</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>repackage</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <mainClass>com.tothefor.admin.PlayWayApplication</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

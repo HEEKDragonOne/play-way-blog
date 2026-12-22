@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-default-color-scheme="auto">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/img/favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no" />
+    <meta http-equiv="x-ua-compatible" content="ie=edge" />
+    <meta name="theme-color" content="#2f4154" />
+    <meta name="author" content="墨水记忆" />
+    <title>墨水记忆</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('Fluid_Color_Scheme')
+          var fallback = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          var mode = stored === 'dark' || stored === 'light' ? stored : fallback
+          document.documentElement.setAttribute('data-user-color-scheme', mode)
+          document.documentElement.style.colorScheme = mode
+        } catch (e) {
+          /* ignore */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
+    </noscript>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.tothefor</groupId>
+        <artifactId>play-way-components</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>play-way-sensitive</artifactId>
+    <packaging>jar</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>Play-Way 敏感词组件 - 基于 houbb/sensitive-word 的 DFA 引擎，提供黑/白名单检测通用能力</description>
+    <url>www.tothefor.com</url>
+
+    <dependencies>
+        <!-- 核心基础：异常体系、错误码、审计字段填充 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-core</artifactId>
+        </dependency>
+
+        <!-- 敏感词检测核心库（DFA，自带 6W+ 词库、繁简/全半角转换） -->
+        <dependency>
+            <groupId>com.github.houbb</groupId>
+            <artifactId>sensitive-word</artifactId>
+        </dependency>
+
+        <!-- WordType 枚举的 @EnumValue 注解 -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-core</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

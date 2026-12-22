@@ -1,0 +1,81 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### IntelliJ IDEA ###
+.idea/modules.xml
+.idea/jarRepositories.xml
+.idea/compiler.xml
+.idea/libraries/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+console/node_modules
+frontend/node_modules
+play-way-admin-ui/node_modules
+
+### 部署环境变量（含数据库/存储密码，勿提交；只提交 .env.example 模板） ###
+.env
+.env.*
+!.env.example
+# 例外：deploy/ 是分发给用户的快速部署包，其中的 .env 是带默认值的配置模板，
+# 需随包一起分发（用户解压后自行修改密码），故放行
+!deploy/.env
+
+### 容器挂载目录 —— 运行时数据/产物（勿提交，只保留配置类文件） ###
+# 所有挂载统一收在 deploy/ 下，按「模块/类型」组织
+# 数据卷：含真实业务数据，切勿提交
+deploy/postgres/data/
+deploy/minio/data/
+deploy/redis/data/
+# 运行日志：容器持续写入，提交会导致变更面板反复提示
+deploy/backend/logs/
+# 前端构建产物：由 npm run build 生成，一律不提交
+frontend/dist/
+console/dist/
+# deploy/frontend 下的前后台 dist 由用户/发布者现场放入，运行时被 nginx 挂载，不入库：
+# 用「忽略目录内容、保留 .gitkeep」的写法，让空目录结构能入库（挂载源路径需存在）。
+deploy/frontend/frontend/*
+!deploy/frontend/frontend/.gitkeep
+deploy/frontend/console/*
+!deploy/frontend/console/.gitkeep
+# deploy/backend/app.jar 由用户/发布者放入，运行时挂载进容器，不入库
+deploy/backend/app.jar
+
+### Laya 模型权重 / 离线依赖 / HuggingFace 缓存（体积过大，本地保留，不入库） ###
+# 模型权重通过镜像或网盘分发；配置文件（json/tokenizer 等小文件）仍正常入库
+laya-server/
+laya-server/models/**/*.safetensors
+laya-server/models/hub/
+laya-server/models/*.whl
+laya-server/wheels/
+
+### 大模型训练数据（单文件超过 GitHub 100MB 限制，本地保留，不入库） ###
+laya-server/scripts/calibration/train_data_v9/train.jsonl

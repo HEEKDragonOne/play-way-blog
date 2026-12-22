@@ -1,0 +1,171 @@
+services:
+  # --------------------------------------------------------------------------
+  # 1. nginx：静态资源托管 + 反向代理
+  # --------------------------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: playway-nginx
+    restart: always
+    ports:
+      - "${HTTP_PORT:-80}:80"            # 前台博客
+      - "${ADMIN_PORT:-8080}:8080"       # 后台管理
+      # - "443:443"
+    volumes:
+      - ./deploy/nginx/config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx/config/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html/frontend:ro
+      - ./console/dist:/usr/share/nginx/html/console:ro
+    depends_on:
+      - backend
+    networks:
+      - playway-net
+
+  # --------------------------------------------------------------------------
+  # 2. backend：Spring Boot 后端服务
+  # --------------------------------------------------------------------------
+  backend:
+    image: eclipse-temurin:17-jre-alpine
+    container_name: playway-backend
+    restart: always
+    working_dir: /app
+    command: sh -c "java $$JAVA_OPTS -jar /app/app.jar"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-playway}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-root}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:-redis123456}
+      STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m}
+      PLAYWAY_JEV_API_KEY: ${LAYA_API_KEY:-playway-local-laya-key}
+      PLAYWAY_JEV_BASE_URL: http://laya:28990
+      PLAYWAY_PRIVATE_KEY_SECRET: ${PRIVATE_KEY_SECRET:-playway-change-me-2026}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./play-way-admin/target/play-way-admin-1.0.0.jar:/app/app.jar:ro
+      - ./play-way-admin/src/main/resources/application.yml:/app/config/application.yml:ro
+      - ./play-way-admin/src/main/resources/application-dev.yml:/app/config/application-dev.yml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      laya:
+        condition: service_healthy
+    networks:
+      - playway-net
+    ports:
+      - "${BACKEND_PORT:-9090}:9090"
+
+  # --------------------------------------------------------------------------
+  # 3. postgres：业务数据库
+  # --------------------------------------------------------------------------
+  postgres:
+    image: postgres:15.12
+    container_name: playway-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-playway}
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      TZ: Asia/Shanghai
+      PGTZ: Asia/Shanghai
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ./deploy/postgres/data:/var/lib/postgresql/data
+      - ./deploy/postgres/config/00_init.sql:/docker-entrypoint-initdb.d/00_init.sql:ro
+      - ./deploy/postgres/config/blog.sql:/sql-src/blog.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-root} -d ${POSTGRES_DB:-playway}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - playway-net
+
+  # --------------------------------------------------------------------------
+  # 4. minio：对象存储
+  # --------------------------------------------------------------------------
+  minio:
+    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
+    container_name: playway-minio
+    restart: always
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      TZ: Asia/Shanghai
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"       # S3 API
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"   # 控制台
+    volumes:
+      - ./deploy/minio/data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - playway-net
+
+  # --------------------------------------------------------------------------
+  # 5. redis：
+  # --------------------------------------------------------------------------
+  redis:
+    image: redis:7.0.5
+    container_name: playway-redis
+    restart: always
+    command:
+      - sh
+      - -c
+      - exec redis-server --appendonly yes --requirepass "${REDIS_PASSWORD:-redis123456}"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis123456}   # 与 backend 连接密码同源
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-redis123456}    # redis-cli 探针自动认证
+      TZ: Asia/Shanghai
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ./deploy/redis/data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - playway-net
+
+  # --------------------------------------------------------------------------
+  # 6. laya：本地 AI 评论审核服务（JEV /v1/systemone 协议，CPU 离线推理）
+  # --------------------------------------------------------------------------
+  laya:
+    image: theloong/play-way-laya:v9
+    container_name: playway-laya
+    restart: always
+    ports:
+     - "${LAYA_HOST_PORT:-28990}:28990"
+    environment:
+      TZ: Asia/Shanghai
+      LAYA_PORT: 28990
+      LAYA_API_KEY: ${LAYA_API_KEY:-playway-local-laya-key}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('127.0.0.1',28990),2); s.close()\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    # CPU 推理无需 GPU 预留；限制内存防止模型加载失控拖垮宿主机
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    networks:
+      - playway-net
+
+networks:
+  playway-net:
+    driver: bridge

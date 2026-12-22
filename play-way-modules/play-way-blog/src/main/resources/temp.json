@@ -1,0 +1,552 @@
+{
+  // 配置结构版本，升级时用于区分旧数据
+  "schemaVersion": 2,
+  // 宠物资源标识，对应前端 PetId
+  "petId": "pixel-corgi",
+
+  // 显示：整体缩放与透明度
+  "display": {
+    "scale": 0.82,
+    "opacity": 1
+  },
+
+  // 漫游：闲置时的自主移动、停顿与互动判定
+  "roaming": {
+    "enabled": true,
+    "speed": 105,             // 移动速度，像素/秒
+    "pauseMinMs": 900,        // 停顿最小时长，毫秒
+    "pauseMaxMs": 2200,       // 停顿最大时长，毫秒
+    "actionChance": 0.55,     // 停顿时触发动作的概率
+    "interactionRadius": 260, // 与鼠标的互动半径，像素
+    "interactionCooldownMs": 5000 // 互动冷却，毫秒
+  },
+
+  // 风控：监测切标签、复制、连点、开发者工具等行为
+  "security": {
+    "behaviorDetection": true,
+    // 威胁等级衰减时间，键为等级 1/2/3，值为毫秒
+    "decayMs": {
+      "1": 9000,
+      "2": 11000,
+      "3": 7000
+    },
+    // 触发各威胁等级的行为阈值
+    "thresholds": {
+      "tabSwitchesForAngry": 4, // 切换标签次数
+      "copyEventsForAngry": 5,  // 复制事件次数
+      "rapidClickCount": 9,     // 短时间内连点次数
+      "devtoolsEnabled": true   // 是否检测开发者工具
+    }
+  },
+
+  // 台词池：按场景随机取一句，key 与规则中的 pool 对应
+  "messages": {
+    // 点击
+    "click": [
+      "汪汪！",
+      "好开心~",
+      "你在叫我吗？",
+      "摸摸我嘛~",
+      "汪！"
+    ],
+    // 随机互动
+    "random": [
+      "今天也要加油呀",
+      "好无聊呀…",
+      "摇尾巴中~",
+      "汪~",
+      "主人在忙吗？",
+      "伸个懒腰~"
+    ],
+    // 专注结束
+    "focusEnd": [
+      "休息好了，开始工作吧！",
+      "专注结束啦~",
+      "伸个懒腰继续吧"
+    ],
+    // 闲置打盹
+    "sleep": [
+      "困了…先眯一会儿",
+      "ZZZ…",
+      "别打扰我睡觉"
+    ],
+    // 拖动
+    "drag": [
+      "哎哟！",
+      "放我下来~",
+      "汪！"
+    ],
+    // 警戒
+    "alert": [
+      "嗯？",
+      "有情况…",
+      "你在干嘛？",
+      "盯——"
+    ],
+    // 生气
+    "angry": [
+      "汪汪！！",
+      "别搞事！",
+      "我很凶的！",
+      "再试试看？",
+      "哼！"
+    ],
+    // 攻击
+    "attack": [
+      "看我不咬你！",
+      "汪！！",
+      "冲啊——",
+      "别跑！"
+    ]
+  },
+
+  // 行为规则：按 priority 从高到低匹配，命中后执行 actions
+  // id 规则标识，name 后台显示名，enabled 是否启用，priority 优先级，
+  // cooldownMs 冷却时间，stopOnMatch 命中后是否阻止后续规则，
+  // conditions 触发条件，strategy 动作执行方式（sequence 顺序 / random 随机），actions 动作列表
+  "rules": [
+    // 威胁等级 >=3：攻击
+    {
+      "id": "threat-attack",
+      "name": "风控 · 攻击",
+      "enabled": true,
+      "priority": 200,
+      "cooldownMs": 2500,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "threat",
+          "required": true,
+          "filters": [
+            {
+              "field": "threatLevel",
+              "operator": ">=",
+              "value": 3
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "attack",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "attack",
+          "durationMs": 1500
+        }
+      ]
+    },
+    // 威胁等级 >=2：生气
+    {
+      "id": "threat-angry",
+      "name": "风控 · 生气",
+      "enabled": true,
+      "priority": 190,
+      "cooldownMs": 2000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "threat",
+          "required": true,
+          "filters": [
+            {
+              "field": "threatLevel",
+              "operator": ">=",
+              "value": 2
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "angry",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "angry",
+          "durationMs": 1600
+        }
+      ]
+    },
+    // 威胁等级 >=1：警戒
+    {
+      "id": "threat-alert",
+      "name": "风控 · 警戒",
+      "enabled": true,
+      "priority": 180,
+      "cooldownMs": 1800,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "threat",
+          "required": true,
+          "filters": [
+            {
+              "field": "threatLevel",
+              "operator": ">=",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "alert",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "alert",
+          "durationMs": 1500
+        }
+      ]
+    },
+    // 点击宠物：随机挥手/跳跃/失败动作，并打招呼
+    {
+      "id": "click-greeting",
+      "name": "点击打招呼",
+      "enabled": true,
+      "priority": 50,
+      "cooldownMs": 4000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "click",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "randomAnimation",
+          "pool": [
+            "wave",
+            "jump",
+            "failed"
+          ],
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "click",
+          "durationMs": 1800
+        }
+      ]
+    },
+    // 右键宠物：打开配置面板
+    {
+      "id": "right-click-panel",
+      "name": "右键打开面板",
+      "enabled": true,
+      "priority": 100,
+      "cooldownMs": 500,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "rightClick",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "openPanel"
+        }
+      ]
+    },
+    // 开始拖动：跳一下
+    {
+      "id": "drag-start",
+      "name": "拖动开始",
+      "enabled": true,
+      "priority": 90,
+      "cooldownMs": 0,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "dragStart",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "jump",
+          "interrupt": true
+        }
+      ]
+    },
+    // 拖动结束：落地动作并说一句话
+    {
+      "id": "drag-end",
+      "name": "拖动结束",
+      "enabled": true,
+      "priority": 90,
+      "cooldownMs": 1500,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "dragEnd",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "failed",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "drag",
+          "durationMs": 1400
+        }
+      ]
+    },
+    // 双击：开启 30 秒专注模式，期间不打扰用户
+    {
+      "id": "focus-mode",
+      "name": "双击 · 专注模式",
+      "enabled": true,
+      "priority": 80,
+      "cooldownMs": 35000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "dblclick",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "pomodoro",
+          "command": "start",
+          "durationMs": 30000,
+          "label": "专注"
+        },
+        {
+          "type": "showMessage",
+          "text": "专注 30 秒，我不打扰你啦",
+          "durationMs": 2200
+        },
+        {
+          "type": "playAnimation",
+          "animation": "waiting",
+          "interrupt": true
+        }
+      ]
+    },
+    // 专注倒计时结束：提示并恢复
+    {
+      "id": "focus-end",
+      "name": "专注结束",
+      "enabled": true,
+      "priority": 85,
+      "cooldownMs": 7000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "pomodoroComplete",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "randomMessage",
+          "pool": "focusEnd",
+          "durationMs": 2200
+        },
+        {
+          "type": "playAnimation",
+          "animation": "wave",
+          "interrupt": true
+        }
+      ]
+    },
+    // 状态型规则：鼠标靠近并停留则持续注视，远离或静止一段时间后退出
+    // state.exitConditions 退出条件，exitActions 退出时动作，continuous 持续型状态
+    {
+      "id": "mouse-tracking",
+      "name": "移动追踪（状态型）",
+      "enabled": true,
+      "priority": 30,
+      "cooldownMs": 0,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "mouseMove",
+          "required": true,
+          "filters": [
+            {
+              "field": "distanceToPetCenter",
+              "operator": "<",
+              "value": 240
+            }
+          ],
+          "sustainMs": 4000
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "review",
+          "interrupt": true
+        }
+      ],
+      "state": {
+        "exitConditions": [
+          {
+            "type": "mouseMove",
+            "required": false,
+            "filters": [
+              {
+                "field": "distanceToPetCenter",
+                "operator": ">",
+                "value": 420
+              }
+            ],
+            "sustainMs": 3000
+          },
+          {
+            "type": "mouseStill",
+            "required": false,
+            "filters": [
+              {
+                "field": "stillDurationMs",
+                "operator": ">",
+                "value": 3500
+              }
+            ],
+            "sustainMs": 0
+          }
+        ],
+        "exitActions": [
+          {
+            "type": "playAnimation",
+            "animation": "idle",
+            "interrupt": true
+          }
+        ],
+        "continuous": true
+      }
+    },
+    // 定时随机互动：随机挑一个动作和一句话
+    {
+      "id": "random-interaction",
+      "name": "随机互动",
+      "enabled": true,
+      "priority": 10,
+      "cooldownMs": 6000,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "randomTimer",
+          "required": true,
+          "filters": [],
+          "minMs": 12000,
+          "maxMs": 24000
+        }
+      ],
+      "strategy": "random",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "wave"
+        },
+        {
+          "type": "randomMessage",
+          "pool": "random",
+          "durationMs": 1800
+        },
+        {
+          "type": "playAnimation",
+          "animation": "busy"
+        }
+      ]
+    },
+    // 长时间无操作：打盹
+    {
+      "id": "idle-sleep",
+      "name": "闲置打盹",
+      "enabled": true,
+      "priority": 5,
+      "cooldownMs": 30000,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "idle",
+          "required": true,
+          "filters": [
+            {
+              "field": "idleMs",
+              "operator": ">",
+              "value": 25000
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "waiting",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "sleep",
+          "durationMs": 2000
+        }
+      ]
+    },
+    // 鼠标移入打招呼，默认关闭
+    {
+      "id": "mouse-enter-shy",
+      "name": "鼠标靠近打招呼",
+      "enabled": false,
+      "priority": 30,
+      "cooldownMs": 8000,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "mouseEnter",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "wave",
+          "interrupt": true
+        },
+        {
+          "type": "showMessage",
+          "text": "嗨！",
+          "durationMs": 1500
+        }
+      ]
+    }
+  ]
+}

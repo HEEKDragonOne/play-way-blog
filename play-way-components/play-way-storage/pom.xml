@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.tothefor</groupId>
+        <artifactId>play-way-components</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>play-way-storage</artifactId>
+    <packaging>jar</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>Play-Way 对象存储模块 - 基于 AWS SDK v2 的 S3 协议统一实现，一套 StorageService 通过 endpoint 切换 MinIO/阿里云 OSS/腾讯云 COS/华为云 OBS</description>
+    <url>www.tothefor.com</url>
+
+    <dependencies>
+        <!-- Spring Boot 自动配置：@AutoConfiguration / @ConditionalOnProperty / @ConfigurationProperties -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+
+        <!-- SLF4J -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+        </dependency>
+
+        <!-- Lombok -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+
+        <!--
+            AWS SDK v2 S3 客户端：一套 S3 协议通吃 MinIO / 阿里云 OSS / 腾讯云 COS / 华为云 OBS。
+            版本由根 pom 的 software.amazon.awssdk:bom 统一管理。
+            - s3：putObject / getObject / deleteObject / headObject 等通用存读能力，
+              并内置 S3Presigner（预签名 URL），无需单独引入 presigner 模块。
+        -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+        </dependency>
+        <!--
+            说明：不再需要为每家云厂商引入各自的 SDK。
+            MinIO/OSS/COS/OBS 均兼容 S3 协议，仅需改 endpoint + region + 密钥 + bucket + path-style。
+            厂商专有增值能力（如 OSS 图片处理、COS 极速转码）不在 S3 通用协议范围内，
+            如后续确有需要，再在此按需引入对应厂商 SDK 作为旁路。
+        -->
+    </dependencies>
+
+</project>

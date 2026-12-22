@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.tothefor</groupId>
+        <artifactId>play-way-components</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>play-way-mail</artifactId>
+    <packaging>jar</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>Play-Way 邮件通用模块 - 统一的 SMTP 邮件发送能力，未配置时自动降级为日志兜底；不含任何业务模板</description>
+    <url>www.tothefor.com</url>
+
+    <dependencies>
+        <!-- Spring Boot 邮件 starters：提供 jakarta.mail API 与 JavaMail 实现 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- Spring Boot 自动装配：@AutoConfiguration / @EnableConfigurationProperties -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-autoconfigure</artifactId>
+        </dependency>
+
+        <!-- Thymeleaf 核心：模板渲染（不引入 starter，避免干扰 Web MVC 的视图自动配置） -->
+        <dependency>
+            <groupId>org.thymeleaf</groupId>
+            <artifactId>thymeleaf</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

@@ -1,0 +1,30 @@
+{
+  "name": "playway-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --mode development",
+    "build": "vite build --mode production",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@vueuse/core": "^15.1.0",
+    "bootstrap": "^4.6.2",
+    "github-markdown-css": "^5.8.1",
+    "highlight.js": "^11.12.0",
+    "markdown-it": "^15.0.3",
+    "naive-ui": "^2.45.3",
+    "nprogress": "^0.2.0",
+    "pinia": "^2.3.1",
+    "three": "^0.180.0",
+    "tocbot": "^4.36.8",
+    "typed.js": "^3.0.0",
+    "vue": "^3.5.47",
+    "vue-router": "^4.6.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^7.3.8"
+  }
+}

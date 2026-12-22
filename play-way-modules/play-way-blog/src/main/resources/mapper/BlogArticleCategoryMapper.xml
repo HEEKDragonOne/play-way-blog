@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.blog.mapper.BlogArticleCategoryMapper">
+
+    <select id="countGroupByCategory" resultType="java.util.Map">
+        SELECT category_id AS "categoryId", COUNT(*) AS "articleCount"
+        FROM blog_article_category
+        GROUP BY category_id
+    </select>
+
+    <select id="countDistinctOfPublished" resultType="long">
+        SELECT COUNT(DISTINCT category_id)
+        FROM blog_article_category
+        WHERE article_id IN (SELECT id FROM blog_article WHERE status = 2)
+    </select>
+
+    <insert id="insertBatch">
+        INSERT INTO blog_article_category (article_id, category_id)
+        VALUES
+        <foreach collection="list" item="e" separator=",">
+            (#{e.articleId}, #{e.categoryId})
+        </foreach>
+    </insert>
+
+</mapper>

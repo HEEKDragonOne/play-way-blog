@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ExternalStorageConfigurationManager" enabled="true" />
+  <component name="MavenProjectsManager">
+    <option name="originalFiles">
+      <list>
+        <option value="$PROJECT_DIR$/pom.xml" />
+      </list>
+    </option>
+    <option name="ignoredFiles">
+      <set>
+        <option value="$PROJECT_DIR$/play-way-components/play-way-assist/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-award/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-checkin/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-draw/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-goods/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-grade/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-invite/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-project/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-rank/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-task/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-team/pom.xml" />
+      </set>
+    </option>
+  </component>
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_17" default="true" project-jdk-name="corretto-17" project-jdk-type="JavaSDK" />
+</project>

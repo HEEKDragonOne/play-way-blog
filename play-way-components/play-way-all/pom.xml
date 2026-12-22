@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.tothefor</groupId>
+        <artifactId>play-way-components</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>play-way-all</artifactId>
+    <packaging>jar</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>Play-Way 聚合模块 - 引入所有 play-way 组件模块，方便一键引入全部能力</description>
+    <url>www.tothefor.com</url>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-storage</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-satoken</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-captcha</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-mail</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-jev</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-sensitive</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

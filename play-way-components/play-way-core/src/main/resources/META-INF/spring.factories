@@ -1,0 +1,5 @@
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+  com.tothefor.core.config.CoreAutoConfiguration,\
+  com.tothefor.core.config.XssAutoConfiguration,\
+  com.tothefor.core.config.RateLimiterAutoConfiguration,\
+  com.tothefor.core.config.IdempotentAutoConfiguration

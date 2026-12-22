@@ -1,0 +1,185 @@
+server:
+  port: 9090
+
+spring:
+  application:
+    name: play-way-admin
+  # 标准 Spring Boot 单数据源配置，所有模块共用该 DataSource（PostgreSQL）
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/playway}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:root}
+    driver-class-name: org.postgresql.Driver
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  # 文件上传大小限制（封面图、头像、正文图片等），与 deploy 配置及 nginx 保持一致
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  # Spring Boot 3 的 Redis 配置前缀为 spring.data.redis（旧 spring.redis 已废弃）
+  data:
+    redis:
+      host: redis
+      port: 6379
+      database: 11
+      password: ${SPRING_DATA_REDIS_PASSWORD:}   # 无密码时注释掉
+      timeout: 10s
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 3s
+  # Redisson（限流令牌桶 + 分布式锁）由 redisson-spring-boot-starter 自动装配，
+  # 连接信息直接复用上面的 spring.data.redis，无需再单独配置 redisson 块。
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  mapper-locations: classpath*:mapper/**/*.xml
+
+# P6Spy SQL 性能分析开关：true 开启（打印每条 SQL 与耗时），false/删除则关闭
+# 具体日志格式见 classpath:spy.properties
+p6spy: true
+
+# 对象存储配置：基于 AWS SDK v2 的 S3 协议统一实现
+# 切换厂商只需改 endpoint + region + access-key + secret-key + bucket + path-style，业务代码零改动：
+#   MinIO  : endpoint=http://host:9000            region=us-east-1(占位)  path-style=true
+#   阿里云OSS: endpoint=https://oss-cn-hangzhou.aliyuncs.com  region=cn-hangzhou  path-style=false
+#   腾讯云COS: endpoint=https://cos.ap-shanghai.myqcloud.com  region=ap-shanghai   path-style=false
+#   华为云OBS: endpoint=https://obs.cn-north-4.myhuaweicloud.com region=cn-north-4 path-style=false
+# 未配置 endpoint 时存储服务不装配，仅告警，不影响应用启动
+playway:
+  # 用户体系安全配置：主密钥用于 AES 加密用户 RSA 私钥后再落库，生产环境务必用环境变量覆盖
+  security:
+    private-key-secret: ${PRIVATE_KEY_SECRET:playway-change-me-2026}
+    login-fail-max: 5
+    lock-minutes: 10
+  # 前台邮箱验证码登录/注册
+  portal:
+    code-ttl-minutes: 5          # 邮箱验证码有效期（分钟）
+    code-length: 6               # 验证码位数
+    code-max-attempts: 5         # 验证码最大错误尝试次数（超过后作废，防止暴力破解）
+    nickname-cooldown-days: 5    # 用户名修改冷却期（天）：两次修改之间的最小间隔（一天一次）
+  mail:
+    enabled: ${PLAYWAY_MAIL_ENABLED:true}  # true=发送真实邮件；false=仅日志兜底（开发/未配置SMTP时使用）
+    host: ${PLAYWAY_MAIL_HOST:smtp.qq.com}
+    port: ${PLAYWAY_MAIL_PORT:465}
+    username: ${PLAYWAY_MAIL_USERNAME:xxxxxx@qq.com}
+    password: ${PLAYWAY_MAIL_PASSWORD:}
+    from: ${PLAYWAY_MAIL_FROM:墨水记忆}  # 发件人显示昵称（收件人看到的名字）；真实发件地址始终是 username
+    ssl: ${PLAYWAY_MAIL_SSL:true}
+    # 邮件模板：通用变量（站点名称、标题）动态填充到模板，业务方可在发送时覆盖
+    template:
+      prefix: templates/mail/    # 模板前缀（相对 classpath 根，实际路径 templates/mail/）
+      suffix: .html              # 模板后缀
+      default-name: default      # 默认模板名（templates/mail/default.html）
+      cache: true                # 是否缓存模板
+      site-name: 墨水记忆        # 注入 ${siteName}
+      title: 墨水记忆            # 注入 ${title}（业务发送时可覆盖为具体标题）
+  # JEV 内容决策：默认对接本地 Laya 服务（laya-server，兼容 JEV /v1/systemone 协议）
+  # 调用失败或服务未启动时自动降级为人工审核；也可用环境变量覆盖（Docker 内 base-url 用 http://laya:28990）
+  jev:
+    enabled: ${PLAYWAY_JEV_ENABLED:true}                  # 评论自动审核还需后台开关 comment_auto_moderate=true 才生效
+    api-key: ${PLAYWAY_JEV_API_KEY:playway-local-laya-key} # 与 laya-server/config/laya.env 的 LAYA_API_KEY 一致
+    base-url: ${PLAYWAY_JEV_BASE_URL:http://127.0.0.1:28990}
+    model: ${PLAYWAY_JEV_MODEL:play-way-v9}               # 本地微调的全面模型（需在 Laya 注册，见 laya.env）
+    timeout: 10s                                         # 本地 CPU 推理，给足超时避免首次加载抖动
+    max-retries: 1
+    retry-backoff: 500ms
+    safe-threshold: 0.80                                 # 兼容旧字段；新版审核改用下方 noul 双阈值
+    # 纯模型三态审核：审核完全交由模型，不接任何写死规则。risk = max(general, ad, fraud)
+    #   risk >= reject-threshold -> REJECT（明确违规）
+    #   risk <= pass-threshold   -> PASS（拿稳合规）
+    #   其余（灰区）             -> MANUAL（拿不稳，转人工）
+    # 阈值在 play-way-v4 的 272 条独立标注集上校准，并在 play-way-v9 的 274 条独立集复核：
+    #   v9 复核结果——违规 144/144 拒绝（漏拒 0）、正常 129/130 通过（误杀 1）、AUC 0.9999，
+    #   正常样本平均 risk 0.0077、违规平均 0.9992，沿用该双阈值无需调整。
+    noul-reject-threshold: 0.60                          # 达到此概率判 REJECT
+    noul-pass-threshold: 0.10                            # 低于等于此概率判 PASS，两者之间转人工
+  # 全局接口鉴权（默认拦截所有 /api/**，仅白名单放行）
+  auth:
+    # 放行白名单（Ant 风格）：命中即匿名可访问，其余一律要求登录
+    exclude-paths:
+      - # 静态资源
+      - /*.html
+      - /**/*.html
+      - /**/*.css
+      - /**/*.js
+      - # 公共路径
+      - /favicon.ico
+      - /error
+      # 后台登录链路
+      - /api/admin/auth/code
+      - /api/admin/auth/code/verify
+      - /api/admin/auth/login
+      # 前台登录链路与公开配置
+      - /api/blog/auth/code
+      - /api/blog/auth/login
+      - /api/blog/auth/register
+      - /api/blog/auth/config
+      # 前台公开只读接口（游客可浏览；评论提交也匿名，提交后待审核）
+      - /api/blog/articles/**
+      - /api/blog/search
+      - /api/blog/categories/**
+      - /api/blog/tags/**
+      - /api/blog/links/list
+      - /api/blog/pages/**
+      - /api/blog/stats
+      - /api/blog/stats/visit
+      - /api/blog/settings/list
+      - /api/blog/pet-config
+      - /api/blog/comments/**
+    # 仅后台用户（SYS_USER）可访问的前缀（防止前台 token 越权）
+    admin-prefixes:
+      - /api/admin/
+      - /api/storage/
+    # 仅前台用户（WEB_USER）可访问的前缀（登录态接口）
+    portal-prefixes:
+      - /api/blog/auth/
+  storage:
+    provider: minio              # 仅用于日志打点：minio/aliyun/tencent/huawei/aws
+    endpoint: http://minio:9000
+    region: us-east-1            # MinIO 占位即可；云厂商必须填桶所在真实 region（参与 SigV4 签名）
+    access-key: ${STORAGE_ACCESS_KEY:minioadmin}
+    secret-key: ${STORAGE_SECRET_KEY:minioadmin}
+    bucket: blog
+    path-style: true             # MinIO 自建必须 true；云厂商建议 false
+    presign-expire-seconds: 600  # 私有桶预签名 URL 有效期（秒）
+    public-read: true            # 自动设匿名读桶策略，保证 /files/ 可直连取图
+    public-url-prefix: /files    # nginx /files 反代前缀
+    # 对外域名，生成绝对图片 URL 给前端；本地开发默认留空走相对路径，生产由 docker 环境变量注入
+    public-host: ${STORAGE_PUBLIC_HOST:}
+
+# Sa-Token 权限认证（play-way-satoken 模块；沿用框架内置参数）
+sa-token:
+  token-name: Authorization
+  timeout: 2592000              # token 有效期（秒），30 天
+  active-timeout: 1800          # 无操作自动续期前有效期（秒）
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-read-cookie: false         # 关闭 cookie 鉴权，从根源杜绝 CSRF
+  is-read-header: true
+  # jwt秘钥
+  jwt-secret-key: abcdefghijklmnopqrstuvwxyz
+
+# 后台登录验证码（play-way-captcha 模块）
+captcha:
+  enable: true                  # 置 false 关闭验证码，前端会自动跳过校验
+  type: MATH                    # MATH 算式 / CHAR 字符
+  category: CIRCLE              # LINE 线段 / CIRCLE 圆圈 / SHEAR 扭曲
+  number-length: 1              # 算式验证码的数字位数
+  char-length: 4                # 字符验证码长度
+
+# XSS 过滤开关（play-way-core 模块）：默认关闭，置 true 启用全局请求清洗
+xss:
+ enabled: true
+ excludes: /api/blog/articles
+ url-patterns: /*
+
+logging:
+  level:
+    com.tothefor: info

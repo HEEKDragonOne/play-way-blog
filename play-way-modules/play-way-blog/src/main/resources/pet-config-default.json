@@ -1,0 +1,513 @@
+{
+  "schemaVersion": 2,
+  "petId": "pixel-corgi",
+  "display": {
+    "scale": 0.82,
+    "opacity": 1
+  },
+  "roaming": {
+    "enabled": true,
+    "speed": 105,
+    "pauseMinMs": 900,
+    "pauseMaxMs": 2200,
+    "actionChance": 0.55,
+    "interactionRadius": 260,
+    "interactionCooldownMs": 5000
+  },
+  "security": {
+    "behaviorDetection": true,
+    "decayMs": {
+      "1": 9000,
+      "2": 11000,
+      "3": 7000
+    },
+    "thresholds": {
+      "tabSwitchesForAngry": 4,
+      "copyEventsForAngry": 5,
+      "rapidClickCount": 9,
+      "devtoolsEnabled": true
+    }
+  },
+  "messages": {
+    "click": [
+      "汪汪！",
+      "好开心~",
+      "你在叫我吗？",
+      "摸摸我嘛~",
+      "汪！"
+    ],
+    "random": [
+      "今天也要加油呀",
+      "好无聊呀…",
+      "摇尾巴中~",
+      "汪~",
+      "主人在忙吗？",
+      "伸个懒腰~"
+    ],
+    "focusEnd": [
+      "休息好了，开始工作吧！",
+      "专注结束啦~",
+      "伸个懒腰继续吧"
+    ],
+    "sleep": [
+      "困了…先眯一会儿",
+      "ZZZ…",
+      "别打扰我睡觉"
+    ],
+    "drag": [
+      "哎哟！",
+      "放我下来~",
+      "汪！"
+    ],
+    "alert": [
+      "嗯？",
+      "有情况…",
+      "你在干嘛？",
+      "盯——"
+    ],
+    "angry": [
+      "汪汪！！",
+      "别搞事！",
+      "我很凶的！",
+      "再试试看？",
+      "哼！"
+    ],
+    "attack": [
+      "看我不咬你！",
+      "汪！！",
+      "冲啊——",
+      "别跑！"
+    ]
+  },
+  "rules": [
+    {
+      "id": "threat-attack",
+      "name": "风控 · 攻击",
+      "enabled": true,
+      "priority": 200,
+      "cooldownMs": 2500,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "threat",
+          "required": true,
+          "filters": [
+            {
+              "field": "threatLevel",
+              "operator": ">=",
+              "value": 3
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "attack",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "attack",
+          "durationMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "threat-angry",
+      "name": "风控 · 生气",
+      "enabled": true,
+      "priority": 190,
+      "cooldownMs": 2000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "threat",
+          "required": true,
+          "filters": [
+            {
+              "field": "threatLevel",
+              "operator": ">=",
+              "value": 2
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "angry",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "angry",
+          "durationMs": 1600
+        }
+      ]
+    },
+    {
+      "id": "threat-alert",
+      "name": "风控 · 警戒",
+      "enabled": true,
+      "priority": 180,
+      "cooldownMs": 1800,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "threat",
+          "required": true,
+          "filters": [
+            {
+              "field": "threatLevel",
+              "operator": ">=",
+              "value": 1
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "alert",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "alert",
+          "durationMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "click-greeting",
+      "name": "点击打招呼",
+      "enabled": true,
+      "priority": 50,
+      "cooldownMs": 4000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "click",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "randomAnimation",
+          "pool": [
+            "wave",
+            "jump",
+            "failed"
+          ],
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "click",
+          "durationMs": 1800
+        }
+      ]
+    },
+    {
+      "id": "right-click-panel",
+      "name": "右键打开面板",
+      "enabled": true,
+      "priority": 100,
+      "cooldownMs": 500,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "rightClick",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "openPanel"
+        }
+      ]
+    },
+    {
+      "id": "drag-start",
+      "name": "拖动开始",
+      "enabled": true,
+      "priority": 90,
+      "cooldownMs": 0,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "dragStart",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "jump",
+          "interrupt": true
+        }
+      ]
+    },
+    {
+      "id": "drag-end",
+      "name": "拖动结束",
+      "enabled": true,
+      "priority": 90,
+      "cooldownMs": 1500,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "dragEnd",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "failed",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "drag",
+          "durationMs": 1400
+        }
+      ]
+    },
+    {
+      "id": "focus-mode",
+      "name": "双击 · 专注模式",
+      "enabled": true,
+      "priority": 80,
+      "cooldownMs": 35000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "dblclick",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "pomodoro",
+          "command": "start",
+          "durationMs": 30000,
+          "label": "专注"
+        },
+        {
+          "type": "showMessage",
+          "text": "专注 30 秒，我不打扰你啦",
+          "durationMs": 2200
+        },
+        {
+          "type": "playAnimation",
+          "animation": "waiting",
+          "interrupt": true
+        }
+      ]
+    },
+    {
+      "id": "focus-end",
+      "name": "专注结束",
+      "enabled": true,
+      "priority": 85,
+      "cooldownMs": 7000,
+      "stopOnMatch": true,
+      "conditions": [
+        {
+          "type": "pomodoroComplete",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "randomMessage",
+          "pool": "focusEnd",
+          "durationMs": 2200
+        },
+        {
+          "type": "playAnimation",
+          "animation": "wave",
+          "interrupt": true
+        }
+      ]
+    },
+    {
+      "id": "mouse-tracking",
+      "name": "移动追踪（状态型）",
+      "enabled": true,
+      "priority": 30,
+      "cooldownMs": 0,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "mouseMove",
+          "required": true,
+          "filters": [
+            {
+              "field": "distanceToPetCenter",
+              "operator": "<",
+              "value": 240
+            }
+          ],
+          "sustainMs": 4000
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "review",
+          "interrupt": true
+        }
+      ],
+      "state": {
+        "exitConditions": [
+          {
+            "type": "mouseMove",
+            "required": false,
+            "filters": [
+              {
+                "field": "distanceToPetCenter",
+                "operator": ">",
+                "value": 420
+              }
+            ],
+            "sustainMs": 3000
+          },
+          {
+            "type": "mouseStill",
+            "required": false,
+            "filters": [
+              {
+                "field": "stillDurationMs",
+                "operator": ">",
+                "value": 3500
+              }
+            ],
+            "sustainMs": 0
+          }
+        ],
+        "exitActions": [
+          {
+            "type": "playAnimation",
+            "animation": "idle",
+            "interrupt": true
+          }
+        ],
+        "continuous": true
+      }
+    },
+    {
+      "id": "random-interaction",
+      "name": "随机互动",
+      "enabled": true,
+      "priority": 10,
+      "cooldownMs": 6000,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "randomTimer",
+          "required": true,
+          "filters": [],
+          "minMs": 12000,
+          "maxMs": 24000
+        }
+      ],
+      "strategy": "random",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "wave"
+        },
+        {
+          "type": "randomMessage",
+          "pool": "random",
+          "durationMs": 1800
+        },
+        {
+          "type": "playAnimation",
+          "animation": "busy"
+        }
+      ]
+    },
+    {
+      "id": "idle-sleep",
+      "name": "闲置打盹",
+      "enabled": true,
+      "priority": 5,
+      "cooldownMs": 30000,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "idle",
+          "required": true,
+          "filters": [
+            {
+              "field": "idleMs",
+              "operator": ">",
+              "value": 25000
+            }
+          ]
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "waiting",
+          "interrupt": true
+        },
+        {
+          "type": "randomMessage",
+          "pool": "sleep",
+          "durationMs": 2000
+        }
+      ]
+    },
+    {
+      "id": "mouse-enter-shy",
+      "name": "鼠标靠近打招呼",
+      "enabled": false,
+      "priority": 30,
+      "cooldownMs": 8000,
+      "stopOnMatch": false,
+      "conditions": [
+        {
+          "type": "mouseEnter",
+          "required": true,
+          "filters": []
+        }
+      ],
+      "strategy": "sequence",
+      "actions": [
+        {
+          "type": "playAnimation",
+          "animation": "wave",
+          "interrupt": true
+        },
+        {
+          "type": "showMessage",
+          "text": "嗨！",
+          "durationMs": 1500
+        }
+      ]
+    }
+  ]
+}

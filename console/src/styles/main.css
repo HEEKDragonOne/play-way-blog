@@ -1,0 +1,258 @@
+/* ============================================================
+ * Playway Console 设计令牌 (Design Tokens)
+ * 所有自定义样式统一引用变量，保证浅/深主题一致、便于维护。
+ * ============================================================ */
+:root {
+  color-scheme: light;
+
+  /* 品牌色 */
+  --brand: #30a9de;
+  --brand-strong: #1d8fc4;
+  --brand-soft: rgba(48, 169, 222, 0.12);
+  --brand-gradient: linear-gradient(135deg, #30a9de, #6ed0f0);
+
+  /* 表面层级 */
+  --bg-app: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #f7f9fc;
+  --bg-hover: rgba(48, 169, 222, 0.06);
+
+  /* 文字 */
+  --text-1: #1f2d3d;
+  --text-2: #566172;
+  --text-3: #8a94a6;
+  --text-inverse: #ffffff;
+
+  /* 边框与分隔 */
+  --border: #e8ecf2;
+  --border-strong: #dce2ea;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 2px rgba(24, 39, 60, 0.04), 0 2px 8px rgba(24, 39, 60, 0.03);
+  --shadow-md: 0 2px 6px rgba(24, 39, 60, 0.05), 0 8px 24px rgba(24, 39, 60, 0.06);
+  --shadow-lg: 0 12px 32px rgba(24, 39, 60, 0.12);
+
+  /* 侧边栏 */
+  --sider-bg: #1c2b3a;
+  --sider-bg-2: #22303f;
+  --sider-text: rgba(255, 255, 255, 0.72);
+  --sider-text-dim: rgba(255, 255, 255, 0.42);
+  --sider-active-bg: rgba(48, 169, 222, 0.18);
+  --sider-group-label: rgba(255, 255, 255, 0.34);
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* 成功/警告/危险 */
+  --success: #5cc9a7;
+  --warning: #f2a65a;
+  --danger: #e8788a;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --brand: #5cc4f0;
+  --brand-strong: #7fd4f5;
+  --brand-soft: rgba(92, 196, 240, 0.16);
+  --brand-gradient: linear-gradient(135deg, #4fb6e6, #7fdcf5);
+
+  --bg-app: #121821;
+  --bg-surface: #1a222e;
+  --bg-elevated: #202a38;
+  --bg-subtle: #1e2835;
+  --bg-hover: rgba(92, 196, 240, 0.1);
+
+  --text-1: #e6edf5;
+  --text-2: #aab6c6;
+  --text-3: #7d8a9c;
+  --text-inverse: #ffffff;
+
+  --border: #2a3646;
+  --border-strong: #374558;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.16);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.44);
+
+  --sider-bg: #141d28;
+  --sider-bg-2: #1a2532;
+  --sider-text: rgba(255, 255, 255, 0.74);
+  --sider-text-dim: rgba(255, 255, 255, 0.4);
+  --sider-active-bg: rgba(92, 196, 240, 0.18);
+  --sider-group-label: rgba(255, 255, 255, 0.32);
+
+  --success: #5cc9a7;
+  --warning: #f2b06b;
+  --danger: #ee8b9b;
+  --upload-mask: rgba(0, 0, 0, 0.55);
+}
+
+/* ============================================================
+ * 基础重置
+ * ============================================================ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--bg-app);
+  color: var(--text-1);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 滚动条 */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+  background: var(--border-strong);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-3);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* NProgress */
+#nprogress .bar {
+  height: 2px;
+  background: var(--brand);
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px var(--brand), 0 0 5px var(--brand);
+}
+
+/* ============================================================
+ * 路由过渡
+ * ============================================================ */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.fade-slide-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.fade-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* ============================================================
+ * 通用布局类
+ * ============================================================ */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* 统一页面卡片质感 */
+.page-card {
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border) !important;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.page-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.text-muted {
+  color: var(--text-3);
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.cover-thumb {
+  width: 64px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--bg-subtle);
+  display: block;
+}
+
+.table-title {
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.table-subtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 380px;
+}
+
+.chart-box {
+  height: 320px;
+}
+
+.markdown-editor-wrap .md-editor {
+  border-radius: var(--radius-md);
+}
+
+/* 卡片标题统一微调 */
+.page-card.n-card > .n-card-header,
+.n-card > .n-card-header {
+  padding-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+  .chart-box {
+    height: 260px;
+  }
+}

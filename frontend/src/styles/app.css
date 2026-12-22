@@ -1,0 +1,370 @@
+:root {
+  --font-family-sans-serif: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+}
+
+html {
+  /* 不使用全局 smooth：用户滚轮下滑时，若此时有程序化平滑滚动（往下箭头、
+     目录锚点等）同时运行，两种滚动会互相打断，视觉上表现为「往回抖一下」。
+     需要平滑的场合由 JS 显式传 behavior: 'smooth'。 */
+  /* 关闭滚动锚定：文章卡片异步渲染撑高页面时，浏览器会自动顶偏视口，
+     表现为「进入/刷新页面后自动下滑一段」。禁用后由路由瞬时回顶控制位置。 */
+  overflow-anchor: none;
+}
+
+body {
+  min-height: 100%;
+}
+
+/* 鼠标点击飘字：动态插入 body，样式必须全局生效。
+   上移 160px 并在 3s 内淡出，效果与参考文章的 jQuery animate 一致。 */
+.click-text-effect {
+  position: absolute;
+  z-index: 9991;
+  pointer-events: none;
+  font-weight: bold;
+  font-size: 18px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  animation: click-text-float 3s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes click-text-float {
+  to {
+    transform: translateY(-160px);
+    opacity: 0;
+  }
+}
+
+/* github-markdown-css 默认给 .markdown-body 白底；
+   站点卡片/正文颜色由主题变量控制，这里让正文背景跟随容器，避免暗色模式下白底浅字。 */
+.markdown-body {
+  background-color: transparent;
+}
+
+/* Mac 风格代码块：窗口圆点 + 语言/复制/折叠头 + 行号 */
+.markdown-body figure.highlight.mac-code {
+  --code-bg: #f6f8fa;
+  --code-border: rgba(27, 31, 36, 0.08);
+  --code-divider: rgba(27, 31, 36, 0.08);
+  --code-muted: #8c959f;
+  --code-text: #24292f;
+  position: relative;
+  margin: 1.25rem 0 1.5rem;
+  overflow: hidden;
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  background: var(--code-bg);
+  box-shadow: 0 1px 2px rgba(27, 31, 36, 0.04);
+}
+
+.markdown-body figure.highlight.mac-code .code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--code-divider);
+  user-select: none;
+}
+
+.markdown-body figure.highlight.mac-code .mac-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.markdown-body figure.highlight.mac-code .mac-dot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.markdown-body figure.highlight.mac-code .mac-dot-red {
+  background: #ff5f56;
+}
+.markdown-body figure.highlight.mac-code .mac-dot-yellow {
+  background: #ffbd2e;
+}
+.markdown-body figure.highlight.mac-code .mac-dot-green {
+  background: #27c93f;
+}
+
+.markdown-body figure.highlight.mac-code .code-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--code-muted);
+  font-size: 12px;
+}
+
+.markdown-body figure.highlight.mac-code .code-lang {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.markdown-body figure.highlight.mac-code .code-action {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.markdown-body figure.highlight.mac-code .code-action:hover {
+  color: var(--code-text);
+}
+
+.markdown-body figure.highlight.mac-code .code-chevron {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 0.2s ease;
+}
+
+.markdown-body figure.highlight.mac-code.is-collapsed .code-chevron {
+  transform: rotate(-135deg) translate(-1px, -1px);
+}
+
+.markdown-body figure.highlight.mac-code.is-collapsed .code-body {
+  display: none;
+}
+
+.markdown-body figure.highlight.mac-code .code-body {
+  overflow-x: auto;
+}
+
+.markdown-body figure.highlight.mac-code .code-body table,
+.markdown-body figure.highlight.mac-code .code-body tr,
+.markdown-body figure.highlight.mac-code .code-body td {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.markdown-body figure.highlight.mac-code .code-body pre {
+  margin: 0;
+  padding: 14px 18px 18px;
+  background: transparent;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.markdown-body figure.highlight.mac-code .code-body td.gutter pre {
+  padding: 14px 12px 18px 16px;
+  border-right: 1px solid var(--code-divider);
+  border-radius: 0;
+  background: var(--code-bg);
+  text-align: right;
+  color: var(--code-muted);
+}
+
+.markdown-body figure.highlight.mac-code .code-body td.gutter pre span.line,
+.markdown-body figure.highlight.mac-code .code-body td.gutter pre .line {
+  color: var(--code-muted);
+}
+
+.markdown-body figure.highlight.mac-code .code-body code.hljs {
+  padding: 0;
+  background: transparent;
+}
+
+html[data-user-color-scheme='dark'] .markdown-body figure.highlight.mac-code {
+  --code-bg: #1f2633;
+  --code-border: rgba(255, 255, 255, 0.08);
+  --code-divider: rgba(255, 255, 255, 0.08);
+  --code-muted: #8b949e;
+  --code-text: #c9d1d9;
+}
+
+/* 标题锚点定位补偿 */
+/* 标题锚点定位补偿 */
+.navbar .nav-item .nav-link > i {
+  margin-right: 0.25rem;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  scroll-margin-top: 1rem;
+}
+
+.markdown-body .anchorjs-link-left {
+  margin-left: -0.85em;
+  padding-right: 0.1em;
+  float: none;
+}
+
+.markdown-body .anchorjs-link {
+  opacity: 0;
+  font-weight: normal;
+  color: var(--sec-text-color);
+}
+
+.markdown-body .anchorjs-link::before {
+  content: '#';
+}
+
+.markdown-body h1:hover .anchorjs-link,
+.markdown-body h2:hover .anchorjs-link,
+.markdown-body h3:hover .anchorjs-link,
+.markdown-body h4:hover .anchorjs-link,
+.markdown-body h5:hover .anchorjs-link,
+.markdown-body h6:hover .anchorjs-link {
+  opacity: 1;
+}
+
+[data-user-color-scheme='dark'] .code-widget-light {
+  color: #bababa;
+}
+
+/* 搜索弹窗（复用 Fluid 的 Bootstrap Modal 结构） */
+#modalSearch {
+  z-index: 1060;
+}
+
+#modalSearch .modal-content {
+  background-color: var(--board-bg-color);
+  color: var(--text-color);
+  border: 0;
+  border-radius: 0.3rem;
+}
+
+#modalSearch .modal-header {
+  border-bottom: 1px solid var(--line-color);
+}
+
+#modalSearch .close {
+  color: var(--text-color);
+  text-shadow: none;
+  opacity: 0.6;
+}
+
+#modalSearch .close:hover {
+  opacity: 1;
+}
+
+#local-search-result {
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+#local-search-result .list-group-item {
+  color: var(--text-color);
+  border: 0;
+  background-color: transparent;
+}
+
+#local-search-result .list-group-item:hover {
+  color: var(--link-hover-color);
+  background-color: var(--link-hover-bg-color);
+}
+
+/* 图片预览 */
+.n-modal.image-preview-modal,
+.image-preview-modal .n-modal {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+.image-preview-modal img {
+  display: block;
+  max-width: 92vw;
+  max-height: 88vh;
+  margin: 0 auto;
+  border-radius: 4px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+/* NProgress */
+#nprogress .bar {
+  background: #29d;
+  height: 3px;
+}
+
+#nprogress .peg {
+  box-shadow: 0 0 10px #29d, 0 0 5px #29d;
+}
+
+/* 移动端九宫格菜单的动画延迟由内联样式控制 */
+.mobile-grid-cell,
+.mobile-grid-group-header {
+  animation-fill-mode: both;
+}
+
+/* About 页头像与内容 */
+.about-content .markdown-body {
+  margin-bottom: 0;
+}
+
+/* 分类页层级缩进 */
+.category-sub .category-collapse {
+  padding-left: 0;
+}
+
+/* 标签云 */
+.tagcloud a {
+  line-height: 1.2;
+}
+
+/* 页面顶部标题过长的处理 */
+.banner-text .h2 {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* 文章图片懒加载占位 */
+.markdown-body img[lazyload],
+.markdown-body img[loading='lazy'] {
+  background-color: transparent;
+}
+
+/* ============================================================
+   全屏背景模式（后台「站点设置 - 外观与布局」可切换）
+   html.full-bg-mode 由 useFullBackground 按配置 + 当前页面切换。
+   只做一件事：把当前页面背景图铺满整个视口。
+   导航栏、背景色、正文卡片、页脚、文字颜色一律保持站点原样，
+   这里不做任何半透明 / 毛玻璃 / 改色处理。
+   ============================================================ */
+html.full-bg-mode body {
+  background-image: var(--full-bg-image);
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+/* 顶部 Banner 撑满首屏，并去掉自身背景让全屏背景图透出；其余（含遮罩、文字）保持原样 */
+html.full-bg-mode .header-inner {
+  height: 100vh !important;
+}
+
+html.full-bg-mode .banner {
+  background: none !important;
+}
+
+/* 全屏模式只保留背景图本身：禁止 Banner 自带的黑色遮罩叠在图片上 */
+html.full-bg-mode .banner .mask {
+  background-color: transparent !important;
+}
+
+/* 移动端：固定背景在 iOS 上表现不稳，改为随滚动平铺 */
+@media (max-width: 767px) {
+  html.full-bg-mode body {
+    background-attachment: scroll;
+  }
+}

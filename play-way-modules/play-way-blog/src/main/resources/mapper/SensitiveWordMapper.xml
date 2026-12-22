@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.blog.mapper.SensitiveWordMapper">
+
+    <insert id="insertBatch">
+        INSERT INTO pw_sensitive_word (word, word_type, category, enabled, remark)
+        VALUES
+        <foreach collection="list" item="e" separator=",">
+            (#{e.word}, #{e.wordType.value}, #{e.category}, #{e.enabled}, #{e.remark})
+        </foreach>
+        ON CONFLICT (word, word_type) DO NOTHING
+    </insert>
+
+    <select id="selectEnabledWords" resultType="java.lang.String">
+        SELECT word
+        FROM pw_sensitive_word
+        WHERE word_type = #{wordType.value}
+          AND enabled = true
+        ORDER BY word
+    </select>
+
+</mapper>

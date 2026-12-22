@@ -1,0 +1,11 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# 环境变量：本地私人覆盖文件（.env / .env.local 等）不提交；
+# 本地与生产两份配置需提交，团队共享，改代理地址时直接改这两个文件。
+.env
+.env.*
+!.env.development
+!.env.production

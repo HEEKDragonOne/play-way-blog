@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.blog.mapper.BlogArticleMapper">
+
+    <select id="selectArticlePage" resultType="com.tothefor.blog.pojo.entity.BlogArticle">
+        SELECT a.id,
+               a.lt_uuid,
+               a.title,
+               a.excerpt,
+               a.index_img,
+               a.banner_img,
+               a.author_id,
+               a.author_name,
+               a.is_top,
+               a.is_category_bar,
+               a.status,
+               a.base_views,
+               a.publish_time,
+               a.create_time,
+               a.update_time
+        FROM blog_article a
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR a.excerpt LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="categoryId != null">
+                AND EXISTS (
+                    SELECT 1 FROM blog_article_category c
+                    WHERE c.article_id = a.id AND c.category_id = #{categoryId}
+                )
+            </if>
+            <if test="tagId != null">
+                AND EXISTS (
+                    SELECT 1 FROM blog_article_tag t
+                    WHERE t.article_id = a.id AND t.tag_id = #{tagId}
+                )
+            </if>
+        </where>
+        ORDER BY a.is_top DESC, a.publish_time DESC, a.create_time DESC
+    </select>
+
+</mapper>
