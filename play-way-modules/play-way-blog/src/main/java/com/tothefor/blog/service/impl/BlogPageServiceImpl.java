@@ -13,7 +13,7 @@ import com.tothefor.blog.pojo.vo.PageVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -185,11 +185,8 @@ public class BlogPageServiceImpl implements BlogPageService {
             return;
         }
         List<BlogPageSocial> entities = socials.stream().map(social -> {
-            BlogPageSocial entity = new BlogPageSocial();
+            BlogPageSocial entity = MapstructUtils.convert(social, BlogPageSocial.class);
             entity.setPageId(pageId);
-            entity.setPlatform(social.getPlatform());
-            entity.setUrl(social.getUrl());
-            entity.setIcon(social.getIcon());
             entity.setSort(social.getSort() == null ? 0 : social.getSort());
             return entity;
         }).toList();
@@ -234,15 +231,8 @@ public class BlogPageServiceImpl implements BlogPageService {
      * @return 页面出参
      */
     private PageVO toVO(BlogPage page, List<BlogPageSocial> socials) {
-        PageVO vo = new PageVO();
-        BeanUtils.copyProperties(page, vo);
-        List<PageSocialVO> socialVos = new ArrayList<>();
-        for (BlogPageSocial social : socials) {
-            PageSocialVO socialVo = new PageSocialVO();
-            BeanUtils.copyProperties(social, socialVo);
-            socialVos.add(socialVo);
-        }
-        vo.setSocials(socialVos);
+        PageVO vo = MapstructUtils.convert(page, PageVO.class);
+        vo.setSocials(MapstructUtils.convert(socials, PageSocialVO.class));
         return vo;
     }
 }

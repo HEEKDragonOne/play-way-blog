@@ -11,7 +11,7 @@ import com.tothefor.blog.pojo.vo.CategoryVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -52,8 +52,7 @@ public class BlogCategoryServiceImpl implements BlogCategoryService {
                         row -> ((Number) row.get("articleCount")).longValue()));
         Map<Long, CategoryVO> voMap = new LinkedHashMap<>();
         for (BlogCategory category : categories) {
-            CategoryVO vo = new CategoryVO();
-            BeanUtils.copyProperties(category, vo);
+            CategoryVO vo = MapstructUtils.convert(category, CategoryVO.class);
             vo.setArticleCount(directCounts.getOrDefault(category.getId(), 0L).intValue());
             voMap.put(category.getId(), vo);
         }
@@ -76,7 +75,7 @@ public class BlogCategoryServiceImpl implements BlogCategoryService {
         checkName(bo.getName(), null);
         Long parentId = normalizeParentId(bo.getParentId());
         checkParent(parentId, null);
-        BlogCategory category = new BlogCategory();
+        BlogCategory category = MapstructUtils.convert(bo, BlogCategory.class);
         category.setName(bo.getName().trim());
         category.setParentId(parentId);
         category.setDescription(bo.getDescription());

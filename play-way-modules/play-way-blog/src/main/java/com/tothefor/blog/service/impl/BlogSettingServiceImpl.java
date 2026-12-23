@@ -7,7 +7,7 @@ import com.tothefor.blog.pojo.entity.BlogSetting;
 import com.tothefor.blog.mapper.BlogSettingMapper;
 import com.tothefor.blog.service.BlogSettingService;
 import com.tothefor.blog.pojo.vo.SettingVO;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -139,8 +139,7 @@ public class BlogSettingServiceImpl extends ServiceImpl<BlogSettingMapper, BlogS
      * @return 配置出参
      */
     private SettingVO toVO(BlogSetting setting) {
-        SettingVO vo = new SettingVO();
-        BeanUtils.copyProperties(setting, vo);
+        SettingVO vo = MapstructUtils.convert(setting, SettingVO.class);
         return vo;
     }
 }

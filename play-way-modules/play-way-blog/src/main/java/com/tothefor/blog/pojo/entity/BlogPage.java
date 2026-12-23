@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.tothefor.blog.pojo.vo.PageVO;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -13,6 +15,7 @@ import java.time.LocalDateTime;
 /** 博客独立页面实体 */
 @Data
 @TableName("blog_page")
+@AutoMapper(target = PageVO.class)
 public class BlogPage implements Serializable {
 
     /** 序列化版本号 */

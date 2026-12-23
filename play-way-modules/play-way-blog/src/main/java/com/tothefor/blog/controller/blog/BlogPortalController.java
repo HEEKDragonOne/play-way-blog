@@ -19,7 +19,7 @@ import com.tothefor.blog.pojo.vo.PetConfigVO;
 import com.tothefor.blog.pojo.vo.SettingVO;
 import com.tothefor.blog.pojo.vo.TagVO;
 import com.tothefor.core.entity.PageResult;
-import cn.hutool.extra.servlet.JakartaServletUtil;
+import com.tothefor.core.util.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -166,7 +166,7 @@ public class BlogPortalController {
     /** 记录一次站点访问，由前台页面切换时调用 */
     @PostMapping("/stats/visit")
     public void recordVisit(HttpServletRequest request) {
-        siteVisitService.record(JakartaServletUtil.getClientIP(request));
+        siteVisitService.record(IpUtils.getClientIp(request));
     }
 
     /**

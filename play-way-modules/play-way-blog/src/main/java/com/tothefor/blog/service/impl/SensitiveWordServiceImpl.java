@@ -12,7 +12,7 @@ import com.tothefor.blog.mapper.SensitiveWordMapper;
 import com.tothefor.blog.service.SensitiveWordService;
 import com.tothefor.blog.pojo.vo.SensitiveWordVO;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -80,7 +80,7 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
         String word = requireWord(bo);
         WordType type = requireType(bo);
         checkDuplicate(word, type, null);
-        SensitiveWord entity = new SensitiveWord();
+        SensitiveWord entity = MapstructUtils.convert(bo, SensitiveWord.class);
         entity.setWord(word);
         entity.setWordType(type);
         entity.setCategory(normalizeCategory(bo.getCategory()));
@@ -293,8 +293,7 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
      * 实体转出参。
      */
     private SensitiveWordVO toVO(SensitiveWord entity) {
-        SensitiveWordVO vo = new SensitiveWordVO();
-        BeanUtils.copyProperties(entity, vo);
+        SensitiveWordVO vo = MapstructUtils.convert(entity, SensitiveWordVO.class);
         return vo;
     }
 }

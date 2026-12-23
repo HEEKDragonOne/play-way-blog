@@ -45,6 +45,8 @@ const SETTING_KEY_MAP = {
   comment_anonymous: 'commentAnonymous',
   register_enabled: 'registerEnabled',
   comment_auto_moderate: 'commentAutoModerate',
+  cabinet_enabled: 'cabinetEnabled',
+  cabinet_anonymous: 'cabinetAnonymous',
 }
 
 /** 站点配置：前端 camelCase -> 后端 snake_case */
@@ -57,7 +59,7 @@ const FRONTEND_SETTING_KEYS = new Set(Object.values(SETTING_KEY_MAP))
 
 const BOOLEAN_SETTING_KEYS = new Set([
   'category_bar', 'toc', 'search', 'parallax', 'comment_anonymous', 'register_enabled',
-  'comment_auto_moderate',
+  'comment_auto_moderate', 'cabinet_enabled', 'cabinet_anonymous',
 ])
 const NUMBER_SETTING_KEYS = new Set(['per_page'])
 

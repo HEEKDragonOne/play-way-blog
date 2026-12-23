@@ -9,7 +9,7 @@ import com.tothefor.blog.service.BlogLinkService;
 import com.tothefor.blog.pojo.vo.LinkVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -50,8 +50,9 @@ public class BlogLinkServiceImpl extends ServiceImpl<BlogLinkMapper, BlogLink> i
     @Override
     public Long createLink(LinkSaveBO bo) {
         check(bo);
-        BlogLink link = new BlogLink();
-        fill(link, bo);
+        BlogLink link = MapstructUtils.convert(bo, BlogLink.class);
+        link.setTitle(bo.getTitle().trim());
+        link.setLink(bo.getLink().trim());
         link.setSort(bo.getSort() == null ? 0 : bo.getSort());
         link.setStatus(bo.getStatus() == null ? 1 : bo.getStatus());
         save(link);
@@ -84,13 +85,6 @@ public class BlogLinkServiceImpl extends ServiceImpl<BlogLinkMapper, BlogLink> i
      * @param link 友情链接实体
      * @param bo   友情链接入参
      */
-    private void fill(BlogLink link, LinkSaveBO bo) {
-        link.setTitle(bo.getTitle().trim());
-        link.setLink(bo.getLink().trim());
-        link.setAvatar(bo.getAvatar());
-        link.setIntro(bo.getIntro());
-    }
-
     /**
      * 校验友情链接必填字段。
      *
@@ -126,8 +120,6 @@ public class BlogLinkServiceImpl extends ServiceImpl<BlogLinkMapper, BlogLink> i
      * @return 友情链接出参
      */
     private LinkVO toVO(BlogLink link) {
-        LinkVO vo = new LinkVO();
-        BeanUtils.copyProperties(link, vo);
-        return vo;
+        return MapstructUtils.convert(link, LinkVO.class);
     }
 }

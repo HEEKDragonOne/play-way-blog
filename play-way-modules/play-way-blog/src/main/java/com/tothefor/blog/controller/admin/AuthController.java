@@ -1,7 +1,7 @@
 package com.tothefor.blog.controller.admin;
 
 import com.tothefor.core.annotation.RepeatSubmit;
-import cn.hutool.extra.servlet.JakartaServletUtil;
+import com.tothefor.core.util.IpUtils;
 import com.tothefor.blog.pojo.bo.LoginBO;
 import com.tothefor.blog.service.BlogUserService;
 import com.tothefor.blog.pojo.vo.LoginVO;
@@ -28,7 +28,7 @@ public class AuthController {
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping("/login")
     public LoginVO login(@RequestBody LoginBO bo, HttpServletRequest request) {
-        String ip = JakartaServletUtil.getClientIP(request);
+        String ip = IpUtils.getClientIp(request);
         return blogUserService.login(bo, ip);
     }
 

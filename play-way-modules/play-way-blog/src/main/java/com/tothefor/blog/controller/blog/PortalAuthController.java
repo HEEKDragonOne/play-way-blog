@@ -2,7 +2,7 @@ package com.tothefor.blog.controller.blog;
 
 import cn.dev33.satoken.annotation.SaCheckLogin;
 import com.tothefor.core.annotation.RepeatSubmit;
-import cn.hutool.extra.servlet.JakartaServletUtil;
+import com.tothefor.core.util.IpUtils;
 import com.tothefor.blog.pojo.bo.EmailCodeBO;
 import com.tothefor.blog.pojo.bo.PortalLoginBO;
 import com.tothefor.blog.pojo.bo.PortalRegisterBO;
@@ -47,7 +47,7 @@ public class PortalAuthController {
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping("/login")
     public PortalLoginVO login(@Valid @RequestBody PortalLoginBO bo, HttpServletRequest request) {
-        return portalUserService.login(bo, JakartaServletUtil.getClientIP(request));
+        return portalUserService.login(bo, IpUtils.getClientIp(request));
     }
 
     /** 邮箱注册（注册开关开启时可用） */
@@ -56,7 +56,7 @@ public class PortalAuthController {
     @RateLimiter(key = "'register:' + #bo.email", time = 60, count = 5, limitType = LimitType.IP,
             message = "操作太频繁，请稍后再试")
     public PortalLoginVO register(@Valid @RequestBody PortalRegisterBO bo, HttpServletRequest request) {
-        return portalUserService.register(bo, JakartaServletUtil.getClientIP(request));
+        return portalUserService.register(bo, IpUtils.getClientIp(request));
     }
 
     /** 退出登录 */

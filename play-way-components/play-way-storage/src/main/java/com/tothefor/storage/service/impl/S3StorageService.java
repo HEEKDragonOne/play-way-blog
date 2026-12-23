@@ -111,7 +111,13 @@ public class S3StorageService implements StorageService {
 
     @Override
     public String upload(InputStream inputStream, long size, String contentType, String originalFilename) {
-        String objectKey = buildObjectKey(originalFilename);
+        return upload(inputStream, size, contentType, originalFilename, DEFAULT_MODULE);
+    }
+
+    @Override
+    public String upload(InputStream inputStream, long size, String contentType,
+                         String originalFilename, String module) {
+        String objectKey = buildObjectKey(originalFilename, module);
         try {
             PutObjectRequest.Builder builder = PutObjectRequest.builder()
                     .bucket(properties.getBucket())
@@ -163,6 +169,14 @@ public class S3StorageService implements StorageService {
     }
 
     @Override
+    public InputStream download(String objectKey) {
+        return client.getObject(GetObjectRequest.builder()
+                .bucket(properties.getBucket())
+                .key(objectKey)
+                .build());
+    }
+
+    @Override
     public String generateUrl(String objectKey) {
         if (objectKey == null || objectKey.trim().isEmpty()) {
             return "";
@@ -195,12 +209,19 @@ public class S3StorageService implements StorageService {
     }
 
     /**
-     * 生成对象键：{@code article/yyyy/MM/<uuid>.<ext>}。
-     * 扩展名只保留合法字母数字，避免原始文件名中的路径字符进入 objectKey。
+     * 生成对象键：{@code <module>/yyyy/MM/<uuid>.<ext>}。
+     * 模块前缀与扩展名均做白名单校验，避免原始文件名或调用方参数中的路径字符进入 objectKey。
      */
-    private String buildObjectKey(String originalFilename) {
+    private String buildObjectKey(String originalFilename, String module) {
+        String safeModule = DEFAULT_MODULE;
+        if (module != null) {
+            String candidate = module.trim().toLowerCase(Locale.ROOT);
+            if (candidate.matches("[a-z0-9_-]{1,32}")) {
+                safeModule = candidate;
+            }
+        }
         String datePath = LocalDate.now().format(DATE_DIR);
-        return DEFAULT_MODULE + "/" + datePath + "/"
+        return safeModule + "/" + datePath + "/"
                 + UUID.randomUUID().toString().replace("-", "")
                 + extractExtension(originalFilename);
     }

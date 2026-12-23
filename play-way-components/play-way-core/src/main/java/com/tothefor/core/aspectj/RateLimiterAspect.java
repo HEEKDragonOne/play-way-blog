@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.annotation.RateLimiter;
 import com.tothefor.core.enums.LimitType;
+import com.tothefor.core.util.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
@@ -31,8 +32,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.lang.reflect.Method;
 import java.net.InetAddress;
-
-import static cn.hutool.extra.servlet.JakartaServletUtil.getClientIP;
 
 /** 限流切面 */
 @Slf4j
@@ -126,7 +125,7 @@ public class RateLimiterAspect implements BeanFactoryAware {
         HttpServletRequest request = getCurrentRequest();
         sb.append(request == null ? "unknown" : request.getRequestURI()).append(":");
         if (rateLimiter.limitType() == LimitType.IP) {
-            sb.append(getClientIP(request)).append(":");
+            sb.append(IpUtils.getClientIp(request)).append(":");
         } else if (rateLimiter.limitType() == LimitType.CLUSTER) {
             sb.append(INSTANCE_ID).append(":");
         }

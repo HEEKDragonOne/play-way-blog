@@ -75,6 +75,12 @@ const routes = [
     meta: { page: 'links' },
   },
   {
+    path: '/cabinet/',
+    name: 'cabinet',
+    component: () => import('@/views/CabinetView.vue'),
+    meta: { page: 'cabinet' },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/views/LoginView.vue'),

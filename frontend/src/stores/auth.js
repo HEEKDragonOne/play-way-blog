@@ -11,7 +11,12 @@ import {
 export const useAuthStore = defineStore('auth', () => {
   const token = ref(getPortalToken())
   const user = ref(null)
-  const config = ref({ commentAnonymous: false, registerEnabled: true })
+  const config = ref({
+    commentAnonymous: false,
+    registerEnabled: true,
+    cabinetEnabled: true,
+    cabinetAnonymous: false,
+  })
   const configLoaded = ref(false)
   const profileLoading = ref(false)
 

@@ -28,7 +28,7 @@ import com.tothefor.satoken.core.domain.LoginUser;
 import com.tothefor.satoken.core.enums.UserType;
 import com.tothefor.satoken.utils.LoginHelper;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -398,8 +398,7 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
 
     /** 使用批量读取的登录安全状态组装出参 */
     private UserVO toVO(BlogUser user, Integer failCount, Long remainSeconds) {
-        UserVO vo = new UserVO();
-        BeanUtils.copyProperties(user, vo);
+        UserVO vo = MapstructUtils.convert(user, UserVO.class);
         vo.setManageable(!PROTECTED_ADMIN.equalsIgnoreCase(StrUtil.trim(user.getUsername())));
         vo.setLoginFailCount(failCount == null ? 0 : failCount);
         long remain = remainSeconds == null ? 0L : remainSeconds;

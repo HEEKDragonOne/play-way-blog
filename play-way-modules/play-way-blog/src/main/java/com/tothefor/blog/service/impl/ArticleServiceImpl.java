@@ -23,7 +23,7 @@ import com.tothefor.core.BizErrors;
 import com.tothefor.core.entity.PageResult;
 import com.tothefor.core.util.IdWorker;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -462,8 +462,7 @@ public class ArticleServiceImpl implements BlogArticleService {
         List<ArticleVO> result = new ArrayList<>(articles.size());
         for (int i = 0; i < articles.size(); i++) {
             BlogArticle article = articles.get(i);
-            ArticleVO vo = new ArticleVO();
-            BeanUtils.copyProperties(article, vo);
+            ArticleVO vo = MapstructUtils.convert(article, ArticleVO.class);
             vo.setCategoryIds(categoryMap.getOrDefault(article.getId(), Collections.emptyList()));
             vo.setTagIds(tagMap.getOrDefault(article.getId(), Collections.emptyList()));
             vo.setViews((int) displayViews.get(i).longValue());
@@ -479,8 +478,7 @@ public class ArticleServiceImpl implements BlogArticleService {
      * @return 文章出参
      */
     private ArticleVO toVO(BlogArticle article) {
-        ArticleVO vo = new ArticleVO();
-        BeanUtils.copyProperties(article, vo);
+        ArticleVO vo = MapstructUtils.convert(article, ArticleVO.class);
         vo.setCategoryIds(articleCategoryMapper.selectList(Wrappers.<BlogArticleCategory>lambdaQuery()
                         .eq(BlogArticleCategory::getArticleId, article.getId())
                         .select(BlogArticleCategory::getCategoryId))

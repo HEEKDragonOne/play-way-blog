@@ -261,12 +261,18 @@ public class PortalUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser>
     public PortalConfigVO config() {
         PortalConfigVO vo = new PortalConfigVO();
         Map<String, String> values = settingService.getConfigValues(
-                List.of(PortalConstants.KEY_COMMENT_ANONYMOUS, PortalConstants.KEY_REGISTER_ENABLED));
+                List.of(PortalConstants.KEY_COMMENT_ANONYMOUS, PortalConstants.KEY_REGISTER_ENABLED,
+                        PortalConstants.KEY_CABINET_ENABLED, PortalConstants.KEY_CABINET_ANONYMOUS));
         vo.setCommentAnonymous(BlogSettingService.parseBoolean(
                 values.get(PortalConstants.KEY_COMMENT_ANONYMOUS), false));
         // 注册开关默认开启，与 registerEnabled() 保持一致
         vo.setRegisterEnabled(BlogSettingService.parseBoolean(
                 values.get(PortalConstants.KEY_REGISTER_ENABLED), true));
+        // 文件柜分享默认开启，匿名分享默认关闭
+        vo.setCabinetEnabled(BlogSettingService.parseBoolean(
+                values.get(PortalConstants.KEY_CABINET_ENABLED), true));
+        vo.setCabinetAnonymous(BlogSettingService.parseBoolean(
+                values.get(PortalConstants.KEY_CABINET_ANONYMOUS), false));
         return vo;
     }
 

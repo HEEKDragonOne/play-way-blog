@@ -21,6 +21,7 @@ import {
   useMessage,
 } from 'naive-ui'
 import {
+  ArchiveOutline,
   ChatbubbleEllipsesOutline,
   DocumentTextOutline,
   FolderOutline,
@@ -70,6 +71,7 @@ const menuOptions = [
       { label: '标签管理', key: '/tags', icon: renderIcon(PricetagsOutline) },
       { label: '评论管理', key: '/comments', icon: renderIcon(ChatbubbleEllipsesOutline) },
       { label: '敏感词管理', key: '/sensitive-words', icon: renderIcon(ShieldOutline) },
+      { label: '文件柜管理', key: '/cabinet', icon: renderIcon(ArchiveOutline) },
       { label: '友链管理', key: '/links', icon: renderIcon(LinkOutline) },
     ],
   },

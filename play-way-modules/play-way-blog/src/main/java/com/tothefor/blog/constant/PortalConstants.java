@@ -15,6 +15,12 @@ public final class PortalConstants {
     /** 是否开启 JEV 评论自动审核的配置键（默认关闭：提交后一律待人工审核） */
     public static final String KEY_COMMENT_AUTO_MODERATE = "comment_auto_moderate";
 
+    /** 是否开启文件柜分享的配置键（默认开启：关闭后禁止寄件，取件不受影响） */
+    public static final String KEY_CABINET_ENABLED = "cabinet_enabled";
+
+    /** 是否允许匿名使用文件柜分享的配置键（默认关闭：未登录必须先登录） */
+    public static final String KEY_CABINET_ANONYMOUS = "cabinet_anonymous";
+
     /** 评论被 JEV 判定违规时的拒绝备注前缀（写入 content 之外的日志留痕，不改原文） */
     public static final String COMMENT_REJECT_REASON_PREFIX = "[JEV-auto-reject] ";
 

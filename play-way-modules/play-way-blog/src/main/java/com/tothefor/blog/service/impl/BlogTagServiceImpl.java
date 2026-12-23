@@ -11,7 +11,7 @@ import com.tothefor.blog.pojo.vo.TagVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -48,7 +48,7 @@ public class BlogTagServiceImpl implements BlogTagService {
     @Override
     public Long create(TagSaveBO bo) {
         checkName(bo.getName(), null);
-        BlogTag entity = new BlogTag();
+        BlogTag entity = MapstructUtils.convert(bo, BlogTag.class);
         entity.setName(bo.getName().trim());
         entity.setArticleCount(0);
         tagMapper.insert(entity);
@@ -82,8 +82,7 @@ public class BlogTagServiceImpl implements BlogTagService {
      * @return 标签出参
      */
     private TagVO toVO(BlogTag tag, int articleCount) {
-        TagVO vo = new TagVO();
-        BeanUtils.copyProperties(tag, vo);
+        TagVO vo = MapstructUtils.convert(tag, TagVO.class);
         vo.setArticleCount(articleCount);
         return vo;
     }

@@ -22,6 +22,7 @@ export const menu = [
   { key: 'tag', name: '标签', link: '/tags/', icon: 'icon-tags-fill' },
   { key: 'links', name: '友链', link: '/links/', icon: 'icon-link-fill' },
   { key: 'about', name: '关于', link: '/about/', icon: 'icon-author' },
+  { key: 'cabinet', name: '文件柜', link: '/cabinet/', icon: 'icon-list' },
 ]
 
 export const banners = reactive({
@@ -32,6 +33,7 @@ export const banners = reactive({
   tag: '/img/default.jpg',
   about: '/img/default.jpg',
   links: '/img/default.jpg',
+  cabinet: '/img/default.jpg',
   page: '/img/default.jpg',
   '404': '/img/default.jpg',
 })
@@ -81,6 +83,7 @@ export const bannerHeights = reactive({
   tag: 80,
   about: 60,
   links: 60,
+  cabinet: 60,
   page: 60,
   '404': 85,
 })

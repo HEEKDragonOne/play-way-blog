@@ -6,6 +6,7 @@ import com.tothefor.blog.pojo.vo.CommentVO;
 import com.tothefor.core.annotation.RateLimiter;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.core.enums.LimitType;
+import com.tothefor.core.util.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +41,7 @@ public class BlogCommentPortalController {
             message = "评论太频繁，请稍后再试")
     @RepeatSubmit(interval = 5000, message = "请勿重复提交评论")
     public Long submit(@Valid @RequestBody CommentSubmitBO bo, HttpServletRequest request) {
-        return commentService.submitComment(bo, resolveIp(request), request.getHeader("User-Agent"));
+        return commentService.submitComment(bo, IpUtils.getClientIp(request), request.getHeader("User-Agent"));
     }
 
     /**
@@ -52,20 +53,5 @@ public class BlogCommentPortalController {
     @GetMapping("/{ltUuid}")
     public List<CommentVO> listByArticle(@PathVariable String ltUuid) {
         return commentService.listApprovedByArticle(ltUuid);
-    }
-
-    /** 解析客户端真实IP，兼容反向代理 */
-    private String resolveIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getHeader("X-Real-IP");
-        }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-        if (ip != null && ip.contains(",")) {
-            ip = ip.split(",")[0].trim();
-        }
-        return ip;
     }
 }

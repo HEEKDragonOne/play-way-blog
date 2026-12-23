@@ -1,11 +1,14 @@
 package com.tothefor.blog.pojo.bo;
 
+import com.tothefor.blog.pojo.entity.BlogLink;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
 
 /** 友情链接新增/编辑入参 */
 @Data
+@AutoMapper(target = BlogLink.class)
 public class LinkSaveBO implements Serializable {
 
     /** 序列化版本号 */

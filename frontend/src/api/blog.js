@@ -37,6 +37,7 @@ const pendingWrites = new Map()
 function inFlightKey(path, options) {
   const method = (options.method || 'GET').toUpperCase()
   if (method === 'GET' || method === 'HEAD') return null
+  if (options.body instanceof FormData) return null
   const body = options.body == null
     ? ''
     : (typeof options.body === 'string' ? options.body : JSON.stringify(options.body))
@@ -278,5 +279,45 @@ export const blogApi = {
       headers: authHeaders(),
       body: form,
     })
+  },
+}
+
+/** 文件柜公开接口：寄件与口令取件 */
+export const cabinetApi = {
+  /** 分享文本，返回口令与元信息 */
+  shareText(payload) {
+    return request(`${BASE_PATH}/cabinet/share`, {
+      method: 'POST',
+      headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+  },
+
+  /** 上传文件，返回口令与元信息 */
+  uploadFile(file, expireHours, maxViews) {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('expireHours', String(expireHours))
+    form.append('maxViews', String(maxViews))
+    return request(`${BASE_PATH}/cabinet/upload`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: form,
+    })
+  },
+
+  /** 查询分享元信息，不消耗取件次数 */
+  getInfo(code) {
+    return request(`${BASE_PATH}/cabinet/${encodeURIComponent(code)}`)
+  },
+
+  /** 读取文本内容，消耗一次取件额度 */
+  getText(code) {
+    return request(`${BASE_PATH}/cabinet/${encodeURIComponent(code)}/text`)
+  },
+
+  /** 文件下载地址（由浏览器直接发起，消耗一次取件额度） */
+  downloadUrl(code) {
+    return `${BASE_PATH}/cabinet/${encodeURIComponent(code)}/download`
   },
 }

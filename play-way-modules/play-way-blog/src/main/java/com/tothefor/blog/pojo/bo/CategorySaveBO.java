@@ -1,11 +1,14 @@
 package com.tothefor.blog.pojo.bo;
 
+import com.tothefor.blog.pojo.entity.BlogCategory;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
 
 /** 分类新增/编辑入参 */
 @Data
+@AutoMapper(target = BlogCategory.class)
 public class CategorySaveBO implements Serializable {
 
     /** 序列化版本号 */

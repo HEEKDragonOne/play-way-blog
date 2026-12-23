@@ -7,6 +7,7 @@ import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.core.result.Result;
 import com.tothefor.core.service.RedisService;
+import com.tothefor.core.util.IpUtils;
 import com.tothefor.core.util.JsonUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -122,15 +123,8 @@ public class RepeatSubmitAspect {
         }
         // 未登录请求（如前台评论、发验证码）没有 token，用客户端 IP + UA 兜底，
         // 避免不同用户提交相同参数时被误判为同一次重复提交。
-        String forwarded = request.getHeader("X-Forwarded-For");
-        String ip = forwarded != null && !forwarded.isBlank()
-                ? forwarded.split(",")[0].trim()
-                : request.getHeader("X-Real-IP");
-        if (ip == null || ip.isBlank()) {
-            ip = request.getRemoteAddr();
-        }
         String ua = request.getHeader("User-Agent");
-        return (ip == null ? "" : ip) + "|" + (ua == null ? "" : ua);
+        return IpUtils.getClientIp(request) + "|" + (ua == null ? "" : ua);
     }
 
     private HttpServletRequest getCurrentRequest() {

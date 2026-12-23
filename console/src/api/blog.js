@@ -301,4 +301,35 @@ export const blogApi = {
       body: text,
       headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
     }),
+
+  // 文件柜管理
+  pageCabinet: (params) => request(`/cabinet/list${buildQuery(params)}`),
+  getCabinetContent: (id) => request(`/cabinet/${id}/content`),
+  downloadCabinetFile: async (id, title) => {
+    const token = readToken()
+    const response = await fetch(`${BASE_PATH}/cabinet/${id}/download`, {
+      headers: token ? { Authorization: token } : {},
+    })
+    if (!response.ok) {
+      if (response.status === 401) handleUnauthorized()
+      let msg = `下载失败（${response.status}）`
+      try {
+        const body = await response.json()
+        if (body?.message) msg = body.message
+      } catch { /* 非 JSON 响应沿用默认提示 */ }
+      throw new Error(msg)
+    }
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = title || 'file'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  },
+  setCabinetStatus: (id, status) => request(`/cabinet/${id}/status/${status}`, { method: 'PUT' }),
+  deleteCabinet: (id) => request(`/cabinet/${id}`, { method: 'DELETE' }),
+  clearInvalidCabinet: () => request('/cabinet/clear-invalid', { method: 'POST' }),
 }

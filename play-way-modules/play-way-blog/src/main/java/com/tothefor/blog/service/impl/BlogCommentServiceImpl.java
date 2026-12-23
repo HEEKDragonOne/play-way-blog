@@ -26,7 +26,7 @@ import com.tothefor.blog.util.ModerationDecisionResolver;
 import com.tothefor.sensitive.core.SensitiveWordEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.BeanUtils;
+import com.tothefor.core.util.MapstructUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -322,8 +322,6 @@ public class BlogCommentServiceImpl extends ServiceImpl<BlogCommentMapper, BlogC
      * @return 评论出参
      */
     private CommentVO toVO(BlogComment comment) {
-        CommentVO vo = new CommentVO();
-        BeanUtils.copyProperties(comment, vo);
-        return vo;
+        return MapstructUtils.convert(comment, CommentVO.class);
     }
 }

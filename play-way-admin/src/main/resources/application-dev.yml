@@ -132,6 +132,7 @@ playway:
       - /api/blog/settings/list
       - /api/blog/pet-config
       - /api/blog/comments/**
+      - /api/blog/cabinet/**
     # 仅后台用户（SYS_USER）可访问的前缀（防止前台 token 越权）
     admin-prefixes:
       - /api/admin/
@@ -177,7 +178,7 @@ captcha:
 # XSS 过滤开关（play-way-core 模块）：默认关闭，置 true 启用全局请求清洗
 xss:
  enabled: true
- excludes: /api/blog/articles
+ excludes: /api/blog/articles,/api/blog/cabinet/share
  url-patterns: /*
 
 logging:

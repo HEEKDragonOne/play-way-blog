@@ -25,7 +25,8 @@ class MapperXmlRegistrationTest {
             "mapper/BlogArticleCategoryMapper.xml",
             "mapper/BlogArticleTagMapper.xml",
             "mapper/BlogPageSocialMapper.xml",
-            "mapper/SensitiveWordMapper.xml");
+            "mapper/SensitiveWordMapper.xml",
+            "mapper/FileCabinetMapper.xml");
 
     private static final List<String> STATEMENTS = List.of(
             "com.tothefor.blog.mapper.BlogArticleMapper.selectArticlePage",
@@ -38,7 +39,11 @@ class MapperXmlRegistrationTest {
             "com.tothefor.blog.mapper.BlogArticleTagMapper.insertBatch",
             "com.tothefor.blog.mapper.BlogPageSocialMapper.insertBatch",
             "com.tothefor.blog.mapper.SensitiveWordMapper.insertBatch",
-            "com.tothefor.blog.mapper.SensitiveWordMapper.selectEnabledWords");
+            "com.tothefor.blog.mapper.SensitiveWordMapper.selectEnabledWords",
+            "com.tothefor.blog.mapper.FileCabinetMapper.consumeView",
+            "com.tothefor.blog.mapper.FileCabinetMapper.refundView",
+            "com.tothefor.blog.mapper.FileCabinetMapper.selectCabinetPage",
+            "com.tothefor.blog.mapper.FileCabinetMapper.selectInvalid");
 
     private Configuration loadConfig() throws Exception {
         Configuration config = new Configuration();
@@ -92,6 +97,28 @@ class MapperXmlRegistrationTest {
         assertTrue(sql.contains("word_type = ?"), sql);
         assertTrue(sql.contains("enabled = true"), sql);
         assertFalse(sql.contains("SELECT *"), sql);
+    }
+
+    @Test
+    @DisplayName("文件柜取件额度原子校验且列表不取文本内容")
+    void fileCabinetSql() throws Exception {
+        Configuration config = loadConfig();
+        MappedStatement consume = config.getMappedStatement(
+                "com.tothefor.blog.mapper.FileCabinetMapper.consumeView");
+        String consumeSql = consume.getBoundSql(java.util.Map.of("code", "ABCDEF"))
+                .getSql().replaceAll("\\s+", " ").trim();
+        assertTrue(consumeSql.contains("views = views + 1"), consumeSql);
+        assertTrue(consumeSql.contains("expire_time > CURRENT_TIMESTAMP"), consumeSql);
+        assertTrue(consumeSql.contains("views < max_views"), consumeSql);
+
+        MappedStatement page = config.getMappedStatement(
+                "com.tothefor.blog.mapper.FileCabinetMapper.selectCabinetPage");
+        Map<String, Object> param = new HashMap<>();
+        param.put("keyword", "ABC");
+        param.put("onlyInvalid", true);
+        String pageSql = page.getBoundSql(param).getSql().replaceAll("\\s+", " ").trim();
+        assertTrue(pageSql.contains("code ILIKE"), pageSql);
+        assertFalse(pageSql.contains("text_content"), pageSql);
     }
 
     @Test

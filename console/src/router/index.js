@@ -64,6 +64,12 @@ const routes = [
         meta: { title: '敏感词管理', group: '运营' },
       },
       {
+        path: 'cabinet',
+        name: 'cabinet',
+        component: () => import('@/views/FileCabinetView.vue'),
+        meta: { title: '文件柜管理', group: '运营' },
+      },
+      {
         path: 'links',
         name: 'links',
         component: () => import('@/views/LinkView.vue'),
