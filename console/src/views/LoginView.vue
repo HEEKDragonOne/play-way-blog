@@ -75,13 +75,14 @@ const features = [
 ]
 
 async function handleLogin() {
-  try {
-    await formRef.value?.validate()
-  } catch {
-    return
-  }
+  if (loading.value) return
   loading.value = true
   try {
+    try {
+      await formRef.value?.validate()
+    } catch {
+      return
+    }
     // 账号密码与验证码由后端登录接口统一校验（验证码一次性）
     await auth.login({
       username: form.username.trim(),
@@ -171,7 +172,6 @@ async function handleLogin() {
                 v-model:value="form.code"
                 placeholder="验证码"
                 maxlength="8"
-                @keyup.enter="handleLogin"
               >
                 <template #prefix>
                   <n-icon :component="SparklesOutline" />

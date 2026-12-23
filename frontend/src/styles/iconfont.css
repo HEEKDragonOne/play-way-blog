@@ -8,8 +8,17 @@
   font-display: swap;
 }
 
+/* 官方 Remix Icon 字体（Apache-2.0），作为扩展字形补充文件柜等实心图标 */
+@font-face {
+  font-family: 'iconfont-extra';
+  src: url('../assets/fonts/remixicon.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 .iconfont {
-  font-family: 'iconfont' !important;
+  font-family: 'iconfont', 'iconfont-extra' !important;
   font-size: 16px;
   font-style: normal;
   -webkit-font-smoothing: antialiased;
@@ -49,3 +58,6 @@
 .icon-arrowleft:before { content: '\f2c2'; }
 .icon-arrowright:before { content: '\f2c3'; }
 .icon-arrowdown:before { content: '\f2c4'; }
+
+/* 官方 ri-archive-drawer-fill：带抽屉的档案柜 */
+.icon-cabinet-fill:before { content: '\ea45'; }
