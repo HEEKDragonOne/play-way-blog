@@ -36,6 +36,8 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
 
 ## 📑 目录
 
+- [🏗️ 技术架构](#architecture)
+- [🐳 快速部署](#deploy)
 - [🎬 效果展示](#showcase)
     - [明暗主题](#theme-show)
     - [点击特效](#effect-show)
@@ -47,11 +49,46 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
     - [功能总览](#function-list)
     - [安全与风控特色](#security-features)
     - [工程亮点](#highlights)
-- [🏗️ 技术架构](#architecture)
-- [🐳 快速部署](#deploy)
 
 
 ---
+
+
+<a id="architecture"></a>
+
+## 🏗️ 技术架构
+
+| 层次     | 技术选型                                                                            |
+|--------|---------------------------------------------------------------------------------|
+| 前端（前台） | Vue 3、Vite 7、Pinia、Vue Router、Naive UI、markdown-it、tocbot、highlight.js、Three.js |
+| 前端（后台） | Vue 3、Vite 7、Pinia、Naive UI、md-editor-v3、ECharts                                |
+| 后端     | Spring Boot 3.2.6、Java 17、MyBatis-Plus、Sa-Token                                 |
+| 数据库    | PostgreSQL 15（业务数据）+ Redis 7（浏览量、限流、布隆过滤器、会话与锁）                                 |
+| 对象存储   | MinIO（默认），兼容 S3 协议的阿里云/腾讯云/华为云/AWS                                              |
+| 智能审核   | 本地 Laya 服务（28990）+ 微调模型 `play-way-v9`，离线运行（可替换为Jev）                             |
+| 部署     | Docker Compose + nginx 反向代理与静态资源托管                                              |
+
+<a id="deploy"></a>
+
+## 🐳 快速部署
+
+前置：先构建前后端静态产物与后端 jar。
+
+```bash
+git clone https://github.com/HEEKDragonOne/play-way-blog.git
+cd frontend && npm install && npm run build
+cd console && npm install && npm run build
+cd play-way-admin
+mvn package -DskipTests 
+```
+
+一键启动（所有服务均拉取官方镜像或复用已构建好的 Laya 镜像，不再本地构建）：
+
+```bash
+vim .env    # 按需修改数据库密码、MinIO 密码等
+vim play-way-admin/src/main/resources/application-dev.yml # 设置自己的邮箱发送信息
+docker-compose -f ./docker-compose.yml up -d
+```
 
 <a id="showcase"></a>
 
@@ -195,40 +232,5 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
 - **一键编排**：Docker Compose 编排 nginx、backend、PostgreSQL、MinIO、Redis、Laya，nginx 双端口分别对外提供前台与后台，后端
   9090 仅内网访问。
 
-<a id="architecture"></a>
-
-## 🏗️ 技术架构
-
-| 层次     | 技术选型                                                                            |
-|--------|---------------------------------------------------------------------------------|
-| 前端（前台） | Vue 3、Vite 7、Pinia、Vue Router、Naive UI、markdown-it、tocbot、highlight.js、Three.js |
-| 前端（后台） | Vue 3、Vite 7、Pinia、Naive UI、md-editor-v3、ECharts                                |
-| 后端     | Spring Boot 3.2.6、Java 17、MyBatis-Plus、Sa-Token                                 |
-| 数据库    | PostgreSQL 15（业务数据）+ Redis 7（浏览量、限流、布隆过滤器、会话与锁）                                 |
-| 对象存储   | MinIO（默认），兼容 S3 协议的阿里云/腾讯云/华为云/AWS                                              |
-| 智能审核   | 本地 Laya 服务（28990）+ 微调模型 `play-way-v9`，离线运行（可替换为Jev）                             |
-| 部署     | Docker Compose + nginx 反向代理与静态资源托管                                              |
-
-<a id="deploy"></a>
-
-## 🐳 快速部署
-
-前置：先构建前后端静态产物与后端 jar。
-
-```bash
-git clone https://github.com/HEEKDragonOne/play-way-blog.git
-cd frontend && npm install && npm run build
-cd console && npm install && npm run build
-cd play-way-admin
-mvn package -DskipTests 
-```
-
-一键启动（所有服务均拉取官方镜像或复用已构建好的 Laya 镜像，不再本地构建）：
-
-```bash
-vim .env    # 按需修改数据库密码、MinIO 密码等
-vim play-way-admin/src/main/resources/application-dev.yml # 设置自己的邮箱发送信息
-docker-compose -f ./docker-compose.yml up -d
-```
 
 > 墨水记忆 · Play-Way —— 用代码记录，用系统守护每一篇内容。
