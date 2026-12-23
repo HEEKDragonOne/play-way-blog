@@ -4,6 +4,7 @@ import com.tothefor.blog.pojo.bo.CabinetShareBO;
 import com.tothefor.blog.pojo.vo.CabinetContentVO;
 import com.tothefor.blog.pojo.vo.CabinetVO;
 import com.tothefor.blog.service.FileCabinetService;
+import com.tothefor.blog.util.CabinetDownloadUtils;
 import com.tothefor.core.annotation.RateLimiter;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.core.enums.LimitType;
@@ -23,9 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 /** 文件柜公开接口：寄件与口令取件 */
 @RestController
@@ -59,29 +57,31 @@ public class FileCabinetPortalController {
 
     /** 按口令查询分享元信息，不消耗取件次数 */
     @GetMapping("/{code}")
+    @RateLimiter(key = "'cabinet-info'", time = 60, count = 60, limitType = LimitType.IP,
+            message = "查询太频繁，请稍后再试")
     public CabinetVO getInfo(@PathVariable String code) {
         return cabinetService.getInfo(code);
     }
 
     /** 按口令读取文本内容，消耗一次取件额度 */
     @GetMapping("/{code}/text")
+    @RateLimiter(key = "'cabinet-text'", time = 60, count = 30, limitType = LimitType.IP,
+            message = "取件太频繁，请稍后再试")
     public CabinetContentVO consumeText(@PathVariable String code) {
         return cabinetService.consumeText(code);
     }
 
-    /** 按口令下载文件，消耗一次取件额度 */
+    /** 按口令下载文件，消耗一次取件额度；流传输失败时返还额度 */
     @GetMapping("/{code}/download")
+    @RateLimiter(key = "'cabinet-download'", time = 60, count = 30, limitType = LimitType.IP,
+            message = "下载太频繁，请稍后再试")
     public void download(@PathVariable String code, HttpServletResponse response) throws IOException {
         FileCabinetService.CabinetFile file = cabinetService.openFile(code);
-        String filename = URLEncoder.encode(file.title(), StandardCharsets.UTF_8).replace("+", "%20");
-        response.setContentType(file.mimeType() == null
-                ? "application/octet-stream" : file.mimeType());
-        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + filename);
-        if (file.fileSize() != null && file.fileSize() >= 0) {
-            response.setContentLengthLong(file.fileSize());
-        }
-        try (InputStream in = file.inputStream()) {
-            in.transferTo(response.getOutputStream());
+        try {
+            CabinetDownloadUtils.writeAttachment(response, file);
+        } catch (IOException e) {
+            cabinetService.refundView(code);
+            throw e;
         }
     }
 }

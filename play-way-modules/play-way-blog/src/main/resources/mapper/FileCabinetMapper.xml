@@ -14,7 +14,10 @@
     <update id="refundView">
         UPDATE blog_file_cabinet
         SET views = GREATEST(views - 1, 0), update_time = CURRENT_TIMESTAMP
-        WHERE code = #{code} AND views &gt; 0
+        WHERE code = #{code}
+          AND status = 1
+          AND (expire_time IS NULL OR expire_time &gt; CURRENT_TIMESTAMP)
+          AND views &gt; 0
     </update>
 
     <select id="selectCabinetPage" resultType="com.tothefor.blog.pojo.entity.BlogFileCabinet">
@@ -40,7 +43,11 @@
                 AND (code ILIKE CONCAT('%', #{keyword}, '%')
                      OR title ILIKE CONCAT('%', #{keyword}, '%')
                      OR user_id ILIKE CONCAT('%', #{keyword}, '%')
-                     OR nickname ILIKE CONCAT('%', #{keyword}, '%'))
+                     OR nickname ILIKE CONCAT('%', #{keyword}, '%')
+                     OR EXISTS (SELECT 1 FROM blog_user u
+                                WHERE u.lt_uuid::text = blog_file_cabinet.user_id
+                                  AND (u.nickname ILIKE CONCAT('%', #{keyword}, '%')
+                                       OR u.username ILIKE CONCAT('%', #{keyword}, '%'))))
             </if>
             <if test="onlyInvalid != null and onlyInvalid">
                 AND (status = 0
@@ -56,6 +63,7 @@
         FROM blog_file_cabinet
         WHERE (expire_time IS NOT NULL AND expire_time &lt;= #{now})
            OR (max_views IS NOT NULL AND views &gt;= max_views)
+        LIMIT #{limit}
     </select>
 
 </mapper>

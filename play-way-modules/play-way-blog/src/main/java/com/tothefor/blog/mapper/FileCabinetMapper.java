@@ -35,6 +35,6 @@ public interface FileCabinetMapper extends BaseMapper<BlogFileCabinet> {
                                             @Param("keyword") String keyword,
                                             @Param("onlyInvalid") Boolean onlyInvalid);
 
-    /** 查询已过期或已达取件上限的记录，供失效清理使用 */
-    List<BlogFileCabinet> selectInvalid(@Param("now") LocalDateTime now);
+    /** 查询已过期或已达取件上限的记录，供失效清理分批处理使用 */
+    List<BlogFileCabinet> selectInvalid(@Param("now") LocalDateTime now, @Param("limit") int limit);
 }

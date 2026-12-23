@@ -1,6 +1,7 @@
 package com.tothefor.blog.service.impl;
 
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tothefor.blog.constant.PortalConstants;
@@ -14,6 +15,7 @@ import com.tothefor.blog.pojo.vo.CabinetVO;
 import com.tothefor.blog.service.BlogSettingService;
 import com.tothefor.blog.service.FileCabinetService;
 import com.tothefor.blog.service.PortalUserService;
+import com.tothefor.blog.util.CabinetDownloadUtils;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.entity.PageResult;
 import com.tothefor.sensitive.core.SensitiveWordEngine;
@@ -28,6 +30,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -35,11 +38,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -79,6 +84,8 @@ class FileCabinetServiceImplTest {
     static void initTableInfo() {
         TableInfoHelper.initTableInfo(
                 new MapperBuilderAssistant(new MybatisConfiguration(), ""), BlogUser.class);
+        TableInfoHelper.initTableInfo(
+                new MapperBuilderAssistant(new MybatisConfiguration(), ""), BlogFileCabinet.class);
     }
 
     @Test
@@ -267,18 +274,16 @@ class FileCabinetServiceImplTest {
     }
 
     @Test
-    @DisplayName("管理员可手动停用与恢复分享")
+    @DisplayName("管理员可手动停用与恢复分享且只更新状态列")
     void setStatusUpdatesStatus() {
-        BlogFileCabinet entity = new BlogFileCabinet();
-        entity.setId(1L);
-        entity.setStatus(1);
-        when(mapper.selectById(1L)).thenReturn(entity);
+        when(mapper.update(eq(null), any())).thenReturn(1);
 
         service.setStatus(1L, 0);
-        assertEquals(0, entity.getStatus());
         service.setStatus(1L, 1);
-        verify(mapper, times(2)).updateById(entity);
-        assertEquals(1, entity.getStatus());
+
+        verify(mapper, times(2)).update(eq(null), any());
+        verify(mapper, never()).updateById(any(BlogFileCabinet.class));
+        verify(mapper, never()).selectById(anyLong());
     }
 
     @Test
@@ -345,5 +350,108 @@ class FileCabinetServiceImplTest {
 
         CabinetVO vo = service.getInfo("ABC234");
         assertEquals("实时新昵称", vo.getNickname());
+    }
+
+    @Test
+    @DisplayName("口令唯一约束冲突时自动换码重试")
+    void insertRetriesOnDuplicateCode() {
+        when(portalUserService.currentUserOrNull()).thenReturn(null);
+        when(settingService.getBoolean(PortalConstants.KEY_CABINET_ENABLED, true)).thenReturn(true);
+        when(settingService.getBoolean(PortalConstants.KEY_CABINET_ANONYMOUS, false)).thenReturn(true);
+        when(mapper.insert(any(BlogFileCabinet.class)))
+                .thenThrow(new DuplicateKeyException("duplicate key"))
+                .thenReturn(1);
+
+        CabinetShareBO bo = new CabinetShareBO();
+        bo.setText("重试口令内容");
+        CabinetVO vo = service.shareText(bo, "127.0.0.1");
+
+        assertEquals(6, vo.getCode().length());
+        verify(mapper, times(2)).insert(any(BlogFileCabinet.class));
+    }
+
+    @Test
+    @DisplayName("标题与文件名同样执行敏感词校验")
+    void sensitiveWordCheckCoversTitleAndFilename() {
+        when(portalUserService.currentUserOrNull()).thenReturn(null);
+        when(settingService.getBoolean(PortalConstants.KEY_CABINET_ENABLED, true)).thenReturn(true);
+        when(settingService.getBoolean(PortalConstants.KEY_CABINET_ANONYMOUS, false)).thenReturn(true);
+        when(sensitiveWordEngine.contains(anyString())).thenReturn(false);
+        when(sensitiveWordEngine.contains("违禁标题")).thenReturn(true);
+        when(sensitiveWordEngine.contains("违禁文件.txt")).thenReturn(true);
+
+        CabinetShareBO bo = new CabinetShareBO();
+        bo.setTitle("违禁标题");
+        bo.setText("正常正文");
+        assertThrows(BizRuntimeException.class, () -> service.shareText(bo, "127.0.0.1"));
+
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.getOriginalFilename()).thenReturn("违禁文件.txt");
+        assertThrows(BizRuntimeException.class,
+                () -> service.uploadFile(file, 24, 1, "127.0.0.1"));
+        verify(storageProvider, never()).getIfAvailable();
+        verify(mapper, never()).insert(any(BlogFileCabinet.class));
+    }
+
+    @Test
+    @DisplayName("元信息查询不读取 text_content 大字段")
+    void getInfoSelectsWithoutTextContent() {
+        BlogFileCabinet entity = new BlogFileCabinet();
+        entity.setCode("ABC234");
+        entity.setStatus(1);
+        @SuppressWarnings("rawtypes")
+        ArgumentCaptor<Wrapper> captor = ArgumentCaptor.forClass(Wrapper.class);
+        when(mapper.selectOne(captor.capture())).thenReturn(entity);
+
+        service.getInfo("ABC234");
+
+        String sqlSegment = captor.getValue().getSqlSegment();
+        assertFalse(sqlSegment.contains("text_content"));
+        assertTrue(sqlSegment.contains("code"));
+    }
+
+    @Test
+    @DisplayName("文件读取失败时返还已扣取的取件次数")
+    void openFileRefundsViewWhenStorageFails() {
+        BlogFileCabinet entity = new BlogFileCabinet();
+        entity.setCode("ABC234");
+        entity.setStatus(1);
+        entity.setContentType("FILE");
+        entity.setObjectKey("cabinet/2026/12/abc.txt");
+        entity.setMimeType("text/plain");
+        when(mapper.selectOne(any())).thenReturn(entity);
+        when(mapper.consumeView("ABC234")).thenReturn(1);
+        when(storageProvider.getIfAvailable()).thenReturn(null);
+
+        assertThrows(BizRuntimeException.class, () -> service.openFile("ABC234"));
+        verify(mapper).refundView("ABC234");
+    }
+
+    @Test
+    @DisplayName("失效清理分批批量删除并清理对象")
+    void clearInvalidUsesBatchDelete() {
+        BlogFileCabinet first = new BlogFileCabinet();
+        first.setId(1L);
+        first.setObjectKey("cabinet/2026/12/first.txt");
+        BlogFileCabinet second = new BlogFileCabinet();
+        second.setId(2L);
+        when(mapper.selectInvalid(any(), eq(200))).thenReturn(List.of(first, second));
+        when(mapper.deleteByIds(any())).thenReturn(2);
+        StorageService storage = mock(StorageService.class);
+        when(storageProvider.getIfAvailable()).thenReturn(storage);
+
+        assertEquals(2, service.clearInvalid());
+        verify(mapper, never()).selectById(anyLong());
+        verify(mapper, never()).deleteById(anyLong());
+        verify(storage).delete("cabinet/2026/12/first.txt");
+    }
+
+    @Test
+    @DisplayName("下载危险 MIME 统一降级为二进制并禁止嗅探")
+    void safeContentTypeBlocksActiveTypes() {
+        assertEquals("application/octet-stream", CabinetDownloadUtils.safeContentType("text/html; charset=UTF-8"));
+        assertEquals("application/octet-stream", CabinetDownloadUtils.safeContentType("image/svg+xml"));
+        assertEquals("application/pdf", CabinetDownloadUtils.safeContentType("APPLICATION/PDF"));
+        assertEquals("application/octet-stream", CabinetDownloadUtils.safeContentType(null));
     }
 }

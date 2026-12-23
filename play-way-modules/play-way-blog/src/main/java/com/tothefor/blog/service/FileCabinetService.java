@@ -27,6 +27,9 @@ public interface FileCabinetService {
     /** 按口令打开待下载文件流，消耗一次取件额度；调用方负责关闭流 */
     CabinetFile openFile(String code);
 
+    /** 文件流传输失败时返还一次取件额度 */
+    void refundView(String code);
+
     /** 管理端分页查询 */
     PageResult<CabinetVO> pageAdmin(int pageNum, int pageSize, String keyword, Boolean onlyInvalid);
 

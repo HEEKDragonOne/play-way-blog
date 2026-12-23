@@ -51,4 +51,27 @@ class IpUtilsTest {
     void testNullRequest() {
         assertEquals("", IpUtils.getClientIp(null));
     }
+
+    @Test
+    @DisplayName("忽略非法或超长伪造 IP，回退合法远端地址")
+    void testInvalidHeadersFallback() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        String longValue = "a".repeat(80);
+        when(request.getHeader("X-Forwarded-For")).thenReturn(longValue + ", 999.1.1.1, evil.example.com");
+        when(request.getHeader("X-Real-IP")).thenReturn("203.0.113.8");
+        when(request.getRemoteAddr()).thenReturn("127.0.0.1");
+        assertEquals("203.0.113.8", IpUtils.getClientIp(request));
+    }
+
+    @Test
+    @DisplayName("保留合法 IPv6 与 IPv4 映射地址并去掉 zone id")
+    void testValidIpv6() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getHeader("X-Forwarded-For")).thenReturn("fe80::1%eth0, 10.0.0.1");
+        assertEquals("fe80::1", IpUtils.getClientIp(request));
+
+        HttpServletRequest mapped = mock(HttpServletRequest.class);
+        when(mapped.getHeader("X-Real-IP")).thenReturn("::ffff:192.0.2.1");
+        assertEquals("::ffff:192.0.2.1", IpUtils.getClientIp(mapped));
+    }
 }

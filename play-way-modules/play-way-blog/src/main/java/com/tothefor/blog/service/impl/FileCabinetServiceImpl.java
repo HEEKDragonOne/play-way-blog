@@ -1,5 +1,6 @@
 package com.tothefor.blog.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tothefor.blog.constant.PortalConstants;
@@ -20,7 +21,9 @@ import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.sensitive.core.SensitiveWordEngine;
 import com.tothefor.storage.service.StorageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -37,6 +40,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /** 文件柜分享服务实现 */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileCabinetServiceImpl implements FileCabinetService {
@@ -68,6 +72,12 @@ public class FileCabinetServiceImpl implements FileCabinetService {
     /** 文件柜对象存储模块前缀，与文章图片区分 */
     private static final String OBJECT_MODULE = "cabinet";
 
+    /** 单次失效清理上限，避免一次性拉回全表 */
+    private static final int CLEAR_BATCH_LIMIT = 200;
+
+    /** 唯一口令冲突重试次数 */
+    private static final int CODE_INSERT_RETRIES = 5;
+
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final FileCabinetMapper mapper;
@@ -93,15 +103,12 @@ public class FileCabinetServiceImpl implements FileCabinetService {
         if (text.getBytes(StandardCharsets.UTF_8).length > MAX_TEXT_BYTES) {
             throw new BizRuntimeException("文本内容不能超过 100KB");
         }
-        if (sensitiveWordEngine.contains(text)) {
-            throw new BizRuntimeException("内容包含违规词，无法分享");
-        }
         String title = StringUtils.hasText(bo.getTitle()) ? bo.getTitle().trim() : "文本便签";
+        assertSensitiveWordsClean(text, title);
         LocalDateTime expireTime = resolveExpireTime(bo.getExpireHours());
         Integer maxViews = resolveMaxViews(bo.getMaxViews());
 
         BlogFileCabinet entity = new BlogFileCabinet();
-        entity.setCode(generateCode());
         entity.setTitle(truncate(title, 255));
         entity.setContentType("TEXT");
         entity.setTextContent(text);
@@ -112,7 +119,7 @@ public class FileCabinetServiceImpl implements FileCabinetService {
         entity.setStatus(1);
         entity.setUploadIp(ip);
         applyShareUser(entity, shareUser);
-        mapper.insert(entity);
+        insertWithRetry(entity);
         return toVO(entity, displayName(shareUser));
     }
 
@@ -120,7 +127,6 @@ public class FileCabinetServiceImpl implements FileCabinetService {
     public CabinetVO uploadFile(MultipartFile file, Integer expireHours, Integer maxViews, String ip) {
         BlogUser shareUser = portalUserService.currentUserOrNull();
         assertSharingAllowed(shareUser == null);
-        StorageService storage = requireStorage();
         if (file == null || file.isEmpty()) {
             throw new BizRuntimeException("请选择要上传的文件");
         }
@@ -130,18 +136,18 @@ public class FileCabinetServiceImpl implements FileCabinetService {
         String originalName = StringUtils.hasText(file.getOriginalFilename())
                 ? file.getOriginalFilename().replaceAll("[\\r\\n\"\\\\/:*?<>|]", "_")
                 : "file";
+        assertSensitiveWordsClean(originalName);
         String title = truncate(originalName, 255);
         LocalDateTime expireTime = resolveExpireTime(expireHours);
         Integer limit = resolveMaxViews(maxViews);
-        String code = generateCode();
         String contentType = StringUtils.hasText(file.getContentType())
                 ? file.getContentType() : "application/octet-stream";
 
         String objectKey = null;
         try {
+            StorageService storage = requireStorage();
             objectKey = storage.upload(file.getInputStream(), file.getSize(), contentType, title, OBJECT_MODULE);
             BlogFileCabinet entity = new BlogFileCabinet();
-            entity.setCode(code);
             entity.setTitle(title);
             entity.setContentType("FILE");
             entity.setObjectKey(objectKey);
@@ -154,12 +160,12 @@ public class FileCabinetServiceImpl implements FileCabinetService {
             entity.setStatus(1);
             entity.setUploadIp(ip);
             applyShareUser(entity, shareUser);
-            mapper.insert(entity);
+            insertWithRetry(entity);
             return toVO(entity, displayName(shareUser));
         } catch (Exception e) {
             // 对象存储与数据库无法共用本地事务，落库失败时补偿删除已上传对象
             if (objectKey != null) {
-                storage.delete(objectKey);
+                deleteObjectQuietly(objectKey);
             }
             if (e instanceof BizRuntimeException biz) {
                 throw biz;
@@ -175,7 +181,8 @@ public class FileCabinetServiceImpl implements FileCabinetService {
 
     @Override
     public CabinetContentVO consumeText(String code) {
-        BlogFileCabinet entity = getByCode(code);
+        // 仅在真正读取文本时才带出 text_content 大字段
+        BlogFileCabinet entity = getByCode(code, true);
         if (!"TEXT".equals(entity.getContentType())) {
             throw new BizRuntimeException("该口令对应的是文件，请使用下载");
         }
@@ -198,13 +205,24 @@ public class FileCabinetServiceImpl implements FileCabinetService {
         if (mapper.consumeView(entity.getCode()) != 1) {
             throw new BizRuntimeException("该分享已过期或已取完");
         }
-        StorageService storage = requireStorage();
         try {
+            StorageService storage = requireStorage();
             InputStream stream = storage.download(entity.getObjectKey());
+            if (stream == null) {
+                throw new BizRuntimeException("文件对象不存在");
+            }
             return new CabinetFile(entity.getTitle(), entity.getMimeType(), entity.getFileSize(), stream);
         } catch (Exception e) {
             mapper.refundView(entity.getCode());
             throw new BizRuntimeException("文件读取失败：" + e.getMessage());
+        }
+    }
+
+    /** 文件流传输中断时返还一次取件额度，由下载接口在异常分支调用 */
+    @Override
+    public void refundView(String code) {
+        if (StringUtils.hasText(code)) {
+            mapper.refundView(code.trim().toUpperCase(Locale.ROOT));
         }
     }
 
@@ -262,32 +280,49 @@ public class FileCabinetServiceImpl implements FileCabinetService {
         if (id == null || !Integer.valueOf(0).equals(status) && !Integer.valueOf(1).equals(status)) {
             throw new BizRuntimeException("分享状态不合法");
         }
-        BlogFileCabinet entity = requireById(id);
-        entity.setStatus(status);
-        mapper.updateById(entity);
+        // 只更新 status 单列，避免整行 updateById 覆盖并发原子递增的 views
+        int rows = mapper.update(null, Wrappers.<BlogFileCabinet>lambdaUpdate()
+                .eq(BlogFileCabinet::getId, id)
+                .set(BlogFileCabinet::getStatus, status));
+        if (rows != 1) {
+            throw new BizRuntimeException("分享记录不存在");
+        }
     }
 
     @Override
     public void delete(Long id) {
         BlogFileCabinet entity = requireById(id);
         mapper.deleteById(id);
-        if (StringUtils.hasText(entity.getObjectKey())) {
-            StorageService storage = storageProvider.getIfAvailable();
-            if (storage != null) {
-                storage.delete(entity.getObjectKey());
-            }
-        }
+        deleteObjectQuietly(entity.getObjectKey());
     }
 
     @Override
     public int clearInvalid() {
-        List<BlogFileCabinet> list = mapper.selectInvalid(LocalDateTime.now());
-        int count = 0;
-        for (BlogFileCabinet entity : list) {
-            delete(entity.getId());
-            count++;
+        List<BlogFileCabinet> list = mapper.selectInvalid(LocalDateTime.now(), CLEAR_BATCH_LIMIT);
+        if (list.isEmpty()) {
+            return 0;
         }
-        return count;
+        // 一次批量删除，避免逐条 selectById 造成 N+1
+        int deleted = mapper.deleteByIds(list.stream().map(BlogFileCabinet::getId).toList());
+        for (BlogFileCabinet entity : list) {
+            deleteObjectQuietly(entity.getObjectKey());
+        }
+        return deleted;
+    }
+
+    /** 清理对象存储文件；失败仅记录带 objectKey 的告警，便于人工补偿 */
+    private void deleteObjectQuietly(String objectKey) {
+        if (!StringUtils.hasText(objectKey)) {
+            return;
+        }
+        try {
+            StorageService storage = storageProvider.getIfAvailable();
+            if (storage != null) {
+                storage.delete(objectKey);
+            }
+        } catch (Exception e) {
+            log.warn("文件柜对象清理失败，请人工补偿 objectKey={}: {}", objectKey, e.getMessage());
+        }
     }
 
     /** 按主键查询，不存在时抛业务异常 */
@@ -299,16 +334,30 @@ public class FileCabinetServiceImpl implements FileCabinetService {
         return entity;
     }
 
-    /** 按口令查询，不存在或已删除时抛业务异常 */
+    /** 按口令查询，不存在或已删除时抛业务异常；默认不读取 text_content 大字段 */
     private BlogFileCabinet getByCode(String code) {
+        return getByCode(code, false);
+    }
+
+    private BlogFileCabinet getByCode(String code, boolean withText) {
         String normalized = StringUtils.hasText(code)
                 ? code.trim().toUpperCase(Locale.ROOT) : "";
         if (normalized.length() != CODE_LEN || !normalized.matches("[" + CODE_CHARS + "]+")) {
             throw new BizRuntimeException("取件口令不存在");
         }
-        BlogFileCabinet entity = mapper.selectOne(Wrappers.<BlogFileCabinet>lambdaQuery()
+        LambdaQueryWrapper<BlogFileCabinet> query = Wrappers.<BlogFileCabinet>lambdaQuery()
                 .eq(BlogFileCabinet::getCode, normalized)
-                .last("LIMIT 1"));
+                .last("LIMIT 1");
+        if (!withText) {
+            query.select(BlogFileCabinet::getId, BlogFileCabinet::getCode, BlogFileCabinet::getTitle,
+                    BlogFileCabinet::getContentType, BlogFileCabinet::getObjectKey,
+                    BlogFileCabinet::getMimeType, BlogFileCabinet::getFileSize, BlogFileCabinet::getExt,
+                    BlogFileCabinet::getExpireTime, BlogFileCabinet::getMaxViews, BlogFileCabinet::getViews,
+                    BlogFileCabinet::getStatus, BlogFileCabinet::getUploadIp,
+                    BlogFileCabinet::getCreateTime, BlogFileCabinet::getUpdateTime,
+                    BlogFileCabinet::getUserId, BlogFileCabinet::getNickname);
+        }
+        BlogFileCabinet entity = mapper.selectOne(query);
         if (entity == null) {
             throw new BizRuntimeException("取件口令不存在");
         }
@@ -318,21 +367,36 @@ public class FileCabinetServiceImpl implements FileCabinetService {
         return entity;
     }
 
-    /** 生成 6 位全局唯一口令 */
-    private String generateCode() {
-        for (int i = 0; i < 10; i++) {
-            StringBuilder sb = new StringBuilder(CODE_LEN);
-            for (int j = 0; j < CODE_LEN; j++) {
-                sb.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
-            }
-            String code = sb.toString();
-            Long count = mapper.selectCount(Wrappers.<BlogFileCabinet>lambdaQuery()
-                    .eq(BlogFileCabinet::getCode, code));
-            if (count == null || count == 0) {
-                return code;
+    /** 依赖唯一约束原子抢占口令，冲突时换码重试，避免先查后插的并发竞态 */
+    private void insertWithRetry(BlogFileCabinet entity) {
+        for (int i = 0; i < CODE_INSERT_RETRIES; i++) {
+            entity.setCode(randomCode());
+            try {
+                mapper.insert(entity);
+                return;
+            } catch (DuplicateKeyException e) {
+                log.debug("文件柜口令冲突，重试第 {} 次", i + 1);
             }
         }
         throw new BizRuntimeException("取件口令生成失败，请重试");
+    }
+
+    /** 生成 6 位随机口令 */
+    private String randomCode() {
+        StringBuilder sb = new StringBuilder(CODE_LEN);
+        for (int j = 0; j < CODE_LEN; j++) {
+            sb.append(CODE_CHARS.charAt(RANDOM.nextInt(CODE_CHARS.length())));
+        }
+        return sb.toString();
+    }
+
+    /** 校验文本与标题（含文件名）是否命中敏感词 */
+    private void assertSensitiveWordsClean(String... values) {
+        for (String value : values) {
+            if (StringUtils.hasText(value) && sensitiveWordEngine.contains(value)) {
+                throw new BizRuntimeException("内容包含违规词，无法分享");
+            }
+        }
     }
 
     /** 校验并换算有效期 */

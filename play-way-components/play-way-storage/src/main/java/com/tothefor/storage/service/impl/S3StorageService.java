@@ -39,13 +39,14 @@ public class S3StorageService implements StorageService {
     private static final String DEFAULT_MODULE = "article";
 
     /**
-     * 匿名读桶策略：允许任意主体 GetObject，但不含 ListBucket（防止枚举整个桶）。
+     * 匿名读桶策略：仅公开文章与头像等静态资源前缀（article/*），不含 ListBucket；
+     * 文件柜对象位于 cabinet/*，无法匿名直读，必须凭口令经后端代理下载。
      */
     private static final String PUBLIC_READ_POLICY_TEMPLATE =
             "{\"Version\":\"2012-10-17\",\"Statement\":[{"
                     + "\"Effect\":\"Allow\",\"Principal\":{\"AWS\":[\"*\"]},"
                     + "\"Action\":[\"s3:GetObject\"],"
-                    + "\"Resource\":[\"arn:aws:s3:::%s/*\"]}]}";
+                    + "\"Resource\":[\"arn:aws:s3:::%s/article/*\"]}]}";
 
     private final S3Client client;
 
@@ -145,7 +146,7 @@ public class S3StorageService implements StorageService {
                     .key(objectKey)
                     .build());
         } catch (Exception e) {
-            log.warn("Storage delete object [{}] failed: {}", objectKey, e.getMessage());
+            throw new RuntimeException("Storage delete failed: " + e.getMessage(), e);
         }
     }
 

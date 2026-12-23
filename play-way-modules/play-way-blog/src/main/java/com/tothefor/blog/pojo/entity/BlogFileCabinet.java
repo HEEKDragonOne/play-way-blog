@@ -69,7 +69,7 @@ public class BlogFileCabinet implements Serializable {
     @TableField("views")
     private Integer views;
 
-    /** 状态：1-正常，0-已删除 */
+    /** 状态：1-可取件，0-管理员停用不可取 */
     @TableField("status")
     private Integer status;
 

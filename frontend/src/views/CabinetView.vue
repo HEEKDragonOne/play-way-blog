@@ -31,8 +31,9 @@
               </div>
 
               <div v-if="!result">
+                <n-alert v-if="!auth.configLoaded" type="info" show-icon title="正在加载文件柜配置…" />
                 <n-alert
-                  v-if="!sharingEnabled"
+                  v-else-if="!sharingEnabled"
                   type="warning"
                   show-icon
                   title="文件柜分享暂未开放"
@@ -167,7 +168,7 @@
                   </span>
                 </div>
 
-                <div v-if="isUnavailable" class="info-invalid">该包裹已过期或已取完，无法继续取件。</div>
+                <div v-if="isUnavailable" class="info-invalid">{{ unavailableReason }}</div>
                 <div v-else class="info-actions">
                   <n-button
                     v-if="info.contentType === 'FILE'"
@@ -217,6 +218,10 @@ const auth = useAuthStore()
 
 usePageMeta('文件柜', '凭口令寄件与取件')
 
+/** 与后端限制保持一致：文件 50MB、文本 100KB（UTF-8 字节） */
+const MAX_FILE_BYTES = 50 * 1024 * 1024
+const MAX_TEXT_BYTES = 100 * 1024
+
 const activeTab = ref('send')
 const sendMode = ref('file')
 const expireHours = ref(24)
@@ -233,6 +238,7 @@ const looking = ref(false)
 const downloading = ref(false)
 const info = ref(null)
 const textContent = ref('')
+const lastLoadedCode = ref('')
 
 const expireOptions = [
   { label: '1 小时', value: 1 },
@@ -254,10 +260,14 @@ const shareLink = computed(() => {
   return `${window.location.origin}/cabinet/?code=${result.value.code}`
 })
 
-const isUnavailable = computed(() => {
-  if (!info.value) return false
-  return Boolean(info.value.expired || info.value.exhausted)
+const unavailableReason = computed(() => {
+  if (!info.value) return ''
+  if (info.value.status === 0) return '该分享已被管理员停用，无法继续取件。'
+  if (info.value.expired || info.value.exhausted) return '该包裹已过期或已取完，无法继续取件。'
+  return ''
 })
+
+const isUnavailable = computed(() => Boolean(unavailableReason.value))
 
 const sharingEnabled = computed(() => auth.config?.cabinetEnabled !== false)
 const needLoginToShare = computed(() => auth.config?.cabinetAnonymous === false && !auth.isLogin)
@@ -280,27 +290,40 @@ function triggerFile() {
   fileInput.value?.click()
 }
 
+function pickFile(file) {
+  if (!file) return
+  if (file.size > MAX_FILE_BYTES) {
+    message.warning('单个文件不能超过 50MB')
+    return
+  }
+  selectedFile.value = file
+}
+
 function onFileChange(event) {
-  selectedFile.value = event.target.files?.[0] || null
+  pickFile(event.target.files?.[0])
 }
 
 function onDrop(event) {
   dragging.value = false
-  const file = event.dataTransfer?.files?.[0]
-  if (file) selectedFile.value = file
+  pickFile(event.dataTransfer?.files?.[0])
 }
 
 function onPaste(event) {
   if (activeTab.value !== 'send' || sendMode.value !== 'file') return
   const file = Array.from(event.clipboardData?.files || [])[0]
   if (file) {
+    if (file.size > MAX_FILE_BYTES) {
+      message.warning('单个文件不能超过 50MB')
+      return
+    }
     selectedFile.value = file
     message.success('已粘贴文件')
   }
 }
 
+/** 与后端口令字符集对齐：排除易混淆的 0/O/1/I */
 function onCodeInput(value) {
-  pickupCode.value = value.toUpperCase().replace(/[^A-Z2-9]/g, '')
+  pickupCode.value = String(value || '').toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, '')
 }
 
 function goLogin() {
@@ -316,13 +339,25 @@ async function submitSend() {
     message.warning('请先登录后再分享')
     return
   }
-  if (sendMode.value === 'file' && !selectedFile.value) {
-    message.warning('请先选择文件')
-    return
+  if (sendMode.value === 'file') {
+    if (!selectedFile.value) {
+      message.warning('请先选择文件')
+      return
+    }
+    if (selectedFile.value.size > MAX_FILE_BYTES) {
+      message.warning('单个文件不能超过 50MB')
+      return
+    }
   }
-  if (sendMode.value === 'text' && !textForm.text.trim()) {
-    message.warning('请输入要分享的内容')
-    return
+  if (sendMode.value === 'text') {
+    if (!textForm.text.trim()) {
+      message.warning('请输入要分享的内容')
+      return
+    }
+    if (new TextEncoder().encode(textForm.text).length > MAX_TEXT_BYTES) {
+      message.warning('文本内容不能超过 100KB')
+      return
+    }
   }
   sending.value = true
   try {
@@ -350,23 +385,26 @@ function resetSend() {
   if (fileInput.value) fileInput.value.value = ''
 }
 
-async function lookup(code) {
+async function lookup(code, keepText = false) {
   // 事件直接绑定时可能传入 MouseEvent / KeyboardEvent，这里只接受字符串口令
   const target = (typeof code === 'string' ? code : pickupCode.value).trim().toUpperCase()
   if (target.length !== 6) {
     message.warning('请输入 6 位取件口令')
     return
   }
-  // 仅切换口令时清空旧文本，同一口令刷新元信息时保留已读内容
-  if (target !== pickupCode.value) {
+  // 以已展示文本对应的口令为准判断是否切换，避免 onCodeInput 提前改写 pickupCode 导致残留
+  if (!keepText && lastLoadedCode.value !== target) {
     textContent.value = ''
   }
   pickupCode.value = target
   looking.value = true
   try {
     info.value = await cabinetApi.getInfo(target)
+    lastLoadedCode.value = target
   } catch (error) {
     info.value = null
+    lastLoadedCode.value = ''
+    textContent.value = ''
     message.error(error.message || '查询失败')
   } finally {
     looking.value = false
@@ -382,7 +420,8 @@ async function readText() {
   downloading.value = true
   try {
     const data = await cabinetApi.getText(pickupCode.value)
-    await lookup(pickupCode.value)
+    // 刷新取件进度但保留刚读到的文本
+    await lookup(pickupCode.value, true)
     textContent.value = data.text || ''
   } catch (error) {
     message.error(error.message || '读取失败')

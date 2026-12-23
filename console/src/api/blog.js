@@ -327,7 +327,8 @@ export const blogApi = {
     document.body.appendChild(link)
     link.click()
     link.remove()
-    URL.revokeObjectURL(url)
+    // 延迟释放，避免部分浏览器在下载尚未接管前对象 URL 已失效
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
   },
   setCabinetStatus: (id, status) => request(`/cabinet/${id}/status/${status}`, { method: 'PUT' }),
   deleteCabinet: (id) => request(`/cabinet/${id}`, { method: 'DELETE' }),

@@ -401,7 +401,7 @@ COMMENT ON COLUMN blog_file_cabinet.upload_ip IS '寄件人IP';
 COMMENT ON COLUMN blog_file_cabinet.create_time IS '创建时间';
 COMMENT ON COLUMN blog_file_cabinet.update_time IS '更新时间';
 COMMENT ON COLUMN blog_file_cabinet.user_id IS '分享人用户ID（登录用户 lt_uuid，游客为空）';
-COMMENT ON COLUMN blog_file_cabinet.nickname IS '分享人昵称（登录取用户昵称，游客为匿名用户）';
+COMMENT ON COLUMN blog_file_cabinet.nickname IS '分享人昵称快照（展示时按 user_id 查用户表实时昵称，游客为匿名用户）';
 
 -- ============================================================================
 -- 五、初始化数据（依据运行库导出，blog_user 与 pw_sensitive_word 除外；后者当前为 0 行）

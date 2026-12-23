@@ -3,6 +3,7 @@ package com.tothefor.blog.controller.admin;
 import com.tothefor.blog.pojo.vo.CabinetDetailVO;
 import com.tothefor.blog.pojo.vo.CabinetVO;
 import com.tothefor.blog.service.FileCabinetService;
+import com.tothefor.blog.util.CabinetDownloadUtils;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.core.entity.PageResult;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,9 +18,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 /** 文件柜后台管理接口 */
 @RestController
@@ -47,17 +45,7 @@ public class FileCabinetAdminController {
     /** 代理下载分享文件，不消耗取件次数 */
     @GetMapping("/{id}/download")
     public void download(@PathVariable Long id, HttpServletResponse response) throws IOException {
-        FileCabinetService.CabinetFile file = cabinetService.openFileForAdmin(id);
-        String filename = URLEncoder.encode(file.title(), StandardCharsets.UTF_8).replace("+", "%20");
-        response.setContentType(file.mimeType() == null
-                ? "application/octet-stream" : file.mimeType());
-        response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + filename);
-        if (file.fileSize() != null && file.fileSize() >= 0) {
-            response.setContentLengthLong(file.fileSize());
-        }
-        try (InputStream in = file.inputStream()) {
-            in.transferTo(response.getOutputStream());
-        }
+        CabinetDownloadUtils.writeAttachment(response, cabinetService.openFileForAdmin(id));
     }
 
     /** 手动设置分享是否可取（1-可取，0-停用不可取） */
