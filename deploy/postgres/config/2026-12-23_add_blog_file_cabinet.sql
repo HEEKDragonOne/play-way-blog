@@ -55,7 +55,7 @@ COMMENT ON COLUMN blog_file_cabinet.ext IS '文件扩展名（不含点）';
 COMMENT ON COLUMN blog_file_cabinet.expire_time IS '过期时间（空表示永久）';
 COMMENT ON COLUMN blog_file_cabinet.max_views IS '最大取件次数（空表示不限）';
 COMMENT ON COLUMN blog_file_cabinet.views IS '已取件次数';
-COMMENT ON COLUMN blog_file_cabinet.status IS '状态：1-正常，0-已删除';
+COMMENT ON COLUMN blog_file_cabinet.status IS '状态：1-可取，0-停用不可取';
 COMMENT ON COLUMN blog_file_cabinet.upload_ip IS '寄件人IP';
 COMMENT ON COLUMN blog_file_cabinet.create_time IS '创建时间';
 COMMENT ON COLUMN blog_file_cabinet.update_time IS '更新时间';
