@@ -90,6 +90,8 @@ vim play-way-admin/src/main/resources/application-dev.yml # 设置自己的邮�
 docker-compose -f ./docker-compose.yml up -d
 ```
 
+初始用户名和密码：admin/admin123
+
 <a id="showcase"></a>
 
 ## 🎬 效果展示
