@@ -227,6 +227,7 @@ mvn package -DskipTests
 
 ```bash
 vim .env    # 按需修改数据库密码、MinIO 密码等
+vim play-way-admin/src/main/resources/application-dev.yml # 设置自己的邮箱发送信息
 docker-compose -f ./docker-compose.yml up -d
 ```
 
