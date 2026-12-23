@@ -16,15 +16,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.Charset;
-import java.nio.charset.CharsetDecoder;
-import java.nio.charset.CodingErrorAction;
-import java.nio.charset.StandardCharsets;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -84,7 +76,6 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Long create(SensitiveWordSaveBO bo) {
         String word = requireWord(bo);
         WordType type = requireType(bo);
@@ -100,7 +91,6 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void update(Long id, SensitiveWordSaveBO bo) {
         SensitiveWord entity = mapper.selectOne(Wrappers.<SensitiveWord>lambdaQuery()
                 .eq(SensitiveWord::getId, id)
@@ -124,13 +114,11 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         mapper.deleteById(id);
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void toggleEnabled(Long id, boolean enabled) {
         // 用实体承载 enabled，保证 update_time 自动填充生效
         SensitiveWord entity = mapper.selectOne(Wrappers.<SensitiveWord>lambdaQuery()
@@ -143,7 +131,6 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public int setEnabledAll(WordType wordType, boolean enabled) {
         if (wordType == null) {
             throw new BizRuntimeException("名单类型不能为空");
@@ -173,23 +160,6 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public int importFromTxt(MultipartFile file, WordType wordType, String category, String remark) {
-        if (file == null || file.isEmpty()) {
-            throw new BizRuntimeException("请选择要导入的 txt 文件");
-        }
-        if (wordType == null) {
-            throw new BizRuntimeException("名单类型不能为空");
-        }
-        String name = file.getOriginalFilename();
-        if (name == null || !name.toLowerCase().endsWith(".txt")) {
-            throw new BizRuntimeException("仅支持导入 .txt 文本文件");
-        }
-        Set<String> words = parseWords(readFile(file));
-        return doImport(wordType, normalizeCategory(category), words, remark);
-    }
-
-    @Override
     public List<String> listCategories() {
         return mapper.selectList(Wrappers.<SensitiveWord>lambdaQuery()
                         .isNotNull(SensitiveWord::getCategory)
@@ -199,51 +169,6 @@ public class SensitiveWordServiceImpl implements SensitiveWordService {
                 .map(String::trim)
                 .distinct().sorted()
                 .toList();
-    }
-
-    /**
-     * 按行解析 txt 内容，去空白、去空行、去重（保持首次出现顺序）。
-     */
-    private static Set<String> parseWords(String text) {
-        Set<String> words = new LinkedHashSet<>();
-        if (!StringUtils.hasText(text)) {
-            return words;
-        }
-        for (String line : text.split("\\r?\\n")) {
-            String word = line.trim();
-            if (StringUtils.hasText(word)) {
-                words.add(word);
-            }
-        }
-        return words;
-    }
-
-    /**
-     * 读取 txt 字节并按 UTF-8 / GBK 解码，兼容带 BOM 的文件。
-     */
-    private static String decodeTxt(byte[] bytes) {
-        int offset = 0;
-        if (bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF) {
-            offset = 3;
-        }
-        String utf8 = new String(bytes, offset, bytes.length - offset, StandardCharsets.UTF_8);
-        CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-        try {
-            decoder.decode(ByteBuffer.wrap(bytes, offset, bytes.length - offset));
-            return utf8;
-        } catch (CharacterCodingException e) {
-            return new String(bytes, offset, bytes.length - offset, Charset.forName("GBK"));
-        }
-    }
-
-    private String readFile(MultipartFile file) {
-        try {
-            return decodeTxt(file.getBytes());
-        } catch (IOException e) {
-            throw new BizRuntimeException("读取 txt 文件失败：" + e.getMessage());
-        }
     }
 
     /**

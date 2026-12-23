@@ -5,7 +5,6 @@ import com.tothefor.blog.pojo.bo.SensitiveWordQueryBO;
 import com.tothefor.blog.pojo.bo.SensitiveWordSaveBO;
 import com.tothefor.blog.enums.WordType;
 import com.tothefor.blog.pojo.vo.SensitiveWordVO;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -57,13 +56,6 @@ public interface SensitiveWordService {
      * @return 实际新增条数
      */
     int batchImport(SensitiveWordBatchBO bo);
-
-    /**
-     * 从 txt 文件导入（每行一个词，自动去重并跳过已存在）。
-     *
-     * @return 实际新增条数
-     */
-    int importFromTxt(MultipartFile file, WordType wordType, String category, String remark);
 
     /**
      * 查询已使用的全部分类（去重、去空）。

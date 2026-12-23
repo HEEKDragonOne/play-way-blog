@@ -1,6 +1,7 @@
 package com.tothefor.blog.controller.admin;
 
 import com.tothefor.core.annotation.RepeatSubmit;
+import com.tothefor.core.BizRuntimeException;
 import com.tothefor.blog.pojo.bo.SensitiveWordBatchBO;
 import com.tothefor.blog.pojo.bo.SensitiveWordQueryBO;
 import com.tothefor.blog.pojo.bo.SensitiveWordSaveBO;
@@ -8,6 +9,7 @@ import com.tothefor.sensitive.core.SensitiveWordEngine;
 import com.tothefor.blog.enums.WordType;
 import com.tothefor.blog.service.SensitiveWordService;
 import com.tothefor.blog.pojo.vo.SensitiveWordVO;
+import com.tothefor.blog.util.SensitiveWordTxtParser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -131,7 +135,18 @@ public class SensitiveWordController {
                              @RequestParam("wordType") WordType wordType,
                              @RequestParam(value = "category", required = false) String category,
                              @RequestParam(value = "remark", required = false) String remark) {
-        return wordService.importFromTxt(file, wordType, category, remark);
+        if (file == null || file.isEmpty()) {
+            throw new BizRuntimeException("请选择要导入的 txt 文件");
+        }
+        if (wordType == null) {
+            throw new BizRuntimeException("名单类型不能为空");
+        }
+        SensitiveWordBatchBO bo = new SensitiveWordBatchBO();
+        bo.setWordType(wordType);
+        bo.setCategory(category);
+        bo.setRemark(remark);
+        bo.setWords(readWords(file));
+        return wordService.batchImport(bo);
     }
 
     /**
@@ -152,5 +167,19 @@ public class SensitiveWordController {
         result.put("words", engine.findAll(text));
         result.put("replaced", engine.replace(text));
         return result;
+    }
+
+    /** 读取 txt 文件并解析词列表。 */
+    private List<String> readWords(MultipartFile file) {
+        String name = file.getOriginalFilename();
+        if (name == null || !name.toLowerCase().endsWith(".txt")) {
+            throw new BizRuntimeException("仅支持导入 .txt 文本文件");
+        }
+        try {
+            return new ArrayList<>(SensitiveWordTxtParser.parseWords(
+                    SensitiveWordTxtParser.decodeTxt(file.getBytes())));
+        } catch (IOException e) {
+            throw new BizRuntimeException("读取 txt 文件失败：" + e.getMessage());
+        }
     }
 }
