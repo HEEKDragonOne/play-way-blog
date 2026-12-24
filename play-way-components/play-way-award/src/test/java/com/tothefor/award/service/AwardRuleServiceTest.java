@@ -1,6 +1,7 @@
 package com.tothefor.award.service;
 
 import com.tothefor.award.bo.AwardPoolBO;
+import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.award.constant.AwardConstants;
@@ -20,6 +21,9 @@ import com.tothefor.award.vo.AwardRecordVO;
 import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.core.BizRuntimeException;
+import com.tothefor.core.entity.PageResult;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tothefor.core.service.LockService;
 import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.goods.api.GoodsApi;
@@ -1273,6 +1277,65 @@ class AwardRuleServiceTest {
             assertTrue(awardRuleService.searchRuleOptions(BIZ, null, 0).isEmpty());
             verify(awardRuleMapper).searchOptions(BIZ, null, AwardConstants.RULE_OPTION_DEFAULT_LIMIT);
             assertThrows(BizRuntimeException.class, () -> awardRuleService.searchRuleOptions(" ", "积分", 10));
+        }
+    }
+
+    @Nested
+    @DisplayName("管理端发奖记录查询")
+    class RecordQueryTests {
+
+        private AwardRecord record(Long id, Integer status) {
+            AwardRecord r = new AwardRecord();
+            r.setId(id);
+            r.setBusinessCode(BIZ);
+            r.setSourceCode("L00000001");
+            r.setRuleCode(RULE_CODE);
+            r.setPoolCode(POOL_CODE);
+            r.setGoodsCode(GOODS_CODE);
+            r.setUserId(USER);
+            r.setPrizeName("10积分");
+            r.setPrizeType(GoodsTypeEnum.POINTS);
+            r.setPrizeValue(1L);
+            r.setSendStatus(status);
+            r.setCreateTime(LocalDateTime.now());
+            return r;
+        }
+
+        @Test
+        @DisplayName("pageRecords 使用安全分页参数并转换为 VO")
+        void pageRecords() {
+            AwardRecordQueryBO query = new AwardRecordQueryBO();
+            query.setBusinessCode(BIZ);
+            query.setSourceCode("L00000001");
+            query.setPageNum(-1L);
+            query.setPageSize(999L);
+            IPage<AwardRecord> page = new Page<>(1, 100);
+            page.setRecords(Collections.singletonList(record(1L, AwardSendStatusEnum.SENT.getValue())));
+            page.setTotal(1);
+            when(awardRecordMapper.selectPage(any(IPage.class), eq(query))).thenReturn(page);
+
+            PageResult<AwardRecordVO> result = awardRuleService.pageRecords(query);
+
+            assertEquals(1, result.getTotal());
+            assertEquals(1, result.getRecords().size());
+            assertEquals(1L, result.getPageNum());
+            assertEquals(100L, result.getPageSize());
+            ArgumentCaptor<IPage> captor = ArgumentCaptor.forClass(IPage.class);
+            verify(awardRecordMapper).selectPage(captor.capture(), eq(query));
+            assertEquals(1L, captor.getValue().getCurrent());
+            assertEquals(100L, captor.getValue().getSize());
+
+            query.setBusinessCode("");
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.pageRecords(query));
+        }
+
+        @Test
+        @DisplayName("getRecordById 查询存在与不存在的记录")
+        void getRecordById() {
+            when(awardRecordMapper.selectById(1L)).thenReturn(record(1L, AwardSendStatusEnum.FAILED.getValue()));
+            assertEquals(AwardSendStatusEnum.FAILED.getValue(),
+                    awardRuleService.getRecordById(1L).getSendStatus().intValue());
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.getRecordById(2L));
         }
     }
 }

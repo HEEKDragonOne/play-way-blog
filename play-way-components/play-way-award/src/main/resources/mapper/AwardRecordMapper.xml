@@ -52,4 +52,37 @@
         </if>
     </select>
 
+    <select id="selectPage" resultType="com.tothefor.award.entity.AwardRecord">
+        SELECT r.*
+        FROM pw_award_record r
+        LEFT JOIN pw_award_pool p ON p.business_code = r.business_code
+                                 AND p.pool_code = r.pool_code
+        <where>
+            r.business_code = #{query.businessCode}
+            <if test="query.poolKeyword != null and query.poolKeyword != ''">
+                AND (r.pool_code ILIKE CONCAT('%', #{query.poolKeyword}, '%')
+                     OR COALESCE(p.pool_name, '') ILIKE CONCAT('%', #{query.poolKeyword}, '%'))
+            </if>
+            <if test="query.sourceCode != null and query.sourceCode != ''">
+                AND r.source_code ILIKE CONCAT('%', #{query.sourceCode}, '%')
+            </if>
+            <if test="query.userId != null and query.userId != ''">
+                AND r.user_id = #{query.userId}
+            </if>
+            <if test="query.goodsCode != null and query.goodsCode != ''">
+                AND r.goods_code = #{query.goodsCode}
+            </if>
+            <if test="query.sendStatus != null">
+                AND r.send_status = #{query.sendStatus}
+            </if>
+            <if test="query.startTime != null">
+                AND COALESCE(r.send_time, r.create_time) <![CDATA[>=]]> #{query.startTime}
+            </if>
+            <if test="query.endTime != null">
+                AND COALESCE(r.send_time, r.create_time) <![CDATA[<]]> #{query.endTime}
+            </if>
+        </where>
+        ORDER BY r.create_time DESC, r.id DESC
+    </select>
+
 </mapper>

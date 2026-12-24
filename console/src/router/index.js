@@ -88,6 +88,12 @@ const routes = [
         meta: { title: '等级管理', group: '营销' },
       },
       {
+        path: 'award-records',
+        name: 'award-records',
+        component: () => import('@/views/AwardRecordView.vue'),
+        meta: { title: '发奖记录', group: '营销' },
+      },
+      {
         path: 'links',
         name: 'links',
         component: () => import('@/views/LinkView.vue'),

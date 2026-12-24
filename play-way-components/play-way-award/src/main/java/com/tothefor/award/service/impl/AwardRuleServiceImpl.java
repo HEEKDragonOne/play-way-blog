@@ -1,5 +1,8 @@
 package com.tothefor.award.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.award.constant.AwardConstants;
@@ -21,6 +24,7 @@ import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
+import com.tothefor.core.entity.PageResult;
 import com.tothefor.core.service.LockService;
 import com.tothefor.core.util.BizCodeUtils;
 import com.tothefor.core.util.Condition;
@@ -583,6 +587,24 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 : Math.min(limit, AwardConstants.RULE_OPTION_MAX_LIMIT);
         String safeKeyword = Objects.nonNull(keyword) ? keyword.trim() : null;
         return awardRuleMapper.searchOptions(businessCode, safeKeyword, safeLimit);
+    }
+
+    @Override
+    public PageResult<AwardRecordVO> pageRecords(AwardRecordQueryBO query) {
+        Condition.checkNotNull(query, BizErrors.E23000004);
+        Condition.checkNotBlank(query.getBusinessCode(), BizErrors.E23000008);
+        Page<AwardRecord> page = new Page<>(query.getSafePageNum(), query.getSafePageSize());
+        IPage<AwardRecord> result = awardRecordMapper.selectPage(page, query);
+        return PageResult.of(MapstructUtils.convert(result.getRecords(), AwardRecordVO.class),
+                result.getTotal(), result.getCurrent(), result.getSize());
+    }
+
+    @Override
+    public AwardRecordVO getRecordById(Long recordId) {
+        Condition.checkNotNull(recordId, BizErrors.E23050008);
+        AwardRecord record = awardRecordMapper.selectById(recordId);
+        Condition.checkNotNull(record, BizErrors.E23050013.errorCode(), "发奖记录不存在: " + recordId);
+        return MapstructUtils.convert(record, AwardRecordVO.class);
     }
 
     /**

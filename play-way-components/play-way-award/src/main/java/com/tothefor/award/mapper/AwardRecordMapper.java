@@ -1,6 +1,8 @@
 package com.tothefor.award.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.entity.AwardRecord;
 import org.apache.ibatis.annotations.Param;
 
@@ -65,4 +67,13 @@ public interface AwardRecordMapper extends BaseMapper<AwardRecord> {
                     @Param("poolCode") String poolCode,
                     @Param("userId") String userId,
                     @Param("scope") String scope);
+
+    /**
+     * 管理端分页查询发奖记录，支持按奖池关键字、来源编码、用户、状态与时间筛选
+     *
+     * @param page  分页对象
+     * @param query 查询条件
+     * @return 分页结果
+     */
+    IPage<AwardRecord> selectPage(IPage<AwardRecord> page, @Param("query") AwardRecordQueryBO query);
 }

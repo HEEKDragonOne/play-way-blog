@@ -1,9 +1,11 @@
 package com.tothefor.award.api;
 
+import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardPoolBO;
 import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.bo.AwardSendBO;
+import com.tothefor.core.entity.PageResult;
 import com.tothefor.award.service.AwardPoolService;
 import com.tothefor.award.service.AwardRuleService;
 import com.tothefor.award.vo.AwardPoolVO;
@@ -138,5 +140,15 @@ public class AwardApiImpl implements AwardApi {
     @Override
     public List<AwardRuleOptionVO> searchRuleOptions(String businessCode, String keyword, int limit) {
         return awardRuleService.searchRuleOptions(businessCode, keyword, limit);
+    }
+
+    @Override
+    public PageResult<AwardRecordVO> pageRecords(AwardRecordQueryBO query) {
+        return awardRuleService.pageRecords(query);
+    }
+
+    @Override
+    public AwardRecordVO getRecordById(Long recordId) {
+        return awardRuleService.getRecordById(recordId);
     }
 }

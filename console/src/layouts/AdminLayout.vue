@@ -38,6 +38,7 @@ import {
   PeopleOutline,
   PersonCircleOutline,
   PricetagsOutline,
+  ReceiptOutline,
   ShieldOutline,
   SettingsOutline,
   SunnyOutline,
@@ -86,6 +87,7 @@ const menuOptions = [
       { label: '道具管理', key: '/goods', icon: renderIcon(GiftOutline) },
       { label: '奖池管理', key: '/pools', icon: renderIcon(DiceOutline) },
       { label: '等级管理', key: '/grades', icon: renderIcon(TrophyOutline) },
+      { label: '发奖记录', key: '/award-records', icon: renderIcon(ReceiptOutline) },
     ],
   },
   {
@@ -208,7 +210,7 @@ watch(
           <span>已发布</span>
           <strong>{{ content.publishedArticles.length }}</strong>
         </div>
-        <div class="status-foot">墨水记忆 · v1.0.0</div>
+        <div class="status-foot">墨水记忆 · v2.0</div>
       </div>
     </n-layout-sider>
 

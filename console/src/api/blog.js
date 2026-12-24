@@ -372,4 +372,11 @@ export const blogApi = {
   updateGradeLevel: (levelId, data) => request(`/marketing/grades/levels/${levelId}`, { method: 'PUT', ...jsonBody(data) }),
   deleteGradeLevel: (levelId) => request(`/marketing/grades/levels/${levelId}`, { method: 'DELETE' }),
   searchAwardRules: (keyword, limit = 10) => request(`/marketing/grades/award-rules${buildQuery({ keyword, limit })}`),
+
+  // 营销 - 发奖记录管理（业务编码由后端统一绑定当前项目）
+  listAwardRecords: (params) => request(`/marketing/award-records/list${buildQuery(params)}`),
+  getAwardRecord: (recordId) => request(`/marketing/award-records/${recordId}`),
+  resendAwardRecord: (recordId) => request(`/marketing/award-records/${recordId}/resend`, { method: 'POST' }),
+  rollbackAwardRecord: (recordId, reason) =>
+    request(`/marketing/award-records/${recordId}/rollback${buildQuery({ reason })}`, { method: 'POST' }),
 }
