@@ -1,0 +1,1210 @@
+package com.tothefor.award.service;
+
+import com.tothefor.award.bo.AwardPoolBO;
+import com.tothefor.award.bo.AwardRuleBO;
+import com.tothefor.award.bo.AwardSendBO;
+import com.tothefor.award.entity.AwardPool;
+import com.tothefor.award.entity.AwardRecord;
+import com.tothefor.award.entity.AwardRule;
+import com.tothefor.award.enums.AwardSendStatusEnum;
+import com.tothefor.award.mapper.AwardPoolMapper;
+import com.tothefor.award.mapper.AwardRecordMapper;
+import com.tothefor.award.mapper.AwardRuleMapper;
+import com.tothefor.award.service.impl.AwardPoolServiceImpl;
+import com.tothefor.award.service.impl.AwardRuleServiceImpl;
+import com.tothefor.award.service.strategy.AwardRuleStrategy;
+import com.tothefor.award.service.strategy.ProbabilityRuleStrategy;
+import com.tothefor.award.vo.AwardPoolVO;
+import com.tothefor.award.vo.AwardRecordVO;
+import com.tothefor.award.vo.AwardRuleVO;
+import com.tothefor.core.BizRuntimeException;
+import com.tothefor.core.service.LockService;
+import com.tothefor.core.util.MapstructUtils;
+import com.tothefor.goods.api.GoodsApi;
+import com.tothefor.goods.enums.GoodsTypeEnum;
+import com.tothefor.goods.vo.GoodsVO;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+/**
+ * 覆盖奖池创建（自动谢谢参与规则）、概率约束、按概率发奖、限制兜底、库存与回滚逻辑
+ */
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class AwardRuleServiceTest {
+
+    private static final String BIZ = "biz-award-001";
+    private static final String USER = "user-001";
+    private static final String POOL_CODE = "A00000001";
+    private static final Long POOL_ID = 20L;
+    private static final Long RULE_ID = 10L;
+    private static final Long FALLBACK_RULE_ID = 11L;
+    private static final String RULE_CODE = "R00000001";
+    private static final String FALLBACK_RULE_CODE = "R00000002";
+    private static final String GOODS_CODE = "points_10";
+    private static final String COUPON_CODE = "coupon_5";
+    private static final String THANKS_CODE = "thanks";
+
+    @Mock private AwardRuleMapper awardRuleMapper;
+    @Mock private AwardRecordMapper awardRecordMapper;
+    @Mock private AwardPoolMapper awardPoolMapper;
+    @Mock private AwardPoolService awardPoolService;
+    @Mock private AwardRuleStrategy awardRuleStrategy;
+    @Mock private LockService lockService;
+    @Mock private TransactionTemplate transactionTemplate;
+    @Mock private GoodsApi goodsApi;
+
+    @InjectMocks private AwardRuleServiceImpl awardRuleService;
+    @InjectMocks private AwardPoolServiceImpl awardPoolServiceImpl;
+
+    @BeforeEach
+    void stubThanksGoods() {
+        lenient().when(goodsApi.listAllByBusinessCode(BIZ))
+                .thenReturn(Collections.singletonList(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS)));
+    }
+
+    private AwardPool pool(String code, Integer status) {
+        AwardPool c = new AwardPool();
+        c.setId(POOL_ID);
+        c.setBusinessCode(BIZ);
+        c.setPoolCode(code);
+        c.setPoolName("测试奖池");
+        c.setStatus(status);
+        return c;
+    }
+
+    private AwardPoolVO poolVO(Integer status) {
+        return MapstructUtils.convert(pool(POOL_CODE, status), AwardPoolVO.class);
+    }
+
+    private AwardRule rule(Long id, String goodsCode, String probability, int stock) {
+        return rule(id, goodsCode, probability, stock, null, null, null);
+    }
+
+    private AwardRule rule(Long id, String goodsCode, String probability, int stock,
+                           String limitScope, String limitPeriod, Integer limitCount) {
+        AwardRule r = new AwardRule();
+        r.setId(id);
+        r.setBusinessCode(BIZ);
+        r.setPoolCode(POOL_CODE);
+        r.setRuleCode(THANKS_CODE.equals(goodsCode) ? FALLBACK_RULE_CODE : RULE_CODE);
+        r.setGoodsCode(goodsCode);
+        r.setProbability(new BigDecimal(probability));
+        r.setStock(stock);
+        r.setRemainStock(stock);
+        r.setLimitScope(limitScope);
+        r.setLimitPeriod(limitPeriod);
+        r.setLimitCount(limitCount);
+        r.setStatus(1);
+        return r;
+    }
+
+    private AwardRule rule(Long id, String goodsCode, String probability, int stock,
+                           String guaranteeScope, Integer guaranteeCount) {
+        AwardRule r = rule(id, goodsCode, probability, stock);
+        r.setGuaranteeScope(guaranteeScope);
+        r.setGuaranteeCount(guaranteeCount);
+        return r;
+    }
+
+    private AwardRuleVO ruleVO(AwardRule r) {
+        return MapstructUtils.convert(r, AwardRuleVO.class);
+    }
+
+    private GoodsVO goodsVO(Long id, String code, GoodsTypeEnum type) {
+        GoodsVO g = new GoodsVO();
+        g.setId(id);
+        g.setBusinessCode(BIZ);
+        g.setGoodsCode(code);
+        g.setGoodsName(type == GoodsTypeEnum.THANKS ? "谢谢参与" : (COUPON_CODE.equals(code) ? "5元优惠券" : "10积分"));
+        g.setGoodsType(type);
+        g.setGoodsValue(1L);
+        g.setStatus(1);
+        return g;
+    }
+
+    private AwardSendBO sendBO() {
+        AwardSendBO bo = new AwardSendBO();
+        bo.setBusinessCode(BIZ);
+        bo.setPoolCode(POOL_CODE);
+        bo.setUserId(USER);
+        return bo;
+    }
+
+    private AwardRuleBO ruleBO(String probability) {
+        AwardRuleBO bo = new AwardRuleBO();
+        bo.setBusinessCode(BIZ);
+        bo.setPoolCode(POOL_CODE);
+        bo.setGoodsCode(GOODS_CODE);
+        bo.setProbability(new BigDecimal(probability));
+        bo.setStock(100);
+        return bo;
+    }
+
+    private void lockAcquired() {
+        lenient().when(lockService.tryLock(anyString(), eq(3L), eq(30L), any(TimeUnit.class)))
+                .thenReturn(true);
+    }
+
+    private void stubTx() {
+        lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation -> {
+            org.springframework.transaction.support.TransactionCallback<?> cb = invocation.getArgument(0);
+            return cb.doInTransaction(null);
+        });
+        lenient().doAnswer(invocation -> {
+            java.util.function.Consumer<org.springframework.transaction.TransactionStatus> action = invocation.getArgument(0);
+            action.accept(null);
+            return null;
+        }).when(transactionTemplate).executeWithoutResult(any());
+    }
+
+    private List<AwardRule> defaultRules() {
+        return Arrays.asList(
+                rule(RULE_ID, GOODS_CODE, "50.00", 100),
+                rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", 100));
+    }
+
+    /** 奖池创建与默认谢谢参与规则 */
+    @Nested
+    @DisplayName("奖池创建")
+    class PoolCreateTests {
+
+        @Test
+        @DisplayName("创建奖池自动生成编码并插入谢谢参与规则")
+        void createPoolInsertsFallback() {
+            when(awardPoolMapper.selectByCode(eq(BIZ), anyString())).thenReturn(null);
+            when(awardPoolMapper.insert(any(AwardPool.class))).thenReturn(1);
+
+            AwardPoolVO created = awardPoolServiceImpl.createPool(poolBO());
+
+            assertNotNull(created);
+            assertTrue(created.getPoolCode().startsWith("A"));
+            assertEquals(1, created.getStatus().intValue());
+            ArgumentCaptor<AwardRule> captor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper).insert(captor.capture());
+            AwardRule fallback = captor.getValue();
+            assertEquals(created.getPoolCode(), fallback.getPoolCode());
+            assertNotNull(fallback.getRuleCode());
+            assertTrue(fallback.getRuleCode().startsWith("R"));
+            assertEquals(com.tothefor.award.constant.AwardConstants.SYSTEM_THANKS_GOODS_CODE,
+                    fallback.getGoodsCode());
+            assertEquals(0, BigDecimal.ZERO.compareTo(fallback.getProbability()));
+            assertEquals(-1, fallback.getRemainStock().intValue());
+        }
+
+        @Test
+        @DisplayName("删除奖池时级联清理该奖池下全部规则")
+        void deletePoolCascadesRules() {
+            when(awardPoolMapper.selectById(POOL_ID)).thenReturn(pool(POOL_CODE, 1));
+            when(awardPoolMapper.deleteById(POOL_ID)).thenReturn(1);
+
+            assertTrue(awardPoolServiceImpl.deletePool(POOL_ID));
+
+            verify(awardRuleMapper).deleteByPoolCode(BIZ, POOL_CODE);
+            verify(awardPoolMapper).deleteById(POOL_ID);
+        }
+
+        @Test
+        @DisplayName("无需配置谢谢参与道具，创建奖池自动写入系统内置兜底规则")
+        void createPoolWithoutThanksGoods() {
+            when(awardPoolMapper.selectByCode(eq(BIZ), anyString())).thenReturn(null);
+            when(awardPoolMapper.insert(any(AwardPool.class))).thenReturn(1);
+            when(goodsApi.listAllByBusinessCode(BIZ)).thenReturn(Collections.emptyList());
+
+            AwardPoolVO created = awardPoolServiceImpl.createPool(poolBO());
+
+            assertNotNull(created);
+            verify(goodsApi, never()).createGoods(any());
+            ArgumentCaptor<AwardRule> captor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper).insert(captor.capture());
+            assertEquals(com.tothefor.award.constant.AwardConstants.SYSTEM_THANKS_GOODS_CODE,
+                    captor.getValue().getGoodsCode());
+            assertEquals(1, captor.getValue().getStatus().intValue());
+        }
+
+        @Test
+        @DisplayName("奖池编码重复时拒绝创建")
+        void createPoolDuplicate() {
+            when(awardPoolMapper.selectByCode(BIZ, POOL_CODE)).thenReturn(pool(POOL_CODE, 1));
+            AwardPoolBO bo = poolBO();
+            bo.setPoolCode(POOL_CODE);
+            assertThrows(BizRuntimeException.class, () -> awardPoolServiceImpl.createPool(bo));
+        }
+
+        private AwardPoolBO poolBO() {
+            AwardPoolBO bo = new AwardPoolBO();
+            bo.setBusinessCode(BIZ);
+            bo.setPoolName("抽奖奖池");
+            return bo;
+        }
+    }
+
+    /** 概率配置与约束 */
+    @Nested
+    @DisplayName("概率规则配置")
+    class RuleConfigTests {
+
+        @Test
+        @DisplayName("添加规则后概率总和不超过100% → 成功")
+        void addRuleOk() {
+            lockAcquired();
+            stubTx();
+            AwardRule existing = rule(RULE_ID, GOODS_CODE, "50.00", 100);
+            AwardRule fallback = rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1);
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, COUPON_CODE))
+                    .thenReturn(goodsVO(200L, COUPON_CODE, GoodsTypeEnum.COUPON));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Arrays.asList(existing, fallback));
+            AwardRuleBO bo = ruleBO("40.00");
+            bo.setGoodsCode(COUPON_CODE);
+
+            AwardRuleVO created = awardRuleService.addRule(bo);
+
+            assertEquals(COUPON_CODE, created.getGoodsCode());
+            assertTrue(created.getRuleCode().startsWith("R"));
+            assertEquals(new BigDecimal("40.00"), created.getProbability());
+        }
+
+        @Test
+        @DisplayName("添加规则支持指定规则编码，重复时拒绝")
+        void addRuleWithCustomOrDuplicateCode() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, COUPON_CODE))
+                    .thenReturn(goodsVO(200L, COUPON_CODE, GoodsTypeEnum.COUPON));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Collections.singletonList(rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+            when(awardRuleMapper.selectByRuleCode(BIZ, "R88888888")).thenReturn(null);
+
+            AwardRuleBO bo = ruleBO("40.00");
+            bo.setGoodsCode(COUPON_CODE);
+            bo.setRuleCode("R88888888");
+            AwardRuleVO created = awardRuleService.addRule(bo);
+            assertEquals("R88888888", created.getRuleCode());
+
+            when(awardRuleMapper.selectByRuleCode(BIZ, "R88888888"))
+                    .thenReturn(rule(RULE_ID, GOODS_CODE, "50.00", 100));
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(bo));
+        }
+
+        @Test
+        @DisplayName("添加规则导致概率总和超过100% → 拒绝")
+        void addRuleExceedProbability() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(defaultRules());
+
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(ruleBO("60.00")));
+            verify(awardRuleMapper, never()).insert(any(AwardRule.class));
+        }
+
+        @Test
+        @DisplayName("添加 THANKS 类型道具 → 拒绝（由系统默认规则自动维护）")
+        void addRuleRejectThanks() {
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, THANKS_CODE))
+                    .thenReturn(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS));
+            AwardRuleBO bo = ruleBO("10.00");
+            bo.setGoodsCode(THANKS_CODE);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(bo));
+        }
+
+        @Test
+        @DisplayName("查询奖池规则时谢谢参与概率动态等于100减用户概率之和")
+        void getRulesWithDynamicFallbackProbability() {
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "50.00", 100),
+                    rule(12L, COUPON_CODE, "15.00", 100),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+
+            List<AwardRuleVO> rules = awardRuleService.getRulesByPoolCode(BIZ, POOL_CODE);
+
+            assertEquals(3, rules.size());
+            assertEquals(0, new BigDecimal("35.00").compareTo(rules.get(2).getProbability()));
+            assertEquals(Boolean.TRUE, rules.get(2).getFallback());
+            assertEquals("THANKS", rules.get(2).getGoodsType());
+            assertEquals(1, rules.get(2).getStatus());
+            BigDecimal total = rules.stream().map(AwardRuleVO::getProbability)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            assertEquals(0, new BigDecimal("100.00").compareTo(total));
+        }
+
+        @Test
+        @DisplayName("道具表尚未初始化时，示例 thanks 规则仍标记为兜底并展示动态概率")
+        void fallbackIdentifiedWithoutGoodsData() {
+            when(goodsApi.listAllByBusinessCode(BIZ)).thenReturn(Collections.emptyList());
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "50.00", 100),
+                    rule(12L, COUPON_CODE, "15.00", 100),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+
+            List<AwardRuleVO> rules = awardRuleService.getRulesByPoolCode(BIZ, POOL_CODE);
+
+            assertEquals(3, rules.size());
+            AwardRuleVO fallback = rules.get(2);
+            assertEquals(Boolean.TRUE, fallback.getFallback());
+            assertEquals("THANKS", fallback.getGoodsType());
+            assertEquals(1, fallback.getStatus());
+            assertEquals(0, new BigDecimal("35.00").compareTo(fallback.getProbability()));
+        }
+
+        @Test
+        @DisplayName("100%概率配置时谢谢参与概率为0，但候选仍包含谢谢参与")
+        void fullProbabilityStillHasFallback() {
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+
+            List<AwardRuleVO> rules = awardRuleService.getRulesByPoolCode(BIZ, POOL_CODE);
+            assertEquals(0, BigDecimal.ZERO.compareTo(rules.get(1).getProbability()));
+            assertEquals(2, rules.size());
+        }
+
+        @Test
+        @DisplayName("不允许修改或删除系统默认谢谢参与规则")
+        void rejectFallbackModifyAndDelete() {
+            AwardRule fallback = rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1);
+            when(awardRuleMapper.selectById(FALLBACK_RULE_ID)).thenReturn(fallback);
+            AwardRuleBO bo = new AwardRuleBO();
+            bo.setId(FALLBACK_RULE_ID);
+            bo.setProbability(new BigDecimal("10.00"));
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.updateRule(bo));
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.deleteRule(FALLBACK_RULE_ID));
+        }
+    }
+
+    /** 发奖与兜底 */
+    @Nested
+    @DisplayName("按奖池概率发奖")
+    class SendTests {
+
+        @Test
+        @DisplayName("按概率抽中用户规则 → 正常发奖并记录奖品快照")
+        void sendNormal() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(defaultRules());
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(defaultRules().get(0)));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            assertNotNull(record);
+            assertEquals(RULE_CODE, record.getRuleCode());
+            assertEquals(POOL_CODE, record.getPoolCode());
+            assertEquals(GOODS_CODE, record.getGoodsCode());
+            assertEquals("10积分", record.getPrizeName());
+            assertEquals(GoodsTypeEnum.POINTS, record.getPrizeType());
+            assertEquals(1, record.getSendStatus().intValue());
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<AwardRuleVO>> captor = ArgumentCaptor.forClass(List.class);
+            verify(awardRuleStrategy).select(captor.capture());
+            assertEquals(2, captor.getValue().size());
+            assertEquals(0, new BigDecimal("50.00").compareTo(captor.getValue().get(1).getProbability()));
+            assertEquals(0, new BigDecimal("100.00").compareTo(
+                    captor.getValue().get(0).getProbability().add(captor.getValue().get(1).getProbability())));
+        }
+
+        @Test
+        @DisplayName("用户规则概率总和100% → 谢谢参与概率0%，100%奖品必中")
+        void sendFullProbabilityNeverFallsBack() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                return new ProbabilityRuleStrategy().select(candidates);
+            });
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            assertEquals(RULE_CODE, record.getRuleCode());
+            assertEquals(POOL_CODE, record.getPoolCode());
+            assertEquals(GOODS_CODE, record.getGoodsCode());
+            verify(awardRuleMapper, never()).decreaseStock(eq(FALLBACK_RULE_ID), anyInt());
+        }
+
+        @Test
+        @DisplayName("按道具 goods_value 作为每次中奖发放数量扣减库存并记录")
+        void sendUsesGoodsValueAsQuantity() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                return new ProbabilityRuleStrategy().select(candidates);
+            });
+            GoodsVO goods = goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS);
+            goods.setGoodsValue(3L);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goods);
+            when(awardRuleMapper.decreaseStock(RULE_ID, 3)).thenReturn(1);
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            assertEquals(3L, record.getPrizeValue());
+            verify(awardRuleMapper).decreaseStock(RULE_ID, 3);
+        }
+
+        @Test
+        @DisplayName("用户规则概率100%但奖品无库存 → 概率全部转给谢谢参与并兜底发放")
+        void sendFullProbabilityOutOfStockFallsBackToThanks() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 0),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                return new ProbabilityRuleStrategy().select(candidates);
+            });
+            when(awardRuleMapper.decreaseStock(FALLBACK_RULE_ID, 1)).thenReturn(1);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE))
+                    .thenReturn(goodsVO(1L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(goodsApi.getByCode(BIZ, THANKS_CODE))
+                    .thenReturn(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS));
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<AwardRuleVO>> captor = ArgumentCaptor.forClass(List.class);
+            verify(awardRuleStrategy).select(captor.capture());
+            assertEquals(1, captor.getValue().size());
+            assertEquals(FALLBACK_RULE_ID, captor.getValue().get(0).getId());
+            assertEquals(0, new BigDecimal("100.00").compareTo(captor.getValue().get(0).getProbability()));
+            assertEquals(FALLBACK_RULE_CODE, record.getRuleCode());
+            assertEquals(POOL_CODE, record.getPoolCode());
+            assertEquals(THANKS_CODE, record.getGoodsCode());
+            verify(awardRuleMapper, never()).decreaseStock(eq(RULE_ID), anyInt());
+        }
+
+        @Test
+        @DisplayName("系统内置谢谢参与兜底发放不依赖道具表")
+        void sendSystemFallbackWithoutGoodsConfig() {
+            lockAcquired();
+            stubTx();
+            when(goodsApi.listAllByBusinessCode(BIZ)).thenReturn(Collections.emptyList());
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 0),
+                    rule(FALLBACK_RULE_ID,
+                            com.tothefor.award.constant.AwardConstants.SYSTEM_THANKS_GOODS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation ->
+                    new ProbabilityRuleStrategy().select(invocation.getArgument(0)));
+            when(awardRuleMapper.decreaseStock(FALLBACK_RULE_ID, 1)).thenReturn(1);
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            assertEquals(com.tothefor.award.constant.AwardConstants.SYSTEM_THANKS_GOODS_CODE,
+                    record.getGoodsCode());
+            assertEquals("谢谢参与", record.getPrizeName());
+            assertEquals(GoodsTypeEnum.THANKS, record.getPrizeType());
+            assertEquals(1L, record.getPrizeValue());
+            verify(goodsApi, never()).getByCode(eq(BIZ),
+                    eq(com.tothefor.award.constant.AwardConstants.SYSTEM_THANKS_GOODS_CODE));
+        }
+
+        @Test
+        @DisplayName("抽中用户规则已触达自身限领 → 由谢谢参与兜底发放")
+        void sendFallbackOnLimitReached() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "50.00", 100, "USER", "DAY", 1),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", 100));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(rules.get(0)));
+            when(awardRecordMapper.countForLimit(eq(BIZ), eq(RULE_CODE), eq(GOODS_CODE), eq(USER),
+                    eq("USER"), any(), any())).thenReturn(1L);
+            when(awardRuleMapper.decreaseStock(FALLBACK_RULE_ID, 1)).thenReturn(1);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE))
+                    .thenReturn(goodsVO(1L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(goodsApi.getByCode(BIZ, THANKS_CODE))
+                    .thenReturn(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS));
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            assertEquals(FALLBACK_RULE_CODE, record.getRuleCode());
+            assertEquals(THANKS_CODE, record.getGoodsCode());
+            verify(awardRuleMapper).decreaseStock(FALLBACK_RULE_ID, 1);
+            verify(awardRuleMapper, never()).decreaseStock(eq(RULE_ID), anyInt());
+        }
+
+        @Test
+        @DisplayName("抽中用户规则但库存不足 → 由谢谢参与兜底发放")
+        void sendFallbackOnStockShortage() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = defaultRules();
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(rules.get(0)));
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(0);
+            when(awardRuleMapper.decreaseStock(FALLBACK_RULE_ID, 1)).thenReturn(1);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE))
+                    .thenReturn(goodsVO(1L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(goodsApi.getByCode(BIZ, THANKS_CODE))
+                    .thenReturn(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS));
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+            assertEquals(FALLBACK_RULE_CODE, record.getRuleCode());
+        }
+
+        @Test
+        @DisplayName("谢谢参与规则库存不足 → 抛异常")
+        void sendFallbackStockShortage() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", 0));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(rules.get(1)));
+            when(goodsApi.getByCode(BIZ, THANKS_CODE))
+                    .thenReturn(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS));
+
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.sendByPool(sendBO()));
+        }
+
+        @Test
+        @DisplayName("奖池已禁用或已过期 → 拒绝发奖")
+        void sendPoolDisabledOrExpired() {
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(0));
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.sendByPool(sendBO()));
+
+            AwardPoolVO expired = poolVO(1);
+            expired.setEndTime(LocalDateTime.now().minusDays(1));
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(expired);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.sendByPool(sendBO()));
+            verify(awardRuleMapper, never()).selectByPoolCode(anyString(), anyString());
+        }
+    }
+
+    /** 保底抽奖次数 */
+    @Nested
+    @DisplayName("保底抽奖次数")
+    class GuaranteeTests {
+
+        @Test
+        @DisplayName("ALL 保底未达次数 → 规则不进入候选，概率全部归谢谢参与兜底")
+        void guaranteeAllNotReached() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100, "ALL", 5),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRecordMapper.countDraws(BIZ, POOL_CODE, null, "ALL")).thenReturn(4L);
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                return new ProbabilityRuleStrategy().select(candidates);
+            });
+            when(awardRuleMapper.decreaseStock(FALLBACK_RULE_ID, 1)).thenReturn(1);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE))
+                    .thenReturn(goodsVO(1L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(goodsApi.getByCode(BIZ, THANKS_CODE))
+                    .thenReturn(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS));
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<List<AwardRuleVO>> captor = ArgumentCaptor.forClass(List.class);
+            verify(awardRuleStrategy).select(captor.capture());
+            assertEquals(1, captor.getValue().size());
+            assertEquals(FALLBACK_RULE_ID, captor.getValue().get(0).getId());
+            assertEquals(0, new BigDecimal("100.00").compareTo(captor.getValue().get(0).getProbability()));
+            assertEquals(THANKS_CODE, record.getGoodsCode());
+            verify(awardRuleMapper, never()).decreaseStock(eq(RULE_ID), anyInt());
+        }
+
+        @Test
+        @DisplayName("ALL 保底达到次数 → 规则按概率参与抽取并正常发奖")
+        void guaranteeAllReached() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100, "ALL", 5),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRecordMapper.countDraws(BIZ, POOL_CODE, null, "ALL")).thenReturn(5L);
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                return new ProbabilityRuleStrategy().select(candidates);
+            });
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            assertEquals(GOODS_CODE, record.getGoodsCode());
+            assertEquals(RULE_CODE, record.getRuleCode());
+            verify(awardRecordMapper).countDraws(BIZ, POOL_CODE, null, "ALL");
+        }
+
+        @Test
+        @DisplayName("USER 保底按用户隔离统计：已达用户正常出奖，未达用户兜底谢谢参与")
+        void guaranteeUserScoped() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100, "user", 3),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRecordMapper.countDraws(eq(BIZ), eq(POOL_CODE), eq(USER), eq("USER"))).thenReturn(3L);
+            when(awardRecordMapper.countDraws(eq(BIZ), eq(POOL_CODE), eq("user-002"), eq("USER"))).thenReturn(2L);
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                return new ProbabilityRuleStrategy().select(candidates);
+            });
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(awardRuleMapper.decreaseStock(FALLBACK_RULE_ID, 1)).thenReturn(1);
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(goodsApi.getByCode(BIZ, THANKS_CODE))
+                    .thenReturn(goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS));
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO reached = awardRuleService.sendByPool(sendBO());
+            assertEquals(GOODS_CODE, reached.getGoodsCode());
+
+            AwardSendBO other = sendBO();
+            other.setUserId("user-002");
+            AwardRecordVO notReached = awardRuleService.sendByPool(other);
+            assertEquals(THANKS_CODE, notReached.getGoodsCode());
+        }
+
+        @Test
+        @DisplayName("addRule - 保底配置写入并规范化范围，半配置/非法范围/非正数拒绝")
+        void addRuleGuarantee() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Collections.singletonList(rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+
+            AwardRuleBO bo = ruleBO("30.00");
+            bo.setGuaranteeScope("all");
+            bo.setGuaranteeCount(5);
+            AwardRuleVO created = awardRuleService.addRule(bo);
+            assertEquals("ALL", created.getGuaranteeScope());
+            assertEquals(5, created.getGuaranteeCount().intValue());
+            ArgumentCaptor<AwardRule> captor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper).insert(captor.capture());
+            assertEquals("ALL", captor.getValue().getGuaranteeScope());
+
+            AwardRuleBO half = ruleBO("10.00");
+            half.setGuaranteeCount(3);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(half));
+
+            AwardRuleBO badScope = ruleBO("10.00");
+            badScope.setGuaranteeScope("RULE");
+            badScope.setGuaranteeCount(3);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(badScope));
+
+            AwardRuleBO badCount = ruleBO("10.00");
+            badCount.setGuaranteeScope("USER");
+            badCount.setGuaranteeCount(0);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(badCount));
+        }
+
+        @Test
+        @DisplayName("updateRule - 覆盖保底、不传保持原配置与 clearGuarantee 清空")
+        void updateRuleGuarantee() {
+            lockAcquired();
+            stubTx();
+            AwardRule existing = rule(RULE_ID, GOODS_CODE, "50.00", 100, "ALL", 5);
+            AwardRule fallback = rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1);
+            when(awardRuleMapper.selectById(RULE_ID)).thenReturn(existing);
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Arrays.asList(existing, fallback));
+
+            AwardRuleBO override = new AwardRuleBO();
+            override.setId(RULE_ID);
+            override.setGuaranteeScope("USER");
+            override.setGuaranteeCount(2);
+            awardRuleService.updateRule(override);
+            ArgumentCaptor<AwardRule> captor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper).updateById(captor.capture());
+            assertEquals("USER", captor.getValue().getGuaranteeScope());
+            assertEquals(2, captor.getValue().getGuaranteeCount().intValue());
+
+            AwardRuleBO keep = new AwardRuleBO();
+            keep.setId(RULE_ID);
+            keep.setProbability(new BigDecimal("40.00"));
+            awardRuleService.updateRule(keep);
+            ArgumentCaptor<AwardRule> keepCaptor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper, times(2)).updateById(keepCaptor.capture());
+            assertNull(keepCaptor.getAllValues().get(1).getGuaranteeScope());
+            assertNull(keepCaptor.getAllValues().get(1).getGuaranteeCount());
+
+            AwardRuleBO clear = new AwardRuleBO();
+            clear.setId(RULE_ID);
+            clear.setClearGuarantee(true);
+            awardRuleService.updateRule(clear);
+            verify(awardRuleMapper).clearGuarantee(RULE_ID);
+        }
+
+        @Test
+        @DisplayName("randomRuleByPoolCode - USER 保底规则在无用户上下文时不进入候选")
+        void randomRuleSkipsUserGuaranteeWithoutUserId() {
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "100.00", 100, "USER", 3),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                return new ProbabilityRuleStrategy().select(candidates);
+            });
+
+            AwardRuleVO selected = awardRuleService.randomRuleByPoolCode(BIZ, POOL_CODE);
+
+            assertEquals(FALLBACK_RULE_ID, selected.getId());
+            verify(awardRecordMapper, never()).countDraws(anyString(), anyString(), any(), anyString());
+        }
+
+        @Test
+        @DisplayName("试抽 - 兜底规则编码与当前 THANKS 道具编码不同时按道具类型识别")
+        void randomRuleRecognizesFallbackByGoodsType() {
+            when(goodsApi.listAllByBusinessCode(BIZ)).thenReturn(Arrays.asList(
+                    goodsVO(999L, "G_THANKS_NEW", GoodsTypeEnum.THANKS),
+                    goodsVO(998L, THANKS_CODE, GoodsTypeEnum.THANKS),
+                    goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS)));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(Arrays.asList(
+                    rule(RULE_ID, GOODS_CODE, "50.00", -1),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                assertEquals(2, candidates.size());
+                assertEquals(FALLBACK_RULE_ID, candidates.get(1).getId());
+                assertEquals(new BigDecimal("50.00"), candidates.get(1).getProbability());
+                return candidates.get(0);
+            });
+
+            AwardRuleVO selected = awardRuleService.randomRuleByPoolCode(BIZ, POOL_CODE);
+
+            assertEquals(RULE_ID, selected.getId());
+            verify(awardRuleMapper, never()).insert(any(AwardRule.class));
+        }
+
+        @Test
+        @DisplayName("试抽 - 奖池缺少兜底规则时自动补建谢谢参与规则")
+        void randomRuleCreatesFallbackWhenMissing() {
+            lockAcquired();
+            stubTx();
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Collections.emptyList())
+                    .thenReturn(Collections.emptyList())
+                    .thenReturn(Arrays.asList(
+                            rule(RULE_ID, GOODS_CODE, "50.00", -1),
+                            rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+            when(awardRuleStrategy.select(anyList())).thenAnswer(invocation -> {
+                List<AwardRuleVO> candidates = invocation.getArgument(0);
+                assertEquals(2, candidates.size());
+                assertEquals(FALLBACK_RULE_ID, candidates.get(1).getId());
+                return candidates.get(1);
+            });
+
+            AwardRuleVO selected = awardRuleService.randomRuleByPoolCode(BIZ, POOL_CODE);
+
+            assertEquals(FALLBACK_RULE_ID, selected.getId());
+            ArgumentCaptor<AwardRule> captor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper).insert(captor.capture());
+            assertEquals(com.tothefor.award.constant.AwardConstants.SYSTEM_THANKS_GOODS_CODE,
+                    captor.getValue().getGoodsCode());
+            assertEquals(1, captor.getValue().getStatus().intValue());
+        }
+    }
+
+    /** 限制、库存与回滚 */
+    @Nested
+    @DisplayName("限制、库存与回滚")
+    class LimitStockRollbackTests {
+
+        @Test
+        @DisplayName("addRule - 数量限制直接写入规则并规范化编码")
+        void addRuleWithLimit() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Collections.singletonList(rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+            AwardRuleBO bo = ruleBO("30.00");
+            bo.setLimitScope("user");
+            bo.setLimitPeriod("day");
+            bo.setLimitCount(1);
+
+            AwardRuleVO created = awardRuleService.addRule(bo);
+
+            assertEquals("USER", created.getLimitScope());
+            assertEquals("DAY", created.getLimitPeriod());
+            assertEquals(1, created.getLimitCount().intValue());
+            ArgumentCaptor<AwardRule> captor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper).insert(captor.capture());
+            assertEquals(GOODS_CODE, captor.getValue().getGoodsCode());
+            assertEquals("USER", captor.getValue().getLimitScope());
+            assertEquals("DAY", captor.getValue().getLimitPeriod());
+            assertEquals(1, captor.getValue().getLimitCount().intValue());
+        }
+
+        @Test
+        @DisplayName("addRule - 限制半配置、非法维度或数量非正数 → 拒绝")
+        void addRuleInvalidLimit() {
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+
+            AwardRuleBO half = ruleBO("10.00");
+            half.setLimitScope("USER");
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(half));
+
+            AwardRuleBO badScope = ruleBO("10.00");
+            badScope.setLimitScope("PRIZE");
+            badScope.setLimitPeriod("DAY");
+            badScope.setLimitCount(1);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(badScope));
+
+            AwardRuleBO badCount = ruleBO("10.00");
+            badCount.setLimitScope("USER");
+            badCount.setLimitPeriod("DAY");
+            badCount.setLimitCount(0);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(badCount));
+
+            verify(awardRuleMapper, never()).insert(any(AwardRule.class));
+        }
+
+        @Test
+        @DisplayName("updateRule - 覆盖限制、清空限制与不传限制保持原配置")
+        void updateRuleLimit() {
+            lockAcquired();
+            stubTx();
+            AwardRule existing = rule(RULE_ID, GOODS_CODE, "50.00", 100, "USER", "DAY", 1);
+            AwardRule fallback = rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1);
+            when(awardRuleMapper.selectById(RULE_ID)).thenReturn(existing);
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Arrays.asList(existing, fallback));
+
+            AwardRuleBO override = new AwardRuleBO();
+            override.setId(RULE_ID);
+            override.setLimitScope("RULE");
+            override.setLimitPeriod("WEEK");
+            override.setLimitCount(10);
+            awardRuleService.updateRule(override);
+            ArgumentCaptor<AwardRule> captor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper).updateById(captor.capture());
+            assertEquals("RULE", captor.getValue().getLimitScope());
+            assertEquals("WEEK", captor.getValue().getLimitPeriod());
+            assertEquals(10, captor.getValue().getLimitCount().intValue());
+            verify(awardRuleMapper, never()).clearLimit(anyLong());
+
+            AwardRuleBO keep = new AwardRuleBO();
+            keep.setId(RULE_ID);
+            keep.setProbability(new BigDecimal("40.00"));
+            awardRuleService.updateRule(keep);
+            ArgumentCaptor<AwardRule> keepCaptor = ArgumentCaptor.forClass(AwardRule.class);
+            verify(awardRuleMapper, times(2)).updateById(keepCaptor.capture());
+            AwardRule kept = keepCaptor.getAllValues().get(1);
+            assertNull(kept.getLimitScope());
+            assertNull(kept.getLimitPeriod());
+            assertNull(kept.getLimitCount());
+
+            AwardRuleBO clear = new AwardRuleBO();
+            clear.setId(RULE_ID);
+            clear.setClearLimit(true);
+            awardRuleService.updateRule(clear);
+            verify(awardRuleMapper).clearLimit(RULE_ID);
+        }
+
+        @Test
+        @DisplayName("decreaseStock - 无限库存跳过，库存不足返回 false")
+        void decreaseStock() {
+            AwardRule unlimited = rule(RULE_ID, GOODS_CODE, "50.00", -1);
+            when(awardRuleMapper.selectById(RULE_ID)).thenReturn(unlimited);
+            assertTrue(awardRuleService.decreaseStock(RULE_ID, 1));
+            verify(awardRuleMapper, never()).decreaseStock(anyLong(), anyInt());
+
+            when(awardRuleMapper.selectById(RULE_ID)).thenReturn(rule(RULE_ID, GOODS_CODE, "50.00", 1));
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(0);
+            assertFalse(awardRuleService.decreaseStock(RULE_ID, 1));
+        }
+
+        @Test
+        @DisplayName("rollbackSendPrize - 状态置失败并补回库存")
+        void rollback() {
+            AwardRecord record = new AwardRecord();
+            record.setId(1L);
+            record.setBusinessCode(BIZ);
+            record.setRuleCode(RULE_CODE);
+            record.setPoolCode(POOL_CODE);
+            record.setGoodsCode(GOODS_CODE);
+            record.setUserId(USER);
+            record.setSendStatus(1);
+            when(awardRecordMapper.selectById(1L)).thenReturn(record);
+            when(awardRuleMapper.selectByRuleCode(BIZ, RULE_CODE))
+                    .thenReturn(rule(RULE_ID, GOODS_CODE, "50.00", 100));
+            when(awardRuleMapper.returnStock(RULE_ID, 1)).thenReturn(1);
+
+            assertTrue(awardRuleService.rollbackSendPrize(1L, "用户取消"));
+            assertEquals(2, record.getSendStatus().intValue());
+            verify(awardRuleMapper).returnStock(RULE_ID, 1);
+        }
+    }
+
+    /** 概率抽取策略 */
+    @Nested
+    @DisplayName("概率抽取策略")
+    class StrategyTests {
+
+        private final ProbabilityRuleStrategy strategy = new ProbabilityRuleStrategy();
+
+        @Test
+        @DisplayName("100%概率规则始终被选中，0%谢谢参与不会被选中")
+        void selectFullProbability() {
+            AwardRuleVO win = ruleVO(rule(RULE_ID, GOODS_CODE, "100.00", 100));
+            AwardRuleVO fallback = ruleVO(rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            for (int i = 0; i < 50; i++) {
+                assertEquals(RULE_ID, strategy.select(Arrays.asList(win, fallback)).getId());
+            }
+        }
+
+        @Test
+        @DisplayName("0%概率规则不会被选中")
+        void selectZeroProbability() {
+            AwardRuleVO zero = ruleVO(rule(RULE_ID, GOODS_CODE, "0.00", 100));
+            AwardRuleVO fallback = ruleVO(rule(FALLBACK_RULE_ID, THANKS_CODE, "100.00", -1));
+            for (int i = 0; i < 50; i++) {
+                assertEquals(FALLBACK_RULE_ID, strategy.select(Arrays.asList(zero, fallback)).getId());
+            }
+        }
+    }
+
+    /** 领取方式与发放状态流转 */
+    @Nested
+    @DisplayName("领取方式与状态流转")
+    class ReceiveTests {
+
+        private AwardRecord record(Long id, Integer status) {
+            AwardRecord r = new AwardRecord();
+            r.setId(id);
+            r.setBusinessCode(BIZ);
+            r.setRuleCode(RULE_CODE);
+            r.setPoolCode(POOL_CODE);
+            r.setGoodsCode(GOODS_CODE);
+            r.setUserId(USER);
+            r.setPrizeName("10积分");
+            r.setPrizeType(GoodsTypeEnum.POINTS);
+            r.setPrizeValue(1L);
+            r.setSendStatus(status);
+            r.setCreateTime(LocalDateTime.now());
+            return r;
+        }
+
+        private AwardRule needReceiveRule(int needReceive) {
+            AwardRule r = rule(RULE_ID, GOODS_CODE, "100.00", 100);
+            r.setNeedReceive(needReceive);
+            return r;
+        }
+
+        @Test
+        @DisplayName("addRule/updateRule - 领取方式写入、默认即发与非法值拒绝")
+        void configureNeedReceive() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(goodsApi.getByCode(BIZ, COUPON_CODE))
+                    .thenReturn(goodsVO(200L, COUPON_CODE, GoodsTypeEnum.COUPON));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Collections.singletonList(rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+            AwardRuleBO bo = ruleBO("40.00");
+            bo.setGoodsCode(COUPON_CODE);
+            bo.setNeedReceive(1);
+            assertEquals(1, awardRuleService.addRule(bo).getNeedReceive().intValue());
+
+            bo.setNeedReceive(null);
+            assertEquals(0, awardRuleService.addRule(bo).getNeedReceive().intValue());
+
+            bo.setNeedReceive(2);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.addRule(bo));
+
+            AwardRule exist = needReceiveRule(0);
+            when(awardRuleMapper.selectById(RULE_ID)).thenReturn(exist);
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Arrays.asList(exist, rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1)));
+            doAnswer(invocation -> {
+                AwardRule u = invocation.getArgument(0);
+                exist.setNeedReceive(u.getNeedReceive());
+                return 1;
+            }).when(awardRuleMapper).updateById(any(AwardRule.class));
+            AwardRuleBO updateBO = new AwardRuleBO();
+            updateBO.setId(RULE_ID);
+            updateBO.setNeedReceive(1);
+            assertEquals(1, awardRuleService.updateRule(updateBO).getNeedReceive().intValue());
+
+            updateBO.setNeedReceive(null);
+            assertEquals(1, awardRuleService.updateRule(updateBO).getNeedReceive().intValue());
+        }
+
+        @Test
+        @DisplayName("手动领取规则中奖 → 扣库存但仅记已中奖待发放，sendTime 为空")
+        void sendPendingWhenNeedReceive() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    needReceiveRule(1),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(rules.get(0)));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO record = awardRuleService.sendByPool(sendBO());
+
+            assertEquals(AwardSendStatusEnum.PENDING.getValue(), record.getSendStatus().intValue());
+            assertNull(record.getSendTime());
+            verify(awardRuleMapper).decreaseStock(RULE_ID, 1);
+        }
+
+        @Test
+        @DisplayName("中奖即发规则中奖 → 直接记为已发放；谢谢参与兜底始终即发")
+        void sendDirectWhenAutoReceive() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            List<AwardRule> rules = Arrays.asList(
+                    needReceiveRule(0),
+                    rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(rules);
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(rules.get(0)));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO direct = awardRuleService.sendByPool(sendBO());
+            assertEquals(AwardSendStatusEnum.SENT.getValue(), direct.getSendStatus().intValue());
+            assertNotNull(direct.getSendTime());
+
+            AwardRule fallback = rule(FALLBACK_RULE_ID, THANKS_CODE, "0.00", -1);
+            fallback.setNeedReceive(1);
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE))
+                    .thenReturn(Collections.singletonList(fallback));
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(fallback));
+            AwardRecordVO thanks = awardRuleService.sendByPool(sendBO());
+            assertEquals(AwardSendStatusEnum.SENT.getValue(), thanks.getSendStatus().intValue());
+            assertNotNull(thanks.getSendTime());
+        }
+
+        @Test
+        @DisplayName("receivePrize - 待发放置为已发放，非本人或非待发状态拒绝")
+        void receivePrize() {
+            lockAcquired();
+            stubTx();
+            AwardRecord pending = record(1L, AwardSendStatusEnum.PENDING.getValue());
+            when(awardRecordMapper.selectById(1L)).thenReturn(pending);
+            when(awardRecordMapper.updateById(any(AwardRecord.class))).thenReturn(1);
+
+            AwardRecordVO received = awardRuleService.receivePrize(BIZ, USER, 1L);
+            assertEquals(AwardSendStatusEnum.SENT.getValue(), received.getSendStatus().intValue());
+            assertNotNull(received.getSendTime());
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.receivePrize(BIZ, "other-user", 1L));
+
+            pending.setSendStatus(AwardSendStatusEnum.SENT.getValue());
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.receivePrize(BIZ, USER, 1L));
+        }
+
+        @Test
+        @DisplayName("resendPrize - 失败记录补发置已补发并重新扣库存，库存不足或状态非失败拒绝")
+        void resendPrize() {
+            lockAcquired();
+            stubTx();
+            AwardRecord failed = record(1L, AwardSendStatusEnum.FAILED.getValue());
+            when(awardRecordMapper.selectById(1L)).thenReturn(failed);
+            when(awardRuleMapper.selectByRuleCode(BIZ, RULE_CODE))
+                    .thenReturn(rule(RULE_ID, GOODS_CODE, "50.00", 100));
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(0);
+
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.resendPrize(BIZ, 1L));
+            assertEquals(AwardSendStatusEnum.FAILED.getValue(), failed.getSendStatus().intValue());
+
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(awardRecordMapper.updateById(any(AwardRecord.class))).thenReturn(1);
+            AwardRecordVO resent = awardRuleService.resendPrize(BIZ, 1L);
+            assertEquals(AwardSendStatusEnum.RESENT.getValue(), resent.getSendStatus().intValue());
+            assertNotNull(resent.getSendTime());
+
+            failed.setSendStatus(AwardSendStatusEnum.RESENT.getValue());
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.resendPrize(BIZ, 1L));
+        }
+
+        @Test
+        @DisplayName("rollbackSendPrize - 已失败记录重复回滚跳过补库存")
+        void rollbackFailedIsIdempotent() {
+            AwardRecord failed = record(1L, AwardSendStatusEnum.FAILED.getValue());
+            when(awardRecordMapper.selectById(1L)).thenReturn(failed);
+            assertTrue(awardRuleService.rollbackSendPrize(1L, "重复回调"));
+            verify(awardRuleMapper, never()).returnStock(anyLong(), anyInt());
+        }
+
+        @Test
+        @DisplayName("有效中奖状态覆盖待发放、已发放、已补发，不含发放失败")
+        void effectiveWinStatuses() {
+            assertTrue(AwardSendStatusEnum.isEffectiveWin(AwardSendStatusEnum.PENDING.getValue()));
+            assertTrue(AwardSendStatusEnum.isEffectiveWin(AwardSendStatusEnum.SENT.getValue()));
+            assertTrue(AwardSendStatusEnum.isEffectiveWin(AwardSendStatusEnum.RESENT.getValue()));
+            assertFalse(AwardSendStatusEnum.isEffectiveWin(AwardSendStatusEnum.FAILED.getValue()));
+            assertFalse(AwardSendStatusEnum.isEffectiveWin(null));
+        }
+    }
+}

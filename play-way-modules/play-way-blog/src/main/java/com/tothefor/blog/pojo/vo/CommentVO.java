@@ -1,6 +1,8 @@
 package com.tothefor.blog.pojo.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.tothefor.blog.pojo.entity.BlogComment;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -8,6 +10,7 @@ import java.time.LocalDateTime;
 
 /** 评论出参 */
 @Data
+@AutoMapper(target = BlogComment.class)
 public class CommentVO implements Serializable {
 
     /** 序列化版本号 */

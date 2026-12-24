@@ -83,21 +83,30 @@ public final class BizCodeUtils {
     }
 
     /**
-     * 生成发奖方案编码（A 前缀，十六进制）
+     * 生成等级组件编码（L 前缀，十六进制）
      *
-     * @return 发奖方案编码
+     * @return 等级组件编码
      */
-    public static String planCode() {
-        return generate(BizCodeType.AWARD_PLAN);
+    public static String gradeCode() {
+        return generate(BizCodeType.GRADE);
     }
 
     /**
-     * 生成发奖配置项编码（R 前缀，十六进制）
+     * 生成奖池编码（A 前缀，十六进制）
      *
-     * @return 发奖配置项编码
+     * @return 奖池编码
      */
-    public static String prizeCode() {
-        return generate(BizCodeType.PRIZE);
+    public static String poolCode() {
+        return generate(BizCodeType.AWARD_POOL);
+    }
+
+    /**
+     * 生成奖池规则编码（R 前缀，十六进制）
+     *
+     * @return 奖池规则编码
+     */
+    public static String ruleCode() {
+        return generate(BizCodeType.AWARD_RULE);
     }
 
     /**
@@ -106,7 +115,7 @@ public final class BizCodeUtils {
      * @return 发奖记录编码
      */
     public static String recordCode() {
-        return generate(BizCodeType.PRIZE_RECORD);
+        return generate(BizCodeType.AWARD_RECORD);
     }
 
     /**

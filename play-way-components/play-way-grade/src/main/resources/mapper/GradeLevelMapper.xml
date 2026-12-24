@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.grade.mapper.GradeLevelMapper">
+
+    <sql id="Base_Column_List">
+        id, business_code, grade_code, level_id, level_code, level_name, required_score,
+        award_rule_code, create_time, update_time
+    </sql>
+
+    <resultMap id="GradeLevelResult" type="com.tothefor.grade.entity.GradeLevel">
+        <id column="id" property="id"/>
+        <result column="business_code" property="businessCode"/>
+        <result column="grade_code" property="gradeCode"/>
+        <result column="level_id" property="levelId"/>
+        <result column="level_code" property="levelCode"/>
+        <result column="level_name" property="levelName"/>
+        <result column="required_score" property="requiredScore"/>
+        <result column="award_rule_code" property="awardRuleCode"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <select id="selectByBusinessCode" resultMap="GradeLevelResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
+        WHERE business_code = #{businessCode}
+        ORDER BY level_id ASC
+    </select>
+
+    <select id="selectByBusinessCodeAndGradeCode" resultMap="GradeLevelResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
+        WHERE business_code = #{businessCode}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+        ORDER BY level_id ASC
+    </select>
+
+    <select id="selectMaxLevelByGradeCode" resultMap="GradeLevelResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
+        WHERE business_code = #{businessCode}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+        ORDER BY level_id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectByLevelId" resultMap="GradeLevelResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
+        WHERE business_code = #{businessCode}
+          AND level_id = #{levelId}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+        LIMIT 1
+    </select>
+
+    <select id="countByGradeCode" resultType="long">
+        SELECT COUNT(*) FROM pw_grade_level
+        WHERE business_code = #{businessCode}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+    </select>
+
+    <delete id="deleteByGradeCode">
+        DELETE FROM pw_grade_level
+        WHERE business_code = #{businessCode}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+    </delete>
+
+</mapper>

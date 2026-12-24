@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.goods.mapper.GoodsMapper">
+
+    <sql id="Base_Column_List">
+        id, business_code, goods_code, goods_name, goods_type, goods_value,
+        icon, icon_unclaimed, icon_claimed, icon_pending, description,
+        status, create_time, update_time
+    </sql>
+
+    <select id="selectByBusinessCodeAndId" resultType="com.tothefor.goods.entity.Goods">
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_goods
+        WHERE business_code = #{businessCode}
+          AND id = #{goodsId}
+        LIMIT 1
+    </select>
+
+    <select id="selectByBusinessCode" resultType="com.tothefor.goods.entity.Goods">
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_goods
+        WHERE status = 1
+          AND business_code = #{businessCode}
+        ORDER BY id ASC
+    </select>
+
+    <select id="selectByCode" resultType="com.tothefor.goods.entity.Goods">
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_goods
+        WHERE status = 1
+          AND business_code = #{businessCode}
+          AND goods_code = #{goodsCode}
+        LIMIT 1
+    </select>
+
+    <select id="selectByBusinessCodeAndCode" resultType="com.tothefor.goods.entity.Goods">
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_goods
+        WHERE business_code = #{businessCode}
+          AND goods_code = #{goodsCode}
+        LIMIT 1
+    </select>
+
+    <select id="selectAllByBusinessCode" resultType="com.tothefor.goods.entity.Goods">
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_goods
+        WHERE business_code = #{businessCode}
+        ORDER BY id DESC
+    </select>
+
+    <delete id="deleteByBusinessCodeAndId">
+        DELETE FROM pw_goods
+        WHERE business_code = #{businessCode}
+          AND id = #{goodsId}
+    </delete>
+
+</mapper>

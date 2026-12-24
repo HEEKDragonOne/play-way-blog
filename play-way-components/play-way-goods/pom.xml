@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.tothefor</groupId>
+        <artifactId>play-way-components</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>play-way-goods</artifactId>
+    <packaging>jar</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>Play-Way 奖品组件模块 - 纯奖品定义（名称/图标/三态图标/描述/限领数量），不含库存与发奖</description>
+    <url>www.tothefor.com</url>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

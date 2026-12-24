@@ -1,11 +1,14 @@
 package com.tothefor.blog.pojo.vo;
 
+import com.tothefor.blog.pojo.entity.BlogPageSocial;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
 
 /** 页面社交链接出参 */
 @Data
+@AutoMapper(target = BlogPageSocial.class)
 public class PageSocialVO implements Serializable {
 
     /** 序列化版本号 */

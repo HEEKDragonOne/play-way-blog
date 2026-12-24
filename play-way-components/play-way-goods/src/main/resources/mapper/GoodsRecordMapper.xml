@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.goods.mapper.GoodsRecordMapper">
+
+    <select id="selectStats" resultType="com.tothefor.goods.vo.GoodsIssueStatsVO">
+        SELECT goods_code AS goodsCode,
+               COALESCE(SUM(CASE WHEN change_type = 'ACQUIRE' THEN 1 ELSE 0 END), 0) AS acquireCount,
+               COALESCE(SUM(CASE WHEN change_type = 'ACQUIRE' THEN quantity ELSE 0 END), 0) AS acquireQuantity,
+               COALESCE(SUM(CASE WHEN change_type = 'CONSUME' THEN quantity ELSE 0 END), 0) AS consumeQuantity,
+               COALESCE(SUM(CASE WHEN change_type = 'ACQUIRE' THEN quantity
+                                 WHEN change_type = 'CONSUME' THEN -quantity
+                                 ELSE 0 END), 0) AS netQuantity
+        FROM pw_goods_record
+        WHERE business_code = #{businessCode}
+        GROUP BY goods_code
+    </select>
+
+</mapper>

@@ -1,6 +1,8 @@
 package com.tothefor.blog.pojo.vo;
 
 import com.tothefor.blog.enums.WordType;
+import com.tothefor.blog.pojo.entity.SensitiveWord;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -8,6 +10,7 @@ import java.time.LocalDateTime;
 
 /** 敏感词出参 */
 @Data
+@AutoMapper(target = SensitiveWord.class)
 public class SensitiveWordVO implements Serializable {
 
     /** 序列化版本号 */

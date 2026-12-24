@@ -16,10 +16,7 @@
     <description>Play-Way 主启动模块 - 聚合各业务演示模块，提供统一启动入口</description>
 
     <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
+
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
@@ -29,18 +26,7 @@
             <groupId>p6spy</groupId>
             <artifactId>p6spy</artifactId>
         </dependency>
-        <!-- Redis：引入后 core 自动切换 StringRedisService + RedisLuaLockService -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-redis</artifactId>
-        </dependency>
-        <!-- Redisson：分布式锁 RedissonLockService（可重入 + WatchDog）+ 限流令牌桶。
-             配置见 application-dev.yml 的 redisson 段 -->
-        <dependency>
-            <groupId>org.redisson</groupId>
-            <artifactId>redisson-spring-boot-starter</artifactId>
-        </dependency>
-        <!-- 业务演示模块：传递依赖 core / project / goods / award 四个组件 -->
+        <!-- 业务演示模块：仅依赖 core，作为模块启动与功能演示入口 -->
         <dependency>
             <groupId>com.tothefor</groupId>
             <artifactId>play-way-demo</artifactId>
@@ -50,25 +36,10 @@
             <groupId>com.tothefor</groupId>
             <artifactId>play-way-blog</artifactId>
         </dependency>
-        <!-- 对象存储模块：按 playway.storage.type 选择 OSS 实现（默认 minio） -->
+        <!-- 营销业务模块：后台控制台与前台博客两侧的营销接口 -->
         <dependency>
             <groupId>com.tothefor</groupId>
-            <artifactId>play-way-storage</artifactId>
-        </dependency>
-        <!-- Sa-Token 认证模块：Redis 持久层、权限接口与异常处理 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-satoken</artifactId>
-        </dependency>
-        <!-- 后台登录验证码模块：图形验证码生成与一次性校验 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-captcha</artifactId>
-        </dependency>
-        <!-- 敏感词模块：黑/白名单检测引擎与后台管理接口 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-sensitive</artifactId>
+            <artifactId>play-way-marketing</artifactId>
         </dependency>
     </dependencies>
 

@@ -6,8 +6,6 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.tothefor.blog.enums.WordType;
-import com.tothefor.blog.pojo.vo.SensitiveWordVO;
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -16,7 +14,6 @@ import java.time.LocalDateTime;
 /** 敏感词实体，对应表 pw_sensitive_word */
 @Data
 @TableName("pw_sensitive_word")
-@AutoMapper(target = SensitiveWordVO.class)
 public class SensitiveWord implements Serializable {
 
     /** 序列化版本号 */

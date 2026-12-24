@@ -1,11 +1,14 @@
 package com.tothefor.blog.pojo.vo;
 
+import com.tothefor.blog.pojo.entity.BlogTag;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
 
 /** 标签出参 */
 @Data
+@AutoMapper(target = BlogTag.class)
 public class TagVO implements Serializable {
 
     /** 序列化版本号 */

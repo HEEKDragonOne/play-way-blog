@@ -3,6 +3,8 @@ package com.tothefor.blog.pojo.vo;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.tothefor.blog.pojo.entity.BlogArticle;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -11,6 +13,7 @@ import java.util.List;
 
 /** 文章出参 */
 @Data
+@AutoMapper(target = BlogArticle.class)
 public class ArticleVO implements Serializable {
 
     /** 序列化版本号 */

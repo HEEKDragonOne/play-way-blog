@@ -1,5 +1,7 @@
 package com.tothefor.blog.pojo.vo;
 
+import com.tothefor.blog.pojo.entity.BlogCategory;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -8,6 +10,7 @@ import java.util.List;
 
 /** 分类出参，支持树形结构 */
 @Data
+@AutoMapper(target = BlogCategory.class)
 public class CategoryVO implements Serializable {
 
     /** 序列化版本号 */

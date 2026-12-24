@@ -1,6 +1,8 @@
 package com.tothefor.blog.pojo.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.tothefor.blog.pojo.entity.BlogSetting;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -8,6 +10,7 @@ import java.time.LocalDateTime;
 
 /** 站点配置出参 */
 @Data
+@AutoMapper(target = BlogSetting.class)
 public class SettingVO implements Serializable {
 
     /** 序列化版本号 */

@@ -16,6 +16,9 @@
     <description>Play-Way 组件模块聚合</description>
 
     <modules>
+        <module>play-way-grade</module>
+        <module>play-way-goods</module>
+        <module>play-way-award</module>
         <module>play-way-core</module>
         <module>play-way-storage</module>
         <module>play-way-satoken</module>

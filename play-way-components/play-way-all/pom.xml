@@ -45,6 +45,18 @@
             <groupId>com.tothefor</groupId>
             <artifactId>play-way-sensitive</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-goods</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-grade</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-award</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

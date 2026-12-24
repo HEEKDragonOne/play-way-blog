@@ -40,8 +40,9 @@ class BizCodeUtilsTest {
     void testConvenienceMethods() {
         assertTrue(BizCodeUtils.projectBusinessCode().startsWith("P"), "业务编码应以 P 开头");
         assertTrue(BizCodeUtils.goodsCode().startsWith("G"), "道具编码应以 G 开头");
-        assertTrue(BizCodeUtils.planCode().startsWith("A"), "方案编码应以 A 开头");
-        assertTrue(BizCodeUtils.prizeCode().startsWith("R"), "配置项编码应以 R 开头");
+        assertTrue(BizCodeUtils.gradeCode().startsWith("L"), "等级组件编码应以 L 开头");
+        assertTrue(BizCodeUtils.poolCode().startsWith("A"), "奖池编码应以 A 开头");
+        assertTrue(BizCodeUtils.ruleCode().startsWith("R"), "奖池规则编码应以 R 开头");
         assertTrue(BizCodeUtils.recordCode().startsWith("T"), "记录编码应以 T 开头");
     }
 
@@ -49,7 +50,7 @@ class BizCodeUtilsTest {
     @DisplayName("指定种子生成结果确定且固定 8 位十六进制")
     void testGenerateWithSeed() {
         assertEquals("P0000001A", BizCodeUtils.generate(BizCodeType.PROJECT, 26L));
-        assertEquals("R56789ABC", BizCodeUtils.generate(BizCodeType.PRIZE, 0x123456789ABCL));
+        assertEquals("R56789ABC", BizCodeUtils.generate(BizCodeType.AWARD_RULE, 0x123456789ABCL));
     }
 
     @Test
@@ -67,6 +68,7 @@ class BizCodeUtilsTest {
     void testTypeOf() {
         assertEquals(BizCodeType.PROJECT, BizCodeUtils.typeOf(BizCodeUtils.projectBusinessCode()));
         assertEquals(BizCodeType.GOODS, BizCodeUtils.typeOf(BizCodeUtils.goodsCode().toLowerCase()));
+        assertEquals(BizCodeType.GRADE, BizCodeUtils.typeOf(BizCodeUtils.gradeCode().toLowerCase()));
         assertNull(BizCodeUtils.typeOf("X0001"), "未知前缀应返回 null");
         assertNull(BizCodeUtils.typeOf(null), "空入参应返回 null");
         assertNull(BizCodeUtils.typeOf(""), "空字符串应返回 null");

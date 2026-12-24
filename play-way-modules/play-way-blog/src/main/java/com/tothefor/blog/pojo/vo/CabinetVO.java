@@ -1,5 +1,7 @@
 package com.tothefor.blog.pojo.vo;
 
+import com.tothefor.blog.pojo.entity.BlogFileCabinet;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -7,6 +9,7 @@ import java.time.LocalDateTime;
 
 /** 文件柜分享信息与取件凭据 */
 @Data
+@AutoMapper(target = BlogFileCabinet.class)
 public class CabinetVO implements Serializable {
 
     /** 序列化版本号 */

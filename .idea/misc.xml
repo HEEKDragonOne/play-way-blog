@@ -5,16 +5,16 @@
     <option name="originalFiles">
       <list>
         <option value="$PROJECT_DIR$/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-goods/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-grade/pom.xml" />
+        <option value="$PROJECT_DIR$/play-way-components/play-way-award/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">
       <set>
         <option value="$PROJECT_DIR$/play-way-components/play-way-assist/pom.xml" />
-        <option value="$PROJECT_DIR$/play-way-components/play-way-award/pom.xml" />
         <option value="$PROJECT_DIR$/play-way-components/play-way-checkin/pom.xml" />
         <option value="$PROJECT_DIR$/play-way-components/play-way-draw/pom.xml" />
-        <option value="$PROJECT_DIR$/play-way-components/play-way-goods/pom.xml" />
-        <option value="$PROJECT_DIR$/play-way-components/play-way-grade/pom.xml" />
         <option value="$PROJECT_DIR$/play-way-components/play-way-invite/pom.xml" />
         <option value="$PROJECT_DIR$/play-way-components/play-way-project/pom.xml" />
         <option value="$PROJECT_DIR$/play-way-components/play-way-rank/pom.xml" />

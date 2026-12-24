@@ -5,8 +5,6 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.tothefor.blog.pojo.vo.LinkVO;
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -15,7 +13,6 @@ import java.time.LocalDateTime;
 /** 友情链接实体 */
 @Data
 @TableName("blog_link")
-@AutoMapper(target = LinkVO.class)
 public class BlogLink implements Serializable {
 
     /** 序列化版本号 */

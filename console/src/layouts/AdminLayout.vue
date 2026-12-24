@@ -23,8 +23,10 @@ import {
 import {
   ArchiveOutline,
   ChatbubbleEllipsesOutline,
+  DiceOutline,
   DocumentTextOutline,
   FolderOutline,
+  GiftOutline,
   GridOutline,
   LinkOutline,
   LogoGithub,
@@ -39,6 +41,7 @@ import {
   ShieldOutline,
   SettingsOutline,
   SunnyOutline,
+  TrophyOutline,
 } from '@vicons/ionicons5'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
@@ -73,6 +76,16 @@ const menuOptions = [
       { label: '敏感词管理', key: '/sensitive-words', icon: renderIcon(ShieldOutline) },
       { label: '文件柜管理', key: '/cabinet', icon: renderIcon(ArchiveOutline) },
       { label: '友链管理', key: '/links', icon: renderIcon(LinkOutline) },
+    ],
+  },
+  {
+    type: 'group',
+    label: '营销',
+    key: 'marketing',
+    children: [
+      { label: '道具管理', key: '/goods', icon: renderIcon(GiftOutline) },
+      { label: '奖池管理', key: '/pools', icon: renderIcon(DiceOutline) },
+      { label: '等级管理', key: '/grades', icon: renderIcon(TrophyOutline) },
     ],
   },
   {

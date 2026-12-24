@@ -16,47 +16,15 @@
     <description>Play-Way 博客模块 - 提供文章、分类、标签、友链、独立页面、站点配置与评论的后台管理接口</description>
 
     <dependencies>
+
         <dependency>
             <groupId>com.tothefor</groupId>
-            <artifactId>play-way-core</artifactId>
+            <artifactId>play-way-all</artifactId>
         </dependency>
-        <!-- 验证码通用能力（配置/枚举/VO/生成器）；Controller 属于博客业务层，放在本模块 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-captcha</artifactId>
-        </dependency>
-        <!-- Sa-Token：后台登录鉴权，StpUtil / LoginHelper / BCrypt 密码摘要 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-satoken</artifactId>
-        </dependency>
-        <!-- 文件存储（MinIO）：StorageController 依赖 StorageService / StorageProperties -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-storage</artifactId>
-        </dependency>
+
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-        <!-- 邮件发送通用能力（play-way-mail）；验证码邮件模板仍由博客业务层组装 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-mail</artifactId>
-        </dependency>
-        <!-- JEV 内容决策通用能力：评论提交时做合规预判 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-jev</artifactId>
-        </dependency>
-        <!-- 敏感词通用能力（检测引擎/词库服务）；SensitiveWordController 属于博客业务层，放在本模块 -->
-        <dependency>
-            <groupId>com.tothefor</groupId>
-            <artifactId>play-way-sensitive</artifactId>
         </dependency>
         <!-- WebP 解码：让 ImageIO 能读取 WebP，图片重编码时统一解码成像素再重写，清除夹带的后门字节 -->
         <dependency>

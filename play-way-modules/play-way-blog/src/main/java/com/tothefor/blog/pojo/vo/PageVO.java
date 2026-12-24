@@ -1,6 +1,8 @@
 package com.tothefor.blog.pojo.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.tothefor.blog.pojo.entity.BlogPage;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -10,6 +12,7 @@ import java.util.List;
 
 /** 独立页面出参 */
 @Data
+@AutoMapper(target = BlogPage.class)
 public class PageVO implements Serializable {
 
     /** 序列化版本号 */

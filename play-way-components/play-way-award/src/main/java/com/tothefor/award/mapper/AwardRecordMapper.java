@@ -1,0 +1,68 @@
+package com.tothefor.award.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.tothefor.award.entity.AwardRecord;
+import org.apache.ibatis.annotations.Param;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 发奖记录 Mapper，提供用户维度查询与发奖限制数量统计
+ *
+ * @author DragonOne
+ * @since 1.0.0
+ */
+public interface AwardRecordMapper extends BaseMapper<AwardRecord> {
+
+    /**
+     * 查询用户的发奖记录
+     *
+     * @param businessCode 业务编码
+     * @param userId      用户 ID
+     * @return 发奖记录列表
+     */
+    List<AwardRecord> selectByUser(@Param("businessCode") String businessCode, @Param("userId") String userId);
+
+    /**
+     * 统计某奖池规则的发放次数
+     *
+     * @param ruleCode 奖池规则编码
+     * @return 发放次数
+     */
+    long countByRule(@Param("ruleCode") String ruleCode);
+
+    /**
+     * 按发奖限制维度统计成功发放数量
+     *
+     * @param businessCode 业务编码
+     * @param ruleCode    奖池规则编码
+     * @param goodsCode   奖品编码（GOODS 维度使用）
+     * @param userId      用户 ID（USER 维度使用）
+     * @param scope       限制维度：USER / RULE / GOODS
+     * @param startTime   周期开始时间（含），null 表示不限
+     * @param endTime     周期结束时间（不含），null 表示不限
+     * @return 成功发放数量
+     */
+    long countForLimit(@Param("businessCode") String businessCode,
+                       @Param("ruleCode") String ruleCode,
+                       @Param("goodsCode") String goodsCode,
+                       @Param("userId") String userId,
+                       @Param("scope") String scope,
+                       @Param("startTime") LocalDateTime startTime,
+                       @Param("endTime") LocalDateTime endTime);
+
+    /**
+     * 统计某奖池内已成功抽奖的次数，用于保底抽奖次数判定
+     *
+     * @param businessCode 业务编码
+     * @param poolCode     奖池编码
+     * @param userId       用户 ID，仅 USER 范围使用
+     * @param scope        统计范围：ALL-全部参与用户累计，USER-每个用户累计
+     * @return 成功抽奖次数
+     */
+    long countDraws(@Param("businessCode") String businessCode,
+                    @Param("poolCode") String poolCode,
+                    @Param("userId") String userId,
+                    @Param("scope") String scope);
+}

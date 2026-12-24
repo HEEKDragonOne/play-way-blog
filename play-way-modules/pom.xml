@@ -13,11 +13,12 @@
     <packaging>pom</packaging>
 
     <name>${project.artifactId}</name>
-    <description>Play-Way 业务模块聚合：用于编写各组件的 demo 接口示例</description>
+    <description>Play-Way 业务模块聚合：博客与营销等业务接口</description>
 
     <modules>
         <module>play-way-demo</module>
         <module>play-way-blog</module>
+        <module>play-way-marketing</module>
     </modules>
 
 </project>

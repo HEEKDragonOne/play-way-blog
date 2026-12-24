@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.award.mapper.AwardRuleMapper">
+
+    <select id="selectByBusinessCode" resultType="com.tothefor.award.entity.AwardRule">
+        SELECT * FROM pw_award_rule
+        WHERE business_code = #{businessCode}
+          AND status = 1
+        ORDER BY probability DESC, id ASC
+    </select>
+
+    <select id="selectByRuleCode" resultType="com.tothefor.award.entity.AwardRule">
+        SELECT * FROM pw_award_rule
+        WHERE business_code = #{businessCode}
+          AND rule_code = #{ruleCode}
+        LIMIT 1
+    </select>
+
+    <select id="selectByPoolCode" resultType="com.tothefor.award.entity.AwardRule">
+        SELECT * FROM pw_award_rule
+        WHERE business_code = #{businessCode}
+          AND pool_code = #{poolCode}
+        ORDER BY probability DESC, id ASC
+    </select>
+
+    <select id="selectPoolByPoolCode" resultType="com.tothefor.award.entity.AwardRule">
+        SELECT * FROM pw_award_rule
+        WHERE business_code = #{businessCode}
+          AND pool_code = #{poolCode}
+          AND status = 1
+          AND (remain_stock = -1 OR remain_stock <![CDATA[>]]> 0)
+        ORDER BY id ASC
+    </select>
+
+    <update id="clearLimit">
+        UPDATE pw_award_rule
+        SET limit_scope = NULL,
+            limit_period = NULL,
+            limit_count = NULL,
+            update_time = NOW()
+        WHERE id = #{ruleId}
+    </update>
+
+    <update id="clearGuarantee">
+        UPDATE pw_award_rule
+        SET guarantee_scope = NULL,
+            guarantee_count = NULL,
+            update_time = NOW()
+        WHERE id = #{ruleId}
+    </update>
+
+    <update id="decreaseStock">
+        UPDATE pw_award_rule
+        SET remain_stock = remain_stock - #{count},
+            update_time = NOW()
+        WHERE id = #{ruleId}
+          AND remain_stock != -1
+          AND remain_stock <![CDATA[>=]]> #{count}
+    </update>
+
+    <update id="returnStock">
+        UPDATE pw_award_rule
+        SET remain_stock = remain_stock + #{count},
+            update_time = NOW()
+        WHERE id = #{ruleId}
+          AND remain_stock != -1
+    </update>
+
+    <delete id="deleteByPoolCode">
+        DELETE FROM pw_award_rule
+        WHERE business_code = #{businessCode}
+          AND pool_code = #{poolCode}
+    </delete>
+
+</mapper>

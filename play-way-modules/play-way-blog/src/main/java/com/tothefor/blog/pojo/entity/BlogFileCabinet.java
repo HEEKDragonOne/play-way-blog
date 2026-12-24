@@ -5,8 +5,6 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.tothefor.blog.pojo.vo.CabinetVO;
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -15,7 +13,6 @@ import java.time.LocalDateTime;
 /** 文件柜分享实体，对应表 blog_file_cabinet */
 @Data
 @TableName("blog_file_cabinet")
-@AutoMapper(target = CabinetVO.class)
 public class BlogFileCabinet implements Serializable {
 
     /** 序列化版本号 */

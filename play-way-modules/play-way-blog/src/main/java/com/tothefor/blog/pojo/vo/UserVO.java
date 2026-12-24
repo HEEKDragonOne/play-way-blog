@@ -2,12 +2,15 @@ package com.tothefor.blog.pojo.vo;
 
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.tothefor.blog.pojo.entity.BlogUser;
+import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 
 import java.time.LocalDateTime;
 
 /** 用户列表出参。密码摘要、私钥（含加密后的密文）与公钥均由后端生成并保管， 任何接口都不下发，用户不可查看或修改 */
 @Data
+@AutoMapper(target = BlogUser.class)
 public class UserVO {
 
     /** 对外业务ID（雪花ID）：序列化为字符串，避免前端 JS Number 精度丢失 */

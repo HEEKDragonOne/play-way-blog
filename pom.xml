@@ -149,6 +149,24 @@
                 <artifactId>play-way-sensitive</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- 奖品定义通用模块 -->
+            <dependency>
+                <groupId>com.tothefor</groupId>
+                <artifactId>play-way-goods</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- 等级体系通用模块 -->
+            <dependency>
+                <groupId>com.tothefor</groupId>
+                <artifactId>play-way-grade</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- 发奖通用模块 -->
+            <dependency>
+                <groupId>com.tothefor</groupId>
+                <artifactId>play-way-award</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- AgentScope JEV client（版本统一管理） -->
             <dependency>
                 <groupId>io.agentscope</groupId>
@@ -171,6 +189,12 @@
             <dependency>
                 <groupId>com.tothefor</groupId>
                 <artifactId>play-way-blog</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- 营销业务模块 -->
+            <dependency>
+                <groupId>com.tothefor</groupId>
+                <artifactId>play-way-marketing</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

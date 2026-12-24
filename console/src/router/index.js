@@ -70,6 +70,24 @@ const routes = [
         meta: { title: '文件柜管理', group: '运营' },
       },
       {
+        path: 'goods',
+        name: 'goods',
+        component: () => import('@/views/GoodsView.vue'),
+        meta: { title: '道具管理', group: '营销' },
+      },
+      {
+        path: 'pools',
+        name: 'pools',
+        component: () => import('@/views/AwardPoolView.vue'),
+        meta: { title: '奖池管理', group: '营销' },
+      },
+      {
+        path: 'grades',
+        name: 'grades',
+        component: () => import('@/views/GradeView.vue'),
+        meta: { title: '等级管理', group: '营销' },
+      },
+      {
         path: 'links',
         name: 'links',
         component: () => import('@/views/LinkView.vue'),

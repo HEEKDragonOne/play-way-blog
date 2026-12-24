@@ -333,4 +333,42 @@ export const blogApi = {
   setCabinetStatus: (id, status) => request(`/cabinet/${id}/status/${status}`, { method: 'PUT' }),
   deleteCabinet: (id) => request(`/cabinet/${id}`, { method: 'DELETE' }),
   clearInvalidCabinet: () => request('/cabinet/clear-invalid', { method: 'POST' }),
+
+  // 营销 - 道具管理（业务编码由后端统一绑定当前项目，无需前端传入）
+  listGoods: () => request('/marketing/goods/list'),
+  getGoods: (id) => request(`/marketing/goods/${id}`),
+  createGoods: (data) => request('/marketing/goods', { method: 'POST', ...jsonBody(data) }),
+  updateGoods: (id, data) => request(`/marketing/goods/${id}`, { method: 'PUT', ...jsonBody(data) }),
+  setGoodsStatus: (id, status) => request(`/marketing/goods/${id}/status/${status}`, { method: 'PUT' }),
+  deleteGoods: (id) => request(`/marketing/goods/${id}`, { method: 'DELETE' }),
+
+  // 营销 - 道具获取/消耗记录与发放统计（业务编码由后端统一绑定当前项目）
+  getGoodsIssueStats: () => request('/marketing/records/stats'),
+  listGoodsRecords: (params) => request(`/marketing/records/list${buildQuery(params)}`),
+  createGoodsRecord: (data) => request('/marketing/records', { method: 'POST', ...jsonBody(data) }),
+
+  // 营销 - 奖池与规则配置（业务编码由后端统一绑定当前项目）
+  listPools: () => request('/marketing/pools/list'),
+  getPool: (poolId) => request(`/marketing/pools/${poolId}`),
+  createPool: (data) => request('/marketing/pools', { method: 'POST', ...jsonBody(data) }),
+  updatePool: (poolId, data) => request(`/marketing/pools/${poolId}`, { method: 'PUT', ...jsonBody(data) }),
+  setPoolStatus: (poolId, status) => request(`/marketing/pools/${poolId}/status/${status}`, { method: 'PUT' }),
+  deletePool: (poolId) => request(`/marketing/pools/${poolId}`, { method: 'DELETE' }),
+  listPoolRules: (poolId) => request(`/marketing/pools/${poolId}/rules`),
+  addPoolRule: (poolId, data) => request(`/marketing/pools/${poolId}/rules`, { method: 'POST', ...jsonBody(data) }),
+  updatePoolRule: (ruleId, data) => request(`/marketing/pools/rules/${ruleId}`, { method: 'PUT', ...jsonBody(data) }),
+  deletePoolRule: (ruleId) => request(`/marketing/pools/rules/${ruleId}`, { method: 'DELETE' }),
+  tryDrawPool: (poolId) => request(`/marketing/pools/${poolId}/try-draw`, { method: 'POST' }),
+
+  // 营销 - 等级组件与等级项配置（业务编码由后端统一绑定当前项目，组件编码自动生成）
+  listGrades: () => request('/marketing/grades/list'),
+  getGrade: (activityId) => request(`/marketing/grades/${activityId}`),
+  createGrade: (data) => request('/marketing/grades', { method: 'POST', ...jsonBody(data) }),
+  updateGrade: (activityId, data) => request(`/marketing/grades/${activityId}`, { method: 'PUT', ...jsonBody(data) }),
+  setGradeStatus: (activityId, status) => request(`/marketing/grades/${activityId}/status/${status}`, { method: 'PUT' }),
+  deleteGrade: (activityId) => request(`/marketing/grades/${activityId}`, { method: 'DELETE' }),
+  listGradeLevels: (activityId) => request(`/marketing/grades/${activityId}/levels`),
+  addGradeLevel: (activityId, data) => request(`/marketing/grades/${activityId}/levels`, { method: 'POST', ...jsonBody(data) }),
+  updateGradeLevel: (levelId, data) => request(`/marketing/grades/levels/${levelId}`, { method: 'PUT', ...jsonBody(data) }),
+  deleteGradeLevel: (levelId) => request(`/marketing/grades/levels/${levelId}`, { method: 'DELETE' }),
 }

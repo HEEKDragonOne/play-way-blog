@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.tothefor</groupId>
+        <artifactId>play-way-components</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>play-way-award</artifactId>
+    <packaging>jar</packaging>
+
+    <name>${project.artifactId}</name>
+    <description>Play-Way 奖池发奖模块 - 统一按奖池概率发放：奖池、奖品规则、概率兜底、库存扣减与发奖记录；奖品定义由 play-way-goods 提供</description>
+    <url>www.tothefor.com</url>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-core</artifactId>
+        </dependency>
+        <!-- 奖品定义组件：发奖时按 goodsId 从奖品组件读取奖品信息 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-goods</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

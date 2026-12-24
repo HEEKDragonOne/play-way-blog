@@ -12,14 +12,17 @@ public enum BizCodeType {
     /** 道具编码 */
     GOODS("G", "道具编码"),
 
-    /** 发奖方案编码 */
-    AWARD_PLAN("A", "发奖方案编码"),
+    /** 等级组件编码 */
+    GRADE("L", "等级组件编码"),
 
-    /** 发奖配置项编码 */
-    PRIZE("R", "发奖配置项编码"),
+    /** 奖池编码 */
+    AWARD_POOL("A", "奖池编码"),
+
+    /** 奖池规则编码 */
+    AWARD_RULE("R", "奖池规则编码"),
 
     /** 发奖记录编码 */
-    PRIZE_RECORD("T", "发奖记录编码");
+    AWARD_RECORD("T", "发奖记录编码");
 
     /** 编码前缀，用于区分场景 */
     private final String prefix;
