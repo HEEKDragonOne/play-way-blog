@@ -270,9 +270,8 @@ class GoodsServiceTest {
             bo.setIconPending(null);
             bo.setDescription(null);
             when(goodsMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
-            when(goodsMapper.selectById(7L)).thenReturn(new Goods());
 
-            goodsService.updateGoods(bo);
+            assertEquals(1, goodsService.updateGoods(bo));
 
             @SuppressWarnings("unchecked")
             ArgumentCaptor<LambdaUpdateWrapper<Goods>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
@@ -285,7 +284,7 @@ class GoodsServiceTest {
             assertTrue(sqlSet.contains("description="), sqlSet);
             assertTrue(captor.getValue().getParamNameValuePairs().containsValue(null),
                     "可空字段未以 null 写入 SET");
-            verify(goodsMapper).selectById(7L);
+            verify(goodsMapper, never()).selectById(any());
         }
 
         @Test
@@ -295,9 +294,8 @@ class GoodsServiceTest {
             bo.setId(7L);
             bo.setGoodsCode("hacked_code");
             when(goodsMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
-            when(goodsMapper.selectById(7L)).thenReturn(new Goods());
 
-            goodsService.updateGoods(bo);
+            assertEquals(1, goodsService.updateGoods(bo));
 
             @SuppressWarnings("unchecked")
             ArgumentCaptor<LambdaUpdateWrapper<Goods>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
@@ -307,6 +305,7 @@ class GoodsServiceTest {
             assertFalse(sqlSegment.contains("create_time"));
             assertTrue(sqlSegment.contains("business_code"));
             verify(goodsMapper, never()).updateById(any(Goods.class));
+            verify(goodsMapper, never()).selectById(any());
         }
 
         @Test
@@ -364,21 +363,21 @@ class GoodsServiceTest {
         }
 
         @Test
-        @DisplayName("deleteByBusinessCodeAndId 按业务编码与主键删除")
-        void testDeleteByBusinessCodeAndId() {
-            when(goodsMapper.deleteByBusinessCodeAndId(BIZ, 7L)).thenReturn(1);
+        @DisplayName("deleteById 仅按主键删除")
+        void testDeleteById() {
+            when(goodsMapper.deleteById(7L)).thenReturn(1);
 
-            goodsService.deleteByBusinessCodeAndId(BIZ, 7L);
+            goodsService.deleteById(7L);
 
-            verify(goodsMapper).deleteByBusinessCodeAndId(BIZ, 7L);
+            verify(goodsMapper).deleteById(7L);
         }
 
         @Test
-        @DisplayName("deleteByBusinessCodeAndId 未命中 → 抛数据不存在")
+        @DisplayName("deleteById 未命中 → 抛数据不存在")
         void testDeleteNotFound() {
-            when(goodsMapper.deleteByBusinessCodeAndId(BIZ, 7L)).thenReturn(0);
+            when(goodsMapper.deleteById(7L)).thenReturn(0);
 
-            assertThrows(BizRuntimeException.class, () -> goodsService.deleteByBusinessCodeAndId(BIZ, 7L));
+            assertThrows(BizRuntimeException.class, () -> goodsService.deleteById(7L));
         }
     }
 }

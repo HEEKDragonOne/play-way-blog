@@ -33,9 +33,9 @@ public interface GoodsService {
      * 按业务编码与 id 全量更新奖品定义（PUT 语义），可空字段传 null 即置空。
      *
      * @param bo 奖品更新信息，businessCode 指定所属业务，id 指定要更新的奖品主键
-     * @return 更新后的奖品定义
+     * @return 影响行数
      */
-    GoodsVO updateGoods(GoodsBO bo);
+    int updateGoods(GoodsBO bo);
 
     /**
      * 按业务编码与奖品编码查询奖品定义（含已禁用），仅匹配当前业务；编码为 goods_code，不是表主键 id。
@@ -74,10 +74,9 @@ public interface GoodsService {
     int updateStatus(Long id, Integer status);
 
     /**
-     * 按业务编码与主键删除奖品定义，避免跨业务误删。
+     * 按主键删除奖品定义。
      *
-     * @param businessCode 业务编码，必填，不能为空
-     * @param goodsId     奖品定义主键（pw_goods.id）
+     * @param goodsId 奖品定义主键（pw_goods.id）
      */
-    void deleteByBusinessCodeAndId(String businessCode, Long goodsId);
+    void deleteById(Long goodsId);
 }

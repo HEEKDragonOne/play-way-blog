@@ -43,13 +43,4 @@ public interface GoodsMapper extends BaseMapper<Goods> {
                                        @Param("keyword") String keyword,
                                        @Param("status") Integer status);
 
-    /**
-     * 按业务编码与主键删除奖品定义，避免跨业务误删。
-     *
-     * @param businessCode 业务编码，不能为空
-     * @param goodsId      奖品定义主键（pw_goods.id）
-     * @return 影响行数
-     */
-    int deleteByBusinessCodeAndId(@Param("businessCode") String businessCode, @Param("goodsId") Long goodsId);
-
 }

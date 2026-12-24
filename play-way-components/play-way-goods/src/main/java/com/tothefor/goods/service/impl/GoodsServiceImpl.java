@@ -98,10 +98,10 @@ public class GoodsServiceImpl implements GoodsService {
      * 必填字段（名称、类型）必须显式传入；发放数量为空时恢复默认 1；状态未传时保持原值。
      *
      * @param bo 奖品更新信息，businessCode 指定所属业务，id 指定要更新的奖品主键
-     * @return 更新后的奖品定义
+     * @return 影响行数
      */
     @Override
-    public GoodsVO updateGoods(GoodsBO bo) {
+    public int updateGoods(GoodsBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
         Condition.checkNotNull(bo.getId(), BizErrors.E23000005);
@@ -123,10 +123,7 @@ public class GoodsServiceImpl implements GoodsService {
         update.set(Goods::getUpdateTime, LocalDateTime.now())
                 .eq(Goods::getId, bo.getId())
                 .eq(Goods::getBusinessCode, bo.getBusinessCode());
-        if (goodsMapper.update(null, update) <= 0) {
-            throw new BizRuntimeException(BizErrors.E23110001);
-        }
-        return MapstructUtils.convert(goodsMapper.selectById(bo.getId()), GoodsVO.class);
+        return goodsMapper.update(null, update);
     }
 
     /**
@@ -182,16 +179,14 @@ public class GoodsServiceImpl implements GoodsService {
     }
 
     /**
-     * 按业务编码与主键删除奖品定义，避免跨业务误删。
+     * 按主键删除奖品定义。
      *
-     * @param businessCode 业务编码，必填，不能为空
-     * @param goodsId     奖品定义主键（pw_goods.id）
+     * @param goodsId 奖品定义主键（pw_goods.id）
      */
     @Override
-    public void deleteByBusinessCodeAndId(String businessCode, Long goodsId) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
+    public void deleteById(Long goodsId) {
         Condition.checkNotNull(goodsId, BizErrors.E23000005);
-        if (goodsMapper.deleteByBusinessCodeAndId(businessCode, goodsId) <= 0) {
+        if (goodsMapper.deleteById(goodsId) <= 0) {
             throw new BizRuntimeException(BizErrors.E23110001);
         }
     }

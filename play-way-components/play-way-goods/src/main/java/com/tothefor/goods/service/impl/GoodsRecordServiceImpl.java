@@ -2,7 +2,6 @@ package com.tothefor.goods.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.tothefor.core.BizErrors;
-import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.goods.bo.GoodsRecordBO;
@@ -48,7 +47,7 @@ public class GoodsRecordServiceImpl implements GoodsRecordService {
     private final GoodsRecordMapper goodsRecordMapper;
 
     @Override
-    public GoodsRecordVO createRecord(GoodsRecordBO bo) {
+    public int createRecord(GoodsRecordBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
         Condition.checkNotBlank(bo.getGoodsCode(), BizErrors.E23000005);
@@ -60,15 +59,9 @@ public class GoodsRecordServiceImpl implements GoodsRecordService {
         Condition.checkTrue(bo.getSource().length() <= MAX_SOURCE_LENGTH,
                 BizErrors.E23000003.errorCode(), "来源/去向不能超过128个字符");
 
-        Condition.checkNotNull(goodsMapper.selectByCode(bo.getBusinessCode(), bo.getGoodsCode()),
-                BizErrors.E23110001);
-
         GoodsRecord entity = MapstructUtils.convert(bo, GoodsRecord.class);
         entity.setCreateTime(LocalDateTime.now());
-        if (goodsRecordMapper.insert(entity) <= 0) {
-            throw new BizRuntimeException(BizErrors.E23000010);
-        }
-        return MapstructUtils.convert(entity, GoodsRecordVO.class);
+        return goodsRecordMapper.insert(entity);
     }
 
     @Override

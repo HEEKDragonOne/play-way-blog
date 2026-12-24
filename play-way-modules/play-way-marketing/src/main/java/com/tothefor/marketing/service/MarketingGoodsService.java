@@ -46,9 +46,9 @@ public interface MarketingGoodsService {
      * 更新道具，按入参实际业务编码执行。
      *
      * @param bo 道具入参，id 指定要更新的道具主键
-     * @return 更新后的道具
+     * @return 影响行数
      */
-    GoodsVO updateGoods(GoodsBO bo);
+    int updateGoods(GoodsBO bo);
 
     /**
      * 按主键启用或禁用道具。
@@ -90,7 +90,7 @@ public interface MarketingGoodsService {
      * 登记道具获取/消耗记录，业务编码为空时回填默认业务编码。
      *
      * @param bo 记录入参
-     * @return 创建后的记录
+     * @return 影响行数
      */
-    GoodsRecordVO createRecord(GoodsRecordBO bo);
+    int createRecord(GoodsRecordBO bo);
 }

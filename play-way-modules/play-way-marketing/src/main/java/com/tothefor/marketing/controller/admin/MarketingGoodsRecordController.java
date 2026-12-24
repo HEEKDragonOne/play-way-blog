@@ -63,11 +63,11 @@ public class MarketingGoodsRecordController {
      * 登记一条道具获取/消耗记录，供发奖组件或后台手动登记。
      *
      * @param bo 记录入参
-     * @return 创建后的记录
+     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping
-    public GoodsRecordVO create(@RequestBody GoodsRecordBO bo) {
+    public int create(@RequestBody GoodsRecordBO bo) {
         return marketingGoodsService.createRecord(bo);
     }
 }

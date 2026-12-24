@@ -15,12 +15,12 @@ import java.util.List;
 public interface GoodsRecordService {
 
     /**
-     * 登记道具获取/消耗记录，校验奖品编码是否存在。
+     * 登记道具获取/消耗记录。
      *
      * @param bo 记录入参，businessCode、goodsCode、userId、changeType、quantity、source 必填
-     * @return 创建后的记录
+     * @return 影响行数
      */
-    GoodsRecordVO createRecord(GoodsRecordBO bo);
+    int createRecord(GoodsRecordBO bo);
 
     /**
      * 查询道具获取/消耗记录，按创建时间倒序，限制最大返回条数避免大表全量拉取。

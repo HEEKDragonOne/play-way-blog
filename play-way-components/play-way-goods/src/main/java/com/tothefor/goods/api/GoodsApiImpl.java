@@ -55,10 +55,10 @@ public class GoodsApiImpl implements GoodsApi {
      * 按 id 更新奖品定义。
      *
      * @param bo 奖品更新信息，businessCode 指定所属业务，id 指定要更新的奖品主键
-     * @return 更新后的奖品定义
+     * @return 影响行数
      */
     @Override
-    public GoodsVO updateGoods(GoodsBO bo) {
+    public int updateGoods(GoodsBO bo) {
         return goodsService.updateGoods(bo);
     }
 
@@ -104,18 +104,17 @@ public class GoodsApiImpl implements GoodsApi {
     }
 
     /**
-     * 按业务编码与主键删除奖品定义，避免跨业务误删。
+     * 按主键删除奖品定义。
      *
-     * @param businessCode 业务编码，必填，不能为空
-     * @param goodsId     奖品定义主键（pw_goods.id）
+     * @param goodsId 奖品定义主键（pw_goods.id）
      */
     @Override
-    public void deleteByBusinessCodeAndId(String businessCode, Long goodsId) {
-        goodsService.deleteByBusinessCodeAndId(businessCode, goodsId);
+    public void deleteById(Long goodsId) {
+        goodsService.deleteById(goodsId);
     }
 
     @Override
-    public GoodsRecordVO createRecord(GoodsRecordBO bo) {
+    public int createRecord(GoodsRecordBO bo) {
         return goodsRecordService.createRecord(bo);
     }
 

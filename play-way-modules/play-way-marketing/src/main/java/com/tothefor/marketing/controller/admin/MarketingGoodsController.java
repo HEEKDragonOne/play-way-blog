@@ -74,11 +74,11 @@ public class MarketingGoodsController {
      * 编辑道具，主键由 bo.id 指定。
      *
      * @param bo 道具入参
-     * @return 更新后的道具
+     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping
-    public GoodsVO update(@RequestBody GoodsBO bo) {
+    public int update(@RequestBody GoodsBO bo) {
         return marketingGoodsService.updateGoods(bo);
     }
 

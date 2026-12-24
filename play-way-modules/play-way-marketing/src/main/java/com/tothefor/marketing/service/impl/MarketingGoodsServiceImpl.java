@@ -48,7 +48,7 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
     }
 
     @Override
-    public GoodsVO updateGoods(GoodsBO bo) {
+    public int updateGoods(GoodsBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         return goodsApi.updateGoods(bo);
     }
@@ -64,7 +64,7 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
         long refCount = awardApi.countRulesByGoodsCode(MarketingConstants.DEFAULT_BUSINESS_CODE, goods.getGoodsCode());
         Condition.checkTrue(refCount == 0,
                 BizErrors.E23050020.errorCode(), "该道具已被 " + refCount + " 条奖池规则引用，请先移除相关规则");
-        goodsApi.deleteByBusinessCodeAndId(MarketingConstants.DEFAULT_BUSINESS_CODE, id);
+        goodsApi.deleteById(id);
     }
 
     /**
@@ -93,7 +93,7 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
     }
 
     @Override
-    public GoodsRecordVO createRecord(GoodsRecordBO bo) {
+    public int createRecord(GoodsRecordBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return goodsApi.createRecord(bo);

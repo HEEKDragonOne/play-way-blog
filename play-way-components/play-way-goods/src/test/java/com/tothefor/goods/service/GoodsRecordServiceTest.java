@@ -79,31 +79,32 @@ class GoodsRecordServiceTest {
     }
 
     @Test
-    @DisplayName("登记记录：按奖品编码校验，原样保存调用方传入的来源")
+    @DisplayName("登记记录：返回影响行数，原样保存调用方传入的来源")
     void createRecordSnapshotAndSource() {
-        when(goodsMapper.selectByCode(BIZ, "G0000001")).thenReturn(goods());
         when(goodsRecordMapper.insert(any(GoodsRecord.class))).thenReturn(1);
 
         GoodsRecordBO acquire = recordBO(GoodsChangeTypeEnum.ACQUIRE, 3);
-        GoodsRecordVO acquired = goodsRecordService.createRecord(acquire);
-        assertEquals("G0000001", acquired.getGoodsCode());
-        assertEquals("ADMIN_GRANT", acquired.getSource());
-        assertEquals(BIZ, acquired.getBusinessCode());
-        assertNotNull(acquired.getCreateTime());
+        assertEquals(1, goodsRecordService.createRecord(acquire));
 
         GoodsRecordBO consume = recordBO(GoodsChangeTypeEnum.CONSUME, 2);
         consume.setSource("用户自定义来源：积分兑换");
-        GoodsRecordVO consumed = goodsRecordService.createRecord(consume);
-        assertEquals("用户自定义来源：积分兑换", consumed.getSource());
-        assertEquals(GoodsChangeTypeEnum.CONSUME, consumed.getChangeType());
+        assertEquals(1, goodsRecordService.createRecord(consume));
 
         ArgumentCaptor<GoodsRecord> captor = ArgumentCaptor.forClass(GoodsRecord.class);
         verify(goodsRecordMapper, times(2)).insert(captor.capture());
-        assertEquals("用户自定义来源：积分兑换", captor.getAllValues().get(1).getSource());
+        GoodsRecord first = captor.getAllValues().get(0);
+        assertEquals("G0000001", first.getGoodsCode());
+        assertEquals("ADMIN_GRANT", first.getSource());
+        assertEquals(BIZ, first.getBusinessCode());
+        assertNotNull(first.getCreateTime());
+
+        GoodsRecord second = captor.getAllValues().get(1);
+        assertEquals("用户自定义来源：积分兑换", second.getSource());
+        assertEquals(GoodsChangeTypeEnum.CONSUME, second.getChangeType());
     }
 
     @Test
-    @DisplayName("登记记录：校验数量、来源长度与跨业务奖品")
+    @DisplayName("登记记录：校验数量、来源长度与奖品编码")
     void createRecordValidation() {
         GoodsRecordBO bo = recordBO(GoodsChangeTypeEnum.ACQUIRE, 0);
         assertThrows(BizRuntimeException.class, () -> goodsRecordService.createRecord(bo));
@@ -120,8 +121,8 @@ class GoodsRecordServiceTest {
         assertThrows(BizRuntimeException.class, () -> goodsRecordService.createRecord(bo));
 
         bo.setGoodsCode("G0000001");
-        when(goodsMapper.selectByCode(BIZ, "G0000001")).thenReturn(null);
-        assertThrows(BizRuntimeException.class, () -> goodsRecordService.createRecord(bo));
+        when(goodsRecordMapper.insert(any(GoodsRecord.class))).thenReturn(0);
+        assertEquals(0, goodsRecordService.createRecord(bo));
     }
 
     @Test

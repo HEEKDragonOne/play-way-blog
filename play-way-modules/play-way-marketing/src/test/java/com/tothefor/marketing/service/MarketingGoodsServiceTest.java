@@ -120,11 +120,11 @@ class MarketingGoodsServiceTest {
     @Test
     @DisplayName("更新时透传前端实际业务编码，不额外查询道具")
     void testUpdatePassesThroughBusinessCode() {
-        when(goodsApi.updateGoods(any(GoodsBO.class))).thenReturn(goodsVO("other"));
+        when(goodsApi.updateGoods(any(GoodsBO.class))).thenReturn(1);
 
         GoodsBO bo = goodsBO();
         bo.setId(7L);
-        marketingGoodsService.updateGoods(bo);
+        assertEquals(1, marketingGoodsService.updateGoods(bo));
 
         ArgumentCaptor<GoodsBO> captor = ArgumentCaptor.forClass(GoodsBO.class);
         verify(goodsApi).updateGoods(captor.capture());
@@ -145,8 +145,8 @@ class MarketingGoodsServiceTest {
     }
 
     @Test
-    @DisplayName("删除按默认业务编码与主键执行，并校验奖池规则引用")
-    void testDeleteUsesDefaultBusinessCode() {
+    @DisplayName("删除校验归属与奖池规则引用后仅按主键执行")
+    void testDeleteById() {
         GoodsVO own = goodsVO("tothefor");
         own.setGoodsCode("points_10");
         when(goodsApi.getById(7L)).thenReturn(own);
@@ -155,7 +155,7 @@ class MarketingGoodsServiceTest {
         marketingGoodsService.deleteGoods(7L);
 
         verify(awardApi).countRulesByGoodsCode("tothefor", "points_10");
-        verify(goodsApi).deleteByBusinessCodeAndId("tothefor", 7L);
+        verify(goodsApi).deleteById(7L);
     }
 
     @Test
@@ -167,6 +167,6 @@ class MarketingGoodsServiceTest {
         when(awardApi.countRulesByGoodsCode("tothefor", "points_10")).thenReturn(2L);
 
         assertThrows(BizRuntimeException.class, () -> marketingGoodsService.deleteGoods(7L));
-        verify(goodsApi, never()).deleteByBusinessCodeAndId(anyString(), anyLong());
+        verify(goodsApi, never()).deleteById(anyLong());
     }
 }
