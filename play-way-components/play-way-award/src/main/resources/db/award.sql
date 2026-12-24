@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS pw_award_rule (
 CREATE INDEX IF NOT EXISTS idx_pw_award_rule_business_code ON pw_award_rule (business_code);
 CREATE INDEX IF NOT EXISTS idx_pw_award_rule_pool_code ON pw_award_rule (business_code, pool_code);
 CREATE INDEX IF NOT EXISTS idx_pw_award_rule_pool_status_stock ON pw_award_rule (business_code, pool_code, status, remain_stock);
+CREATE INDEX IF NOT EXISTS idx_pw_award_rule_business_goods_status ON pw_award_rule (business_code, goods_code, status);
 COMMENT ON TABLE  pw_award_rule IS '奖池奖品规则表（概率、库存、数量限制、保底抽奖次数、领取方式）';
 COMMENT ON COLUMN pw_award_rule.id IS '主键ID';
 COMMENT ON COLUMN pw_award_rule.business_code IS '业务编码';

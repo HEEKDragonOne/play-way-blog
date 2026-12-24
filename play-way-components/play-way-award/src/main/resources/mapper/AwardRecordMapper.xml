@@ -11,13 +11,17 @@
     </select>
 
     <select id="countByRule" resultType="long">
-        SELECT COUNT(*) FROM pw_award_record WHERE rule_code = #{ruleCode}
+        SELECT COUNT(*) FROM pw_award_record
+        WHERE business_code = #{businessCode}
+          AND pool_code = #{poolCode}
+          AND rule_code = #{ruleCode}
     </select>
 
     <!-- 数量限制与保底次数统计已中奖记录：0-待发放、1-已发放、3-已补发；2-发放失败不计数 -->
     <select id="countForLimit" resultType="long">
         SELECT COUNT(*) FROM pw_award_record
         WHERE business_code = #{businessCode}
+          AND pool_code = #{poolCode}
           AND send_status IN (0, 1, 3)
         <choose>
             <when test="scope == 'USER'">
@@ -66,6 +70,9 @@
             <if test="query.sourceCode != null and query.sourceCode != ''">
                 AND r.source_code ILIKE CONCAT('%', #{query.sourceCode}, '%')
             </if>
+            <if test="query.ruleCode != null and query.ruleCode != ''">
+                AND r.rule_code = #{query.ruleCode}
+            </if>
             <if test="query.userId != null and query.userId != ''">
                 AND r.user_id = #{query.userId}
             </if>
@@ -84,5 +91,17 @@
         </where>
         ORDER BY r.create_time DESC, r.id DESC
     </select>
+
+    <update id="updateSendStatus">
+        UPDATE pw_award_record
+        SET send_status = #{sendStatus},
+            send_time = #{sendTime},
+            update_time = #{now}
+        WHERE business_code = #{businessCode}
+          AND source_code = #{sourceCode}
+          AND pool_code = #{poolCode}
+          AND rule_code = #{ruleCode}
+          AND id = #{recordId}
+    </update>
 
 </mapper>

@@ -5,10 +5,12 @@ import com.tothefor.award.entity.AwardRule;
 import com.tothefor.award.vo.AwardRuleOptionVO;
 import org.apache.ibatis.annotations.Param;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 奖池规则 Mapper，提供规则查询与库存原子增减
+ * 奖池规则 Mapper，查询与变更统一以 business_code + pool_code + rule_code 定位规则
  *
  * @author DragonOne
  * @since 1.0.0
@@ -53,38 +55,58 @@ public interface AwardRuleMapper extends BaseMapper<AwardRule> {
                                          @Param("poolCode") String poolCode);
 
     /**
-     * 原子扣减剩余库存，库存为 -1 时不扣减
+     * 统计业务下引用指定奖品编码的启用规则数量（用于删除道具前的引用校验）
+     */
+    long countByGoodsCode(@Param("businessCode") String businessCode, @Param("goodsCode") String goodsCode);
+
+    /**
+     * 按业务编码 + 奖池编码 + 规则编码 + 主键更新用户规则，显式写入限制/保底列（支持置空）
+     */
+    int updateRule(@Param("businessCode") String businessCode,
+                   @Param("poolCode") String poolCode,
+                   @Param("ruleCode") String ruleCode,
+                   @Param("ruleId") Long ruleId,
+                   @Param("probability") BigDecimal probability,
+                   @Param("stock") Integer stock,
+                   @Param("remainStock") Integer remainStock,
+                   @Param("limitScope") String limitScope,
+                   @Param("limitPeriod") String limitPeriod,
+                   @Param("limitCount") Integer limitCount,
+                   @Param("guaranteeScope") String guaranteeScope,
+                   @Param("guaranteeCount") Integer guaranteeCount,
+                   @Param("needReceive") Integer needReceive,
+                   @Param("status") Integer status,
+                   @Param("now") LocalDateTime now);
+
+    /**
+     * 原子扣减剩余库存，无限库存（-1）不扣减；带业务/奖池/规则编码防止跨组件误操作
      *
-     * @param ruleId 奖池规则 id
-     * @param count  扣减数量
      * @return 受影响行数，为 0 表示库存不足或该规则无匹配记录
      */
-    int decreaseStock(@Param("ruleId") Long ruleId, @Param("count") int count);
+    int decreaseStock(@Param("businessCode") String businessCode,
+                      @Param("poolCode") String poolCode,
+                      @Param("ruleCode") String ruleCode,
+                      @Param("ruleId") Long ruleId,
+                      @Param("count") int count);
 
     /**
-     * 清空规则上的数量限制（updateById 默认忽略 null 字段，需显式置空）
+     * 原子补回剩余库存，用于发奖回滚，无限库存（-1）不补回；带业务/奖池/规则编码
      *
-     * @param ruleId 奖池规则 id
-     * @return 受影响行数
-     */
-    int clearLimit(@Param("ruleId") Long ruleId);
-
-    /**
-     * 清空规则上的保底抽奖次数（updateById 默认忽略 null 字段，需显式置空）
-     *
-     * @param ruleId 奖池规则 id
-     * @return 受影响行数
-     */
-    int clearGuarantee(@Param("ruleId") Long ruleId);
-
-    /**
-     * 原子补回剩余库存，用于发奖回滚，库存为 -1 时不补回
-     *
-     * @param ruleId 奖池规则 id
-     * @param count  补回数量
      * @return 受影响行数，为 0 表示补回失败或该规则无匹配记录
      */
-    int returnStock(@Param("ruleId") Long ruleId, @Param("count") int count);
+    int returnStock(@Param("businessCode") String businessCode,
+                    @Param("poolCode") String poolCode,
+                    @Param("ruleCode") String ruleCode,
+                    @Param("ruleId") Long ruleId,
+                    @Param("count") int count);
+
+    /**
+     * 按业务编码 + 奖池编码 + 规则编码 + 主键删除单条规则
+     */
+    int deleteByCode(@Param("businessCode") String businessCode,
+                     @Param("poolCode") String poolCode,
+                     @Param("ruleCode") String ruleCode,
+                     @Param("ruleId") Long ruleId);
 
     /**
      * 删除指定奖池下的全部规则（删除奖池时级联清理）

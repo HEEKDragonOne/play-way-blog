@@ -1,7 +1,9 @@
 package com.tothefor.marketing.service.impl;
 
 import com.tothefor.award.api.AwardApi;
+import com.tothefor.award.constant.AwardConstants;
 import com.tothefor.award.vo.AwardRuleOptionVO;
+import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.util.Condition;
 import com.tothefor.grade.api.GradeApi;
@@ -14,6 +16,7 @@ import com.tothefor.marketing.constant.MarketingConstants;
 import com.tothefor.marketing.service.MarketingGradeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Objects;
@@ -33,7 +36,12 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
 
     @Override
     public List<GradeActivityVO> listActivities() {
-        return gradeApi.listActivities(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        return listActivities(null, null);
+    }
+
+    @Override
+    public List<GradeActivityVO> listActivities(String keyword, Integer status) {
+        return gradeApi.listActivities(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, status);
     }
 
     @Override
@@ -88,6 +96,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
         bo.setId(null);
         bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
         bo.setGradeCode(activity.getGradeCode());
+        validateAwardRuleCode(bo.getAwardRuleCode());
         return gradeApi.addLevel(bo);
     }
 
@@ -98,6 +107,9 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
         bo.setId(levelId);
         bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
         bo.setGradeCode(exist.getGradeCode());
+        if (!Objects.equals(exist.getAwardRuleCode(), bo.getAwardRuleCode())) {
+            validateAwardRuleCode(bo.getAwardRuleCode());
+        }
         return gradeApi.updateLevel(bo);
     }
 
@@ -110,6 +122,22 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     @Override
     public List<AwardRuleOptionVO> searchAwardRules(String keyword, int limit) {
         return awardApi.searchRuleOptions(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, limit);
+    }
+
+    /**
+     * 校验升级奖励规则存在、属于当前业务且不是系统兜底规则
+     */
+    private void validateAwardRuleCode(String ruleCode) {
+        if (!StringUtils.hasText(ruleCode)) {
+            return;
+        }
+        String trimmed = ruleCode.trim();
+        AwardRuleVO rule = awardApi.getRuleByCode(MarketingConstants.DEFAULT_BUSINESS_CODE, trimmed);
+        Condition.checkTrue(Objects.nonNull(rule)
+                        && Objects.nonNull(rule.getStatus()) && rule.getStatus() == 1
+                        && !Boolean.TRUE.equals(rule.getFallback())
+                        && !AwardConstants.SYSTEM_THANKS_GOODS_CODE.equalsIgnoreCase(rule.getGoodsCode()),
+                BizErrors.E23050020.errorCode(), "升级奖励规则不存在或已禁用: " + trimmed);
     }
 
     /**

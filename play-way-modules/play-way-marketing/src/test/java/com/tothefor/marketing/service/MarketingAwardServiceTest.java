@@ -69,14 +69,14 @@ class MarketingAwardServiceTest {
     @Test
     @DisplayName("列表查询固定使用默认业务编码")
     void listUsesDefaultBusinessCode() {
-        when(awardApi.listAllPools(BIZ)).thenReturn(List.of(poolVO(BIZ)));
+        when(awardApi.listPoolsByCondition(BIZ, null, null)).thenReturn(List.of(poolVO(BIZ)));
 
         assertEquals(1, marketingAwardService.listPools().size());
-        verify(awardApi).listAllPools("tothefor");
+        verify(awardApi).listPoolsByCondition("tothefor", null, null);
     }
 
     @Test
-    @DisplayName("创建奖池覆盖业务编码与 id，保留自定义池编码")
+    @DisplayName("创建奖池覆盖业务编码与 id，并清空池编码交由后端生成")
     void createOverridesBusinessCode() {
         AwardPoolBO bo = new AwardPoolBO();
         bo.setId(99L);
@@ -91,7 +91,7 @@ class MarketingAwardServiceTest {
         verify(awardApi).createPool(captor.capture());
         assertEquals(BIZ, captor.getValue().getBusinessCode());
         assertNull(captor.getValue().getId());
-        assertEquals("A88888888", captor.getValue().getPoolCode());
+        assertNull(captor.getValue().getPoolCode());
     }
 
     @Test

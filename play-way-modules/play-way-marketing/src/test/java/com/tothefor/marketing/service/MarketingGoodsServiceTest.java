@@ -1,5 +1,6 @@
 package com.tothefor.marketing.service;
 
+import com.tothefor.award.api.AwardApi;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.goods.api.GoodsApi;
 import com.tothefor.goods.bo.GoodsBO;
@@ -35,6 +36,9 @@ class MarketingGoodsServiceTest {
     @Mock
     private GoodsApi goodsApi;
 
+    @Mock
+    private AwardApi awardApi;
+
     @InjectMocks
     private MarketingGoodsServiceImpl marketingGoodsService;
 
@@ -64,13 +68,13 @@ class MarketingGoodsServiceTest {
     @Test
     @DisplayName("列表查询固定使用默认业务编码")
     void testListUsesDefaultBusinessCode() {
-        when(goodsApi.listAllByBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE))
+        when(goodsApi.listGoodsByCondition(MarketingConstants.DEFAULT_BUSINESS_CODE, null, null))
                 .thenReturn(List.of(goodsVO(MarketingConstants.DEFAULT_BUSINESS_CODE)));
 
         List<GoodsVO> list = marketingGoodsService.listGoods();
 
         assertEquals(1, list.size());
-        verify(goodsApi).listAllByBusinessCode("tothefor");
+        verify(goodsApi).listGoodsByCondition("tothefor", null, null);
     }
 
     @Test
@@ -130,10 +134,28 @@ class MarketingGoodsServiceTest {
     }
 
     @Test
-    @DisplayName("删除按默认业务编码与主键执行")
+    @DisplayName("删除按默认业务编码与主键执行，并校验奖池规则引用")
     void testDeleteUsesDefaultBusinessCode() {
+        GoodsVO own = goodsVO("tothefor");
+        own.setGoodsCode("points_10");
+        when(goodsApi.getById(7L)).thenReturn(own);
+        when(awardApi.countRulesByGoodsCode("tothefor", "points_10")).thenReturn(0L);
+
         marketingGoodsService.deleteGoods(7L);
 
+        verify(awardApi).countRulesByGoodsCode("tothefor", "points_10");
         verify(goodsApi).deleteByBusinessCodeAndId("tothefor", 7L);
+    }
+
+    @Test
+    @DisplayName("道具被奖池规则引用时拒绝删除")
+    void testDeleteRejectsReferencedGoods() {
+        GoodsVO own = goodsVO("tothefor");
+        own.setGoodsCode("points_10");
+        when(goodsApi.getById(7L)).thenReturn(own);
+        when(awardApi.countRulesByGoodsCode("tothefor", "points_10")).thenReturn(2L);
+
+        assertThrows(BizRuntimeException.class, () -> marketingGoodsService.deleteGoods(7L));
+        verify(goodsApi, never()).deleteByBusinessCodeAndId(anyString(), anyLong());
     }
 }

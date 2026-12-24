@@ -30,7 +30,12 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
 
     @Override
     public List<AwardPoolVO> listPools() {
-        return awardApi.listAllPools(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        return listPools(null, null);
+    }
+
+    @Override
+    public List<AwardPoolVO> listPools(String keyword, Integer status) {
+        return awardApi.listPoolsByCondition(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, status);
     }
 
     @Override
@@ -43,6 +48,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         bo.setId(null);
         bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        bo.setPoolCode(null);
         return awardApi.createPool(bo);
     }
 
@@ -84,6 +90,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
         bo.setId(null);
         bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
         bo.setPoolCode(pool.getPoolCode());
+        bo.setRuleCode(null);
         return awardApi.addRule(bo);
     }
 

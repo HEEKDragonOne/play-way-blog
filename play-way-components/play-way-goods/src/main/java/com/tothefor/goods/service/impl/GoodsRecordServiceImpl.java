@@ -106,7 +106,12 @@ public class GoodsRecordServiceImpl implements GoodsRecordService {
             statsByGoodsCode.put(goods.getGoodsCode(), stat);
         }
         for (GoodsIssueStatsVO item : goodsRecordMapper.selectStats(businessCode)) {
-            GoodsIssueStatsVO stat = statsByGoodsCode.computeIfAbsent(item.getGoodsCode(), code -> new GoodsIssueStatsVO());
+            GoodsIssueStatsVO stat = statsByGoodsCode.computeIfAbsent(item.getGoodsCode(), code -> {
+                GoodsIssueStatsVO created = new GoodsIssueStatsVO();
+                created.setGoodsCode(code);
+                created.setGoodsName(item.getGoodsName());
+                return created;
+            });
             if (Objects.isNull(stat.getGoodsName())) {
                 stat.setGoodsName(item.getGoodsName());
             }

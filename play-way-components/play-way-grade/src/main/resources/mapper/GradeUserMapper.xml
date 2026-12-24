@@ -8,6 +8,18 @@
         last_score_time, create_time, update_time
     </sql>
 
+    <!-- 组件与用户定位条件：业务编码 + 等级组件编码 + 用户ID -->
+    <sql id="Grade_User_Condition">
+        AND business_code = #{businessCode}
+        AND user_id = #{userId}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+    </sql>
+
     <resultMap id="GradeUserResult" type="com.tothefor.grade.entity.GradeUser">
         <id column="id" property="id"/>
         <result column="business_code" property="businessCode"/>
@@ -34,7 +46,7 @@
         LIMIT 1
     </select>
 
-    <!-- 原子累加经验值，delta > 0 才生效 -->
+    <!-- 原子累加经验值，delta > 0 且业务/组件/用户编码匹配才生效 -->
     <update id="increaseScore">
         UPDATE pw_grade_user
         SET total_score = total_score + #{delta},
@@ -42,6 +54,7 @@
             update_time = #{now}
         WHERE id = #{id}
           AND #{delta} > 0
+        <include refid="Grade_User_Condition"/>
     </update>
 
     <!-- 原子升级：仅当目标等级高于当前等级才更新，防并发重复升级 -->
@@ -51,6 +64,7 @@
             update_time = #{now}
         WHERE id = #{id}
           AND current_level_id &lt; #{targetLevelId}
+        <include refid="Grade_User_Condition"/>
     </update>
 
     <!-- 原子重置：只更新等级/经验，避免覆盖并发写入的其他字段 -->
@@ -60,6 +74,7 @@
             total_score = 0,
             update_time = #{now}
         WHERE id = #{id}
+        <include refid="Grade_User_Condition"/>
     </update>
 
     <delete id="deleteByGradeCode">

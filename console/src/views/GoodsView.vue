@@ -21,7 +21,7 @@ import {
   useDialog,
   useMessage,
 } from 'naive-ui'
-import { AddOutline, GiftOutline, RefreshOutline } from '@vicons/ionicons5'
+import { AddOutline, GiftOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5'
 import PageHeader from '@/components/PageHeader.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
 import { blogApi, resolveImageUrl } from '@/api/blog'
@@ -31,6 +31,7 @@ const message = useMessage()
 
 const loading = ref(false)
 const records = ref([])
+const allGoods = ref([])
 const keyword = ref('')
 const statusFilter = ref(null)
 
@@ -47,18 +48,6 @@ const STATUS_OPTIONS = [
   { label: '启用', value: 1 },
   { label: '禁用', value: 0 },
 ]
-
-const filteredRecords = computed(() => {
-  const kw = keyword.value.trim().toLowerCase()
-  return records.value.filter((row) => {
-    if (statusFilter.value !== null && statusFilter.value !== undefined && row.status !== statusFilter.value) {
-      return false
-    }
-    if (!kw) return true
-    return [row.goodsName, row.goodsCode, row.description]
-      .some((field) => String(field || '').toLowerCase().includes(kw))
-  })
-})
 
 const modalVisible = ref(false)
 const saving = ref(false)
@@ -109,15 +98,26 @@ function openEdit(row) {
   modalVisible.value = true
 }
 
+async function loadAllGoods() {
+  allGoods.value = (await blogApi.listGoods()) || []
+}
+
 async function loadData() {
   loading.value = true
   try {
-    records.value = (await blogApi.listGoods()) || []
+    records.value = (await blogApi.listGoods({
+      keyword: keyword.value?.trim() || undefined,
+      status: statusFilter.value ?? undefined,
+    })) || []
   } catch (e) {
     message.error(e.message || '加载道具列表失败')
   } finally {
     loading.value = false
   }
+}
+
+function handleSearch() {
+  loadData()
 }
 
 function validateForm() {
@@ -158,7 +158,7 @@ async function save() {
       message.success('道具已创建')
     }
     modalVisible.value = false
-    await loadData()
+    await Promise.all([loadAllGoods(), loadData()])
   } catch (e) {
     message.error(e.message || '保存失败')
   } finally {
@@ -177,7 +177,7 @@ function confirmToggleStatus(row) {
       try {
         await blogApi.setGoodsStatus(row.id, disable ? 0 : 1)
         message.success(disable ? '道具已禁用' : '道具已启用')
-        await loadData()
+        await Promise.all([loadAllGoods(), loadData()])
       } catch (e) {
         message.error(e.message || '操作失败')
       }
@@ -195,7 +195,7 @@ function confirmDelete(row) {
       try {
         await blogApi.deleteGoods(row.id)
         message.success('道具已删除')
-        await loadData()
+        await Promise.all([loadAllGoods(), loadData()])
       } catch (e) {
         message.error(e.message || '删除失败')
       }
@@ -220,10 +220,10 @@ const recordsLoading = ref(false)
 const goodsRecords = ref([])
 const recordFilter = reactive({ goodsCode: null, userId: '', changeType: null })
 const goodsOptions = computed(() =>
-  records.value.map((row) => ({ label: `${row.goodsName} (${row.goodsCode})`, value: row.goodsCode }))
+  allGoods.value.map((row) => ({ label: `${row.goodsName} (${row.goodsCode})`, value: row.goodsCode }))
 )
 const goodsNameByCode = computed(() =>
-  Object.fromEntries(records.value.map((row) => [row.goodsCode, row.goodsName]))
+  Object.fromEntries(allGoods.value.map((row) => [row.goodsCode, row.goodsName]))
 )
 const CHANGE_TYPE_OPTIONS = [
   { label: '全部类型', value: null },
@@ -280,13 +280,18 @@ async function saveRecord() {
     message.warning('来源/去向不能超过128个字符')
     return
   }
+  const quantity = Number(recordForm.quantity)
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    message.warning('变动数量必须为正整数')
+    return
+  }
   recordSaving.value = true
   try {
     await blogApi.createGoodsRecord({
       goodsCode: recordForm.goodsCode,
       userId: recordForm.userId.trim(),
       changeType: recordForm.changeType,
-      quantity: Number(recordForm.quantity) || 1,
+      quantity,
       source: recordForm.source.trim(),
       remark: recordForm.remark.trim() || null,
     })
@@ -417,7 +422,9 @@ const recordColumns = [
   { title: '备注', key: 'remark', render: (row) => cellText(row.remark, 200) },
 ]
 
-onMounted(loadData)
+onMounted(async () => {
+  await Promise.all([loadAllGoods(), loadData()])
+})
 </script>
 
 <template>
@@ -443,9 +450,17 @@ onMounted(loadData)
                 placeholder="搜索道具名称、编码或描述"
                 clearable
                 style="width: 260px"
+                @keyup.enter="handleSearch"
+                @clear="handleSearch"
               />
             </n-input-group>
-            <n-select v-model:value="statusFilter" :options="STATUS_OPTIONS" style="width: 130px" />
+            <n-select v-model:value="statusFilter" :options="STATUS_OPTIONS" style="width: 130px" @update:value="handleSearch" />
+            <n-button type="primary" @click="handleSearch">
+              <template #icon>
+                <n-icon :component="SearchOutline" />
+              </template>
+              查询
+            </n-button>
             <n-tooltip trigger="hover">
               <template #trigger>
                 <n-button quaternary circle @click="loadData">
@@ -460,7 +475,7 @@ onMounted(loadData)
 
           <n-data-table
             :columns="columns"
-            :data="filteredRecords"
+            :data="records"
             :loading="loading"
             :row-key="(row) => row.id"
             :bordered="false"
@@ -488,7 +503,7 @@ onMounted(loadData)
             :columns="statsColumns"
             :data="stats"
             :loading="statsLoading"
-            :row-key="(row) => row.goodsCode"
+            :row-key="(row) => row.goodsCode || row.goodsName"
             :bordered="false"
             :single-line="false"
           />

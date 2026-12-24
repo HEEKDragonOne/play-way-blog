@@ -125,11 +125,13 @@ class GradeManageServiceTest {
         }
 
         @Test
-        @DisplayName("updateActivity - 清空时间窗时显式调用 clearTime 且不覆盖编码")
+        @DisplayName("updateActivity - 清空时间窗时按业务与组件编码显式写入 null 且不覆盖编码")
         void updateClearsTime() {
             GradeActivity exist = activity(7L, GRADE);
             when(gradeActivityMapper.selectById(7L)).thenReturn(exist);
-            when(gradeActivityMapper.updateById(any(GradeActivity.class))).thenReturn(1);
+            when(gradeActivityMapper.updateActivity(anyString(), anyString(), anyLong(),
+                    anyString(), nullable(LocalDateTime.class), nullable(LocalDateTime.class),
+                    anyInt(), any())).thenReturn(1);
 
             GradeActivityBO bo = new GradeActivityBO();
             bo.setId(7L);
@@ -140,42 +142,39 @@ class GradeManageServiceTest {
 
             GradeActivityVO updated = gradeService.updateActivity(bo);
 
-            ArgumentCaptor<GradeActivity> captor = ArgumentCaptor.forClass(GradeActivity.class);
-            verify(gradeActivityMapper).updateById(captor.capture());
-            assertEquals(BIZ, captor.getValue().getBusinessCode());
-            assertEquals(GRADE, captor.getValue().getGradeCode());
-            verify(gradeActivityMapper).clearTime(7L);
+            verify(gradeActivityMapper).updateActivity(eq(BIZ), eq(GRADE), eq(7L),
+                    eq("会员等级 V2"), isNull(), isNull(), eq(0), any());
             assertNotNull(updated);
-            assertEquals("会员等级 V2", captor.getValue().getActivityName());
-            assertEquals(0, captor.getValue().getStatus());
+            assertEquals(BIZ, exist.getBusinessCode());
+            assertEquals(GRADE, exist.getGradeCode());
         }
 
         @Test
-        @DisplayName("changeActivityStatus - 仅更新状态")
+        @DisplayName("changeActivityStatus - 按业务与组件编码仅更新状态")
         void changeStatus() {
             when(gradeActivityMapper.selectById(7L)).thenReturn(activity(7L, GRADE));
-            when(gradeActivityMapper.updateById(any(GradeActivity.class))).thenReturn(1);
+            when(gradeActivityMapper.updateStatus(anyString(), anyString(), anyLong(), anyInt(), any()))
+                    .thenReturn(1);
 
             GradeActivityStatusBO bo = new GradeActivityStatusBO();
             bo.setActivityId(7L);
             bo.setStatus(0);
 
             assertNotNull(gradeService.changeActivityStatus(bo));
-            ArgumentCaptor<GradeActivity> captor = ArgumentCaptor.forClass(GradeActivity.class);
-            verify(gradeActivityMapper).updateById(captor.capture());
-            assertEquals(0, captor.getValue().getStatus());
-            assertNull(captor.getValue().getActivityName());
+            verify(gradeActivityMapper).updateStatus(eq(BIZ), eq(GRADE), eq(7L), eq(0), any());
+            verify(gradeActivityMapper, never()).updateById(any(GradeActivity.class));
         }
 
         @Test
-        @DisplayName("deleteActivity - 级联删除等级项与用户等级")
+        @DisplayName("deleteActivity - 按业务与组件编码级联删除等级项与用户等级")
         void deleteCascades() {
             when(gradeActivityMapper.selectById(7L)).thenReturn(activity(7L, GRADE));
-            when(gradeActivityMapper.deleteById(7L)).thenReturn(1);
+            when(gradeActivityMapper.deleteActivity(anyString(), anyString(), anyLong())).thenReturn(1);
 
             assertTrue(gradeService.deleteActivity(7L));
             verify(gradeLevelMapper).deleteByGradeCode(BIZ, GRADE);
             verify(gradeUserMapper).deleteByGradeCode(BIZ, GRADE);
+            verify(gradeActivityMapper).deleteActivity(BIZ, GRADE, 7L);
         }
     }
 
@@ -247,7 +246,8 @@ class GradeManageServiceTest {
             when(gradeLevelMapper.selectById(5L)).thenReturn(exist);
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE))
                     .thenReturn(Arrays.asList(level(1L, 1, "青铜", 0L, null), exist, level(6L, 3, "黄金", 500L, null)));
-            when(gradeLevelMapper.updateById(any(GradeLevel.class))).thenReturn(1);
+            when(gradeLevelMapper.updateLevel(anyString(), anyString(), anyInt(), anyLong(),
+                    nullable(String.class), anyString(), anyLong(), nullable(String.class), any())).thenReturn(1);
 
             GradeLevelBO bo = new GradeLevelBO();
             bo.setId(5L);
@@ -258,19 +258,16 @@ class GradeManageServiceTest {
             bo.setAwardRuleCode("");
 
             assertNotNull(gradeService.updateLevel(bo));
-            ArgumentCaptor<GradeLevel> captor = ArgumentCaptor.forClass(GradeLevel.class);
-            verify(gradeLevelMapper).updateById(captor.capture());
-            assertEquals(2, captor.getValue().getLevelId());
-            assertEquals(GRADE, captor.getValue().getGradeCode());
-            assertNull(captor.getValue().getAwardRuleCode());
+            verify(gradeLevelMapper).updateLevel(eq(BIZ), eq(GRADE), eq(2), eq(5L),
+                    eq("L2"), eq("白银会员"), eq(120L), isNull(), any());
         }
 
         @Test
-        @DisplayName("deleteLevel - 删除存在的等级项")
+        @DisplayName("deleteLevel - 按业务与组件编码删除存在的等级项")
         void deleteLevel() {
             when(gradeLevelMapper.selectById(5L)).thenReturn(level(5L, 2, "白银", 100L, null));
             gradeService.deleteLevel(5L);
-            verify(gradeLevelMapper).deleteById(5L);
+            verify(gradeLevelMapper).deleteLevel(BIZ, GRADE, 2, 5L);
         }
     }
 }

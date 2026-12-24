@@ -3,6 +3,14 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tothefor.award.mapper.AwardRuleMapper">
 
+    <!-- 规则定位条件：业务编码 + 奖池编码 + 规则编码 -->
+    <sql id="Rule_Code_Condition">
+        WHERE 1 = 1
+        AND business_code = #{businessCode}
+        AND pool_code = #{poolCode}
+        AND rule_code = #{ruleCode}
+    </sql>
+
     <select id="selectByBusinessCode" resultType="com.tothefor.award.entity.AwardRule">
         SELECT * FROM pw_award_rule
         WHERE business_code = #{businessCode}
@@ -33,28 +41,36 @@
         ORDER BY id ASC
     </select>
 
-    <update id="clearLimit">
-        UPDATE pw_award_rule
-        SET limit_scope = NULL,
-            limit_period = NULL,
-            limit_count = NULL,
-            update_time = NOW()
-        WHERE id = #{ruleId}
-    </update>
+    <select id="countByGoodsCode" resultType="long">
+        SELECT COUNT(*) FROM pw_award_rule
+        WHERE business_code = #{businessCode}
+          AND goods_code = #{goodsCode}
+          AND status = 1
+    </select>
 
-    <update id="clearGuarantee">
+    <update id="updateRule">
         UPDATE pw_award_rule
-        SET guarantee_scope = NULL,
-            guarantee_count = NULL,
-            update_time = NOW()
-        WHERE id = #{ruleId}
+        SET probability = #{probability},
+            stock = #{stock},
+            remain_stock = #{remainStock},
+            limit_scope = #{limitScope},
+            limit_period = #{limitPeriod},
+            limit_count = #{limitCount},
+            guarantee_scope = #{guaranteeScope},
+            guarantee_count = #{guaranteeCount},
+            need_receive = #{needReceive},
+            status = #{status},
+            update_time = #{now}
+        <include refid="Rule_Code_Condition"/>
+          AND id = #{ruleId}
     </update>
 
     <update id="decreaseStock">
         UPDATE pw_award_rule
         SET remain_stock = remain_stock - #{count},
             update_time = NOW()
-        WHERE id = #{ruleId}
+        <include refid="Rule_Code_Condition"/>
+          AND id = #{ruleId}
           AND remain_stock != -1
           AND remain_stock <![CDATA[>=]]> #{count}
     </update>
@@ -63,9 +79,16 @@
         UPDATE pw_award_rule
         SET remain_stock = remain_stock + #{count},
             update_time = NOW()
-        WHERE id = #{ruleId}
+        <include refid="Rule_Code_Condition"/>
+          AND id = #{ruleId}
           AND remain_stock != -1
     </update>
+
+    <delete id="deleteByCode">
+        DELETE FROM pw_award_rule
+        <include refid="Rule_Code_Condition"/>
+          AND id = #{ruleId}
+    </delete>
 
     <delete id="deleteByPoolCode">
         DELETE FROM pw_award_rule

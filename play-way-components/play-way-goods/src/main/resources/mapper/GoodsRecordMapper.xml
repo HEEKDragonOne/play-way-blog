@@ -4,16 +4,19 @@
 <mapper namespace="com.tothefor.goods.mapper.GoodsRecordMapper">
 
     <select id="selectStats" resultType="com.tothefor.goods.vo.GoodsIssueStatsVO">
-        SELECT goods_code AS goodsCode,
-               COALESCE(SUM(CASE WHEN change_type = 'ACQUIRE' THEN 1 ELSE 0 END), 0) AS acquireCount,
-               COALESCE(SUM(CASE WHEN change_type = 'ACQUIRE' THEN quantity ELSE 0 END), 0) AS acquireQuantity,
-               COALESCE(SUM(CASE WHEN change_type = 'CONSUME' THEN quantity ELSE 0 END), 0) AS consumeQuantity,
-               COALESCE(SUM(CASE WHEN change_type = 'ACQUIRE' THEN quantity
-                                 WHEN change_type = 'CONSUME' THEN -quantity
+        SELECT r.goods_code AS goodsCode,
+               COALESCE(g.goods_name, r.goods_code) AS goodsName,
+               COALESCE(SUM(CASE WHEN r.change_type = 'ACQUIRE' THEN 1 ELSE 0 END), 0) AS acquireCount,
+               COALESCE(SUM(CASE WHEN r.change_type = 'ACQUIRE' THEN r.quantity ELSE 0 END), 0) AS acquireQuantity,
+               COALESCE(SUM(CASE WHEN r.change_type = 'CONSUME' THEN r.quantity ELSE 0 END), 0) AS consumeQuantity,
+               COALESCE(SUM(CASE WHEN r.change_type = 'ACQUIRE' THEN r.quantity
+                                 WHEN r.change_type = 'CONSUME' THEN -r.quantity
                                  ELSE 0 END), 0) AS netQuantity
-        FROM pw_goods_record
-        WHERE business_code = #{businessCode}
-        GROUP BY goods_code
+        FROM pw_goods_record r
+        LEFT JOIN pw_goods g ON g.business_code = r.business_code
+                            AND g.goods_code = r.goods_code
+        WHERE r.business_code = #{businessCode}
+        GROUP BY r.goods_code, COALESCE(g.goods_name, r.goods_code)
     </select>
 
 </mapper>

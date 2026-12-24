@@ -64,6 +64,16 @@ public interface AwardPoolService {
     List<AwardPoolVO> listAllByBusinessCode(String businessCode);
 
     /**
+     * 按业务编码、名称/编码关键字与状态筛选奖池
+     *
+     * @param businessCode 业务编码
+     * @param keyword      名称或编码关键字，可为空
+     * @param status       状态：1-启用，0-禁用，null-全部
+     * @return 奖池列表
+     */
+    List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status);
+
+    /**
      * 启用或禁用奖池
      *
      * @param bo 状态变更信息，poolId 与目标状态必填

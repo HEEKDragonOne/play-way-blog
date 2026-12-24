@@ -67,6 +67,16 @@ public interface GoodsApi {
     List<GoodsVO> listAllByBusinessCode(String businessCode);
 
     /**
+     * 按业务编码、名称/编码/描述关键字与状态筛选奖品定义，供后台管理使用。
+     *
+     * @param businessCode 业务编码，必填
+     * @param keyword      名称/编码/描述关键字，可为空
+     * @param status       状态：1-启用，0-禁用，null-全部
+     * @return 奖品定义列表
+     */
+    List<GoodsVO> listGoodsByCondition(String businessCode, String keyword, Integer status);
+
+    /**
      * 启用或禁用奖品定义。
      *
      * @param bo 状态变更信息，含 id 与目标状态（1-启用，0-禁用），可传 businessCode 限定业务归属

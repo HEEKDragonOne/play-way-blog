@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -32,13 +33,16 @@ public class MarketingAwardPoolController {
     private final MarketingAwardService marketingAwardService;
 
     /**
-     * 查询奖池列表（含已禁用）。
+     * 查询奖池列表（含已禁用），支持按名称/编码关键字与状态由后端筛选。
      *
+     * @param keyword 关键字，可选
+     * @param status  状态：1-启用，0-禁用，可选
      * @return 奖池列表
      */
     @GetMapping("/list")
-    public List<AwardPoolVO> list() {
-        return marketingAwardService.listPools();
+    public List<AwardPoolVO> list(@RequestParam(required = false) String keyword,
+                                  @RequestParam(required = false) Integer status) {
+        return marketingAwardService.listPools(keyword, status);
     }
 
     /**

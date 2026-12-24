@@ -91,6 +91,7 @@ class GradeServiceTest {
         GradeUser user = new GradeUser();
         user.setId(99L);
         user.setBusinessCode(BIZ);
+        user.setGradeCode(GRADE);
         user.setUserId(USER);
         user.setCurrentLevelId(level);
         user.setTotalScore(total);
@@ -240,7 +241,7 @@ class GradeServiceTest {
                     .thenReturn(false);
             assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, USER, 10, true));
             verify(gradeUserMapper, never()).insert(any(GradeUser.class));
-            verify(gradeUserMapper, never()).increaseScore(anyLong(), anyLong());
+            verify(gradeUserMapper, never()).increaseScore(anyString(), anyString(), anyString(), anyLong(), anyLong(), any());
         }
 
         @Test
@@ -267,7 +268,7 @@ class GradeServiceTest {
             assertNotNull(result.getNextGrade());
             assertEquals(50L, result.getNextNeedScore());
             verify(gradeUserMapper, times(1)).insert(any(GradeUser.class));
-            verify(gradeUserMapper, never()).upgradeLevel(anyLong(), anyInt(), any());
+            verify(gradeUserMapper, never()).upgradeLevel(anyString(), anyString(), anyString(), anyLong(), anyInt(), any());
             verify(lockService).unlock(anyString());
         }
 
@@ -279,8 +280,8 @@ class GradeServiceTest {
 
             GradeUser before = userWithId(99L, 1, 50L);
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(before);
-            when(gradeUserMapper.increaseScore(eq(99L), eq(100L))).thenReturn(1);
-            when(gradeUserMapper.upgradeLevel(eq(99L), eq(2), any())).thenReturn(1);
+            when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
+            when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(2), any())).thenReturn(1);
 
             GradeResultVO result = gradeService.submitScore(BIZ, USER, 100, false);
 
@@ -298,8 +299,8 @@ class GradeServiceTest {
 
             GradeUser before = userWithId(99L, 1, 50L);
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(before);
-            when(gradeUserMapper.increaseScore(eq(99L), eq(1950L))).thenReturn(1);
-            when(gradeUserMapper.upgradeLevel(eq(99L), eq(3), any())).thenReturn(1);
+            when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(1950L), any())).thenReturn(1);
+            when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(3), any())).thenReturn(1);
 
             GradeResultVO result = gradeService.submitScore(BIZ, USER, 1950, true);
 
@@ -318,14 +319,14 @@ class GradeServiceTest {
             GradeUser u2 = userWithId(99L, 3, 10100L);
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER))
                     .thenReturn(u).thenReturn(u2);
-            when(gradeUserMapper.increaseScore(eq(99L), eq(100L))).thenReturn(1);
+            when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
 
             GradeResultVO result = gradeService.submitScore(BIZ, USER, 100, false);
 
             assertEquals(3, result.getCurrentGradeId());
             assertEquals(10100L, result.getTotalScore());
             assertFalse(result.isUpgraded());
-            verify(gradeUserMapper, never()).upgradeLevel(anyLong(), anyInt(), any());
+            verify(gradeUserMapper, never()).upgradeLevel(anyString(), anyString(), anyString(), anyLong(), anyInt(), any());
         }
 
         @Test
@@ -336,8 +337,8 @@ class GradeServiceTest {
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER))
                     .thenReturn(userWithId(99L, 1, 50L));
             when(gradeUserMapper.selectById(99L)).thenReturn(userWithId(99L, 2, 150L));
-            when(gradeUserMapper.increaseScore(eq(99L), eq(100L))).thenReturn(1);
-            when(gradeUserMapper.upgradeLevel(eq(99L), eq(2), any())).thenReturn(0);
+            when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
+            when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(2), any())).thenReturn(0);
 
             GradeResultVO result = gradeService.submitScore(BIZ, USER, 100, false);
 
@@ -398,13 +399,13 @@ class GradeServiceTest {
             stubLevels();
             GradeUser u = userWithId(99L, 3, 5000L);
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(u);
-            when(gradeUserMapper.resetLevel(eq(99L), any())).thenReturn(1);
+            when(gradeUserMapper.resetLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), any())).thenReturn(1);
 
             GradeResultVO result = gradeService.resetGrade(BIZ, USER);
 
             assertEquals(1, result.getCurrentGradeId());
             assertEquals(0L, result.getTotalScore());
-            verify(gradeUserMapper).resetLevel(eq(99L), any());
+            verify(gradeUserMapper).resetLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), any());
             verify(gradeUserMapper, never()).updateById(any(GradeUser.class));
             verify(lockService).unlock(anyString());
         }

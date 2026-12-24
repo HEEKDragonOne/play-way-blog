@@ -63,6 +63,11 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
+    public List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status) {
+        return awardPoolService.listPoolsByCondition(businessCode, keyword, status);
+    }
+
+    @Override
     public AwardPoolVO changePoolStatus(AwardPoolStatusBO bo) {
         return awardPoolService.changeStatus(bo);
     }
@@ -90,6 +95,16 @@ public class AwardApiImpl implements AwardApi {
     @Override
     public AwardRuleVO getRuleById(Long ruleId) {
         return awardRuleService.getRuleById(ruleId);
+    }
+
+    @Override
+    public AwardRuleVO getRuleByCode(String businessCode, String ruleCode) {
+        return awardRuleService.getRuleByCode(businessCode, ruleCode);
+    }
+
+    @Override
+    public long countRulesByGoodsCode(String businessCode, String goodsCode) {
+        return awardRuleService.countRulesByGoodsCode(businessCode, goodsCode);
     }
 
     @Override

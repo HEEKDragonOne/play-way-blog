@@ -34,13 +34,16 @@ public class MarketingGradeController {
     private final MarketingGradeService marketingGradeService;
 
     /**
-     * 查询等级活动列表（含已禁用）。
+     * 查询等级活动列表（含已禁用），支持按活动名称/组件编码关键字与状态由后端筛选。
      *
+     * @param keyword 关键字，可选
+     * @param status  状态：1-启用，0-禁用，可选
      * @return 等级活动列表
      */
     @GetMapping("/list")
-    public List<GradeActivityVO> list() {
-        return marketingGradeService.listActivities();
+    public List<GradeActivityVO> list(@RequestParam(required = false) String keyword,
+                                      @RequestParam(required = false) Integer status) {
+        return marketingGradeService.listActivities(keyword, status);
     }
 
     /**

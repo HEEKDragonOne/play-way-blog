@@ -19,12 +19,41 @@
         id, business_code, grade_code, activity_name, start_time, end_time, status, create_time, update_time
     </sql>
 
+    <!-- 组件定位条件：业务编码 + 等级组件编码（兼容历史 grade_code 为 NULL 的数据） -->
+    <sql id="Grade_Code_Condition">
+        WHERE 1 = 1
+        AND business_code = #{businessCode}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+    </sql>
+
     <select id="selectActiveByBusinessCode" resultMap="GradeActivityResult">
         SELECT <include refid="Base_Column_List"/> FROM pw_grade_activity
         WHERE business_code = #{businessCode}
           AND status = 1
           AND (start_time IS NULL OR start_time &lt;= NOW())
           AND (end_time IS NULL OR end_time &gt; NOW())
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectActiveByBusinessCodeAndGradeCode" resultMap="GradeActivityResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_grade_activity
+        WHERE business_code = #{businessCode}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+          AND status = 1
+          AND (start_time IS NULL OR start_time &lt;= NOW())
+          AND (end_time IS NULL OR end_time &gt; NOW())
+        ORDER BY id ASC
         LIMIT 1
     </select>
 
@@ -34,22 +63,56 @@
         ORDER BY id DESC
     </select>
 
-    <select id="selectByBusinessCodeAndGradeCode" resultMap="GradeActivityResult">
+    <select id="selectActivitiesByCondition" resultMap="GradeActivityResult">
         SELECT <include refid="Base_Column_List"/> FROM pw_grade_activity
         WHERE business_code = #{businessCode}
-        <if test="gradeCode != null">
-            AND grade_code = #{gradeCode}
+        <if test="keyword != null and keyword != ''">
+            AND (activity_name ILIKE CONCAT('%', #{keyword}, '%')
+                 OR COALESCE(grade_code, '') ILIKE CONCAT('%', #{keyword}, '%'))
         </if>
-        <if test="gradeCode == null">
-            AND grade_code IS NULL
+        <if test="status != null">
+            AND status = #{status}
         </if>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByBusinessCodeAndGradeCode" resultMap="GradeActivityResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_grade_activity
+        <include refid="Grade_Code_Condition"/>
+        ORDER BY id ASC
         LIMIT 1
     </select>
+
+    <update id="updateActivity">
+        UPDATE pw_grade_activity
+        SET activity_name = #{activityName},
+            start_time = #{startTime},
+            end_time = #{endTime},
+            status = #{status},
+            update_time = #{now}
+        <include refid="Grade_Code_Condition"/>
+          AND id = #{activityId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE pw_grade_activity
+        SET status = #{status},
+            update_time = #{now}
+        <include refid="Grade_Code_Condition"/>
+          AND id = #{activityId}
+    </update>
 
     <update id="clearTime">
         UPDATE pw_grade_activity
         SET start_time = NULL, end_time = NULL, update_time = NOW()
-        WHERE id = #{activityId}
+        <include refid="Grade_Code_Condition"/>
+          AND id = #{activityId}
     </update>
+
+    <delete id="deleteActivity">
+        DELETE FROM pw_grade_activity
+        <include refid="Grade_Code_Condition"/>
+          AND id = #{activityId}
+    </delete>
 
 </mapper>

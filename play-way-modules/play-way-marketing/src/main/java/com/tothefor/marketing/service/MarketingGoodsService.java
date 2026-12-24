@@ -24,6 +24,15 @@ public interface MarketingGoodsService {
     List<GoodsVO> listGoods();
 
     /**
+     * 按名称/编码/描述关键字与状态查询当前项目下的道具
+     *
+     * @param keyword 关键字，可为空
+     * @param status  状态：1-启用，0-禁用，null-全部
+     * @return 道具列表
+     */
+    List<GoodsVO> listGoods(String keyword, Integer status);
+
+    /**
      * 按主键查询当前项目下的道具。
      *
      * @param id 道具主键

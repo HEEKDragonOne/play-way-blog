@@ -23,6 +23,15 @@ public interface MarketingAwardService {
     List<AwardPoolVO> listPools();
 
     /**
+     * 按名称/编码关键字与状态查询当前项目下的奖池
+     *
+     * @param keyword 关键字，可为空
+     * @param status  状态：1-启用，0-禁用，null-全部
+     * @return 奖池列表
+     */
+    List<AwardPoolVO> listPools(String keyword, Integer status);
+
+    /**
      * 按主键查询当前项目下的奖池。
      *
      * @param poolId 奖池主键

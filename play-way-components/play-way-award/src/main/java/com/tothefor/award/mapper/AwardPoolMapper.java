@@ -4,10 +4,11 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.tothefor.award.entity.AwardPool;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 奖池 Mapper，提供奖池编码与业务维度的查询
+ * 奖池 Mapper，查询与变更统一以 business_code + pool_code 定位奖池
  *
  * @author DragonOne
  * @since 1.0.0
@@ -40,10 +41,49 @@ public interface AwardPoolMapper extends BaseMapper<AwardPool> {
     List<AwardPool> selectAllByBusinessCode(@Param("businessCode") String businessCode);
 
     /**
-     * 清空奖池有效期（updateById 默认忽略 null 字段，需显式置空）
+     * 按业务编码、名称/编码关键字与状态筛选奖池
      *
-     * @param poolId 奖池 id
-     * @return 受影响行数
+     * @param businessCode 业务编码
+     * @param keyword      奖池名称或编码关键字，可为空
+     * @param status       状态：1-启用，0-禁用，null-全部
+     * @return 奖池列表
      */
-    int clearTime(@Param("poolId") Long poolId);
+    List<AwardPool> selectPoolsByCondition(@Param("businessCode") String businessCode,
+                                           @Param("keyword") String keyword,
+                                           @Param("status") Integer status);
+
+    /**
+     * 按业务编码 + 奖池编码 + 主键更新奖池配置，显式写入起止时间（可置空）
+     */
+    int updatePool(@Param("businessCode") String businessCode,
+                   @Param("poolCode") String poolCode,
+                   @Param("poolId") Long poolId,
+                   @Param("poolName") String poolName,
+                   @Param("startTime") LocalDateTime startTime,
+                   @Param("endTime") LocalDateTime endTime,
+                   @Param("status") Integer status,
+                   @Param("now") LocalDateTime now);
+
+    /**
+     * 按业务编码 + 奖池编码 + 主键更新奖池状态
+     */
+    int updateStatus(@Param("businessCode") String businessCode,
+                     @Param("poolCode") String poolCode,
+                     @Param("poolId") Long poolId,
+                     @Param("status") Integer status,
+                     @Param("now") LocalDateTime now);
+
+    /**
+     * 清空奖池有效期（带业务编码与奖池编码限定）
+     */
+    int clearTime(@Param("businessCode") String businessCode,
+                  @Param("poolCode") String poolCode,
+                  @Param("poolId") Long poolId);
+
+    /**
+     * 按业务编码 + 奖池编码 + 主键删除奖池
+     */
+    int deletePool(@Param("businessCode") String businessCode,
+                   @Param("poolCode") String poolCode,
+                   @Param("poolId") Long poolId);
 }

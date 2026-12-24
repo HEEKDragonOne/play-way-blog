@@ -17,6 +17,7 @@ import com.tothefor.core.util.MapstructUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -25,7 +26,7 @@ import java.util.Objects;
 
 /**
  * 奖池服务实现，BO 入参、VO 出参，Entity 仅在本类与 Mapper 间流转；
- * 创建奖池时自动加入系统默认的谢谢参与规则
+ * 所有读写均带 business_code + pool_code，创建奖池时自动加入系统默认的谢谢参与规则
  *
  * @author DragonOne
  * @since 1.0.0
@@ -43,9 +44,9 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     private final AwardRuleMapper awardRuleMapper;
 
     /**
-     * 创建奖池：校验编码唯一性，编码为空时自动生成，并默认写入一条谢谢参与规则
+     * 创建奖池：奖池编码统一由后端生成，写入系统默认的谢谢参与规则
      *
-     * @param bo 奖池信息，businessCode 必填
+     * @param bo 奖池信息，businessCode 必填，poolCode 入参忽略
      * @return 创建后的奖池，默认启用
      */
     @Override
@@ -53,11 +54,9 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     public AwardPoolVO createPool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
+        validateTimeRange(bo.getStartTime(), bo.getEndTime());
 
-        String poolCode = bo.getPoolCode();
-        if (!Objects.nonNull(poolCode) || poolCode.trim().isEmpty()) {
-            poolCode = BizCodeUtils.poolCode();
-        }
+        String poolCode = BizCodeUtils.poolCode();
         if (Objects.nonNull(awardPoolMapper.selectByCode(bo.getBusinessCode(), poolCode))) {
             throw new BizRuntimeException(BizErrors.E23000003.errorCode(), "奖池编码已存在");
         }
@@ -76,7 +75,7 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     }
 
     /**
-     * 更新奖池，业务编码、奖池编码与创建时间沿用原值
+     * 更新奖池，业务编码、奖池编码与创建时间沿用原值；起止时间显式写入，支持单端或双端清空
      *
      * @param bo 奖池更新信息，id 必填
      * @return 更新后的奖池
@@ -89,18 +88,12 @@ public class AwardPoolServiceImpl implements AwardPoolService {
             Condition.checkTrue(bo.getStatus() == 0 || bo.getStatus() == 1,
                     BizErrors.E23050015.errorCode(), "奖池状态只能为 0 或 1");
         }
+        validateTimeRange(bo.getStartTime(), bo.getEndTime());
         AwardPool exist = getEntityById(bo.getId());
-
-        boolean clearTime = !Objects.nonNull(bo.getStartTime()) && !Objects.nonNull(bo.getEndTime());
-        AwardPool entity = MapstructUtils.convert(bo, AwardPool.class);
-        entity.setBusinessCode(exist.getBusinessCode());
-        entity.setPoolCode(exist.getPoolCode());
-        entity.setCreateTime(exist.getCreateTime());
-        entity.setUpdateTime(LocalDateTime.now());
-        awardPoolMapper.updateById(entity);
-        if (clearTime) {
-            awardPoolMapper.clearTime(bo.getId());
-        }
+        awardPoolMapper.updatePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId(),
+                bo.getPoolName(), bo.getStartTime(), bo.getEndTime(),
+                Objects.nonNull(bo.getStatus()) ? bo.getStatus() : exist.getStatus(),
+                LocalDateTime.now());
         return MapstructUtils.convert(getEntityById(bo.getId()), AwardPoolVO.class);
     }
 
@@ -152,6 +145,17 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     }
 
     /**
+     * 按业务编码、关键字与状态筛选奖池，供后台管理使用
+     */
+    @Override
+    public List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
+        String safeKeyword = StringUtils.hasText(keyword) ? keyword.trim() : null;
+        return MapstructUtils.convert(awardPoolMapper.selectPoolsByCondition(businessCode, safeKeyword, status),
+                AwardPoolVO.class);
+    }
+
+    /**
      * 启用或禁用奖池，仅更新状态与更新时间，避免覆盖并发修改的其他字段
      *
      * @param bo 状态变更信息，poolId 与目标状态必填
@@ -164,23 +168,12 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         Condition.checkNotNull(bo.getStatus(), BizErrors.E23000003.errorCode(), "奖池状态不能为空");
         Condition.checkTrue(bo.getStatus() == 0 || bo.getStatus() == 1,
                 BizErrors.E23050015.errorCode(), "奖池状态只能为 0 或 1");
-        getEntityById(bo.getPoolId());
-        AwardPool update = new AwardPool();
-        update.setId(bo.getPoolId());
-        update.setStatus(bo.getStatus());
-        update.setUpdateTime(LocalDateTime.now());
-        awardPoolMapper.updateById(update);
+        AwardPool exist = getEntityById(bo.getPoolId());
+        awardPoolMapper.updateStatus(exist.getBusinessCode(), exist.getPoolCode(), exist.getId(),
+                bo.getStatus(), LocalDateTime.now());
         return MapstructUtils.convert(getEntityById(bo.getPoolId()), AwardPoolVO.class);
     }
 
-    /**
-     * 插入系统默认的谢谢参与规则：概率存 0，展示与抽取时按 100 - 用户规则概率之和动态计算；
-     * 用户规则概率总和为 100% 时该规则概率为 0，不会被抽中；若用户奖品无库存则概率自动转给本规则兜底
-     *
-     * @param businessCode 业务编码
-     * @param poolCode    奖池编码
-     * @param now          当前时间
-     */
     /**
      * 写入系统内置「谢谢参与」兜底规则：使用保留编码，不依赖 pw_goods 中的任何道具配置，
      * 始终启用、不限库存，概率按 100 - 用户规则概率之和动态计算。
@@ -215,7 +208,16 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     public boolean deletePool(Long poolId) {
         AwardPool exist = getEntityById(poolId);
         awardRuleMapper.deleteByPoolCode(exist.getBusinessCode(), exist.getPoolCode());
-        return awardPoolMapper.deleteById(poolId) > 0;
+        return awardPoolMapper.deletePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId()) > 0;
+    }
+
+    /**
+     * 校验奖池有效期：两端都有值时开始时间必须早于结束时间
+     */
+    private void validateTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
+        if (Objects.nonNull(startTime) && Objects.nonNull(endTime) && !startTime.isBefore(endTime)) {
+            throw new BizRuntimeException(BizErrors.E23000003.errorCode(), "结束时间必须晚于开始时间");
+        }
     }
 
     /**

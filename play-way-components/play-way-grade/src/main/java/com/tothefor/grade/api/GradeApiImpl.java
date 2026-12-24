@@ -31,8 +31,18 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
+    public GradeActivityVO getActiveActivity(String businessCode, String gradeCode) {
+        return gradeService.getActiveActivity(businessCode, gradeCode);
+    }
+
+    @Override
     public List<GradeLevelVO> getGradeLevels(String businessCode) {
         return gradeService.getGradeLevels(businessCode);
+    }
+
+    @Override
+    public List<GradeLevelVO> getGradeLevels(String businessCode, String gradeCode) {
+        return gradeService.getGradeLevels(businessCode, gradeCode);
     }
 
     @Override
@@ -41,33 +51,69 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
+    public GradeResultVO queryGrade(String businessCode, String gradeCode, String userId) {
+        return gradeService.queryGrade(businessCode, gradeCode, userId);
+    }
+
+    @Override
     public boolean isMaxGrade(String businessCode, String userId) {
         return gradeService.isMaxGrade(businessCode, userId);
     }
 
     @Override
+    public boolean isMaxGrade(String businessCode, String gradeCode, String userId) {
+        return gradeService.isMaxGrade(businessCode, gradeCode, userId);
+    }
+
+    @Override
     public GradeResultVO submitScore(String businessCode, String userId, long score) {
-        return gradeService.submitScore(businessCode, userId, score, false);
+        return gradeService.submitScore(businessCode, null, userId, score, false);
+    }
+
+    @Override
+    public GradeResultVO submitScore(String businessCode, String gradeCode, String userId, long score) {
+        return gradeService.submitScore(businessCode, gradeCode, userId, score, false);
     }
 
     @Override
     public GradeResultVO submitScore(String businessCode, String userId, long score, boolean upgradeUnlimited) {
-        return gradeService.submitScore(businessCode, userId, score, upgradeUnlimited);
+        return gradeService.submitScore(businessCode, null, userId, score, upgradeUnlimited);
+    }
+
+    @Override
+    public GradeResultVO submitScore(String businessCode, String gradeCode, String userId,
+                                     long score, boolean upgradeUnlimited) {
+        return gradeService.submitScore(businessCode, gradeCode, userId, score, upgradeUnlimited);
     }
 
     @Override
     public GradeResultVO submitScoreUpgradeAll(String businessCode, String userId, long score) {
-        return gradeService.submitScore(businessCode, userId, score, true);
+        return gradeService.submitScore(businessCode, null, userId, score, true);
+    }
+
+    @Override
+    public GradeResultVO submitScoreUpgradeAll(String businessCode, String gradeCode, String userId, long score) {
+        return gradeService.submitScore(businessCode, gradeCode, userId, score, true);
     }
 
     @Override
     public GradeResultVO resetGrade(String businessCode, String userId) {
-        return gradeService.resetGrade(businessCode, userId);
+        return gradeService.resetGrade(businessCode, null, userId);
+    }
+
+    @Override
+    public GradeResultVO resetGrade(String businessCode, String gradeCode, String userId) {
+        return gradeService.resetGrade(businessCode, gradeCode, userId);
     }
 
     @Override
     public List<GradeActivityVO> listActivities(String businessCode) {
         return gradeService.listActivities(businessCode);
+    }
+
+    @Override
+    public List<GradeActivityVO> listActivities(String businessCode, String keyword, Integer status) {
+        return gradeService.listActivities(businessCode, keyword, status);
     }
 
     @Override

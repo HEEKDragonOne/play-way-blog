@@ -73,10 +73,10 @@ class MarketingGradeServiceTest {
     @Test
     @DisplayName("列表查询固定使用默认业务编码")
     void listUsesDefaultBusinessCode() {
-        when(gradeApi.listActivities(BIZ)).thenReturn(List.of(activityVO(BIZ)));
+        when(gradeApi.listActivities(BIZ, null, null)).thenReturn(List.of(activityVO(BIZ)));
 
         assertEquals(1, marketingGradeService.listActivities().size());
-        verify(gradeApi).listActivities("tothefor");
+        verify(gradeApi).listActivities("tothefor", null, null);
     }
 
     @Test

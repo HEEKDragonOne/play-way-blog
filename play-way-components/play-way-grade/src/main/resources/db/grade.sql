@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS pw_grade_activity (
     CONSTRAINT uk_pw_grade_activity_business_code_grade_code UNIQUE (business_code, grade_code),
     CONSTRAINT chk_pw_grade_activity_status CHECK (status IN (0, 1))
 );
-CREATE INDEX idx_pw_grade_activity_status_end_time ON pw_grade_activity (status, end_time);
+CREATE INDEX IF NOT EXISTS idx_pw_grade_activity_status_end_time ON pw_grade_activity (status, end_time);
 COMMENT ON TABLE  pw_grade_activity IS '等级组件活动配置';
 COMMENT ON COLUMN pw_grade_activity.id IS '主键ID';
 COMMENT ON COLUMN pw_grade_activity.business_code IS '业务编码';
@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS pw_grade_level (
     CONSTRAINT pk_pw_grade_level PRIMARY KEY (id),
     CONSTRAINT uk_pw_grade_level_business_code_grade_code_level_id UNIQUE (business_code, grade_code, level_id)
 );
-CREATE INDEX idx_pw_grade_level_business_code ON pw_grade_level (business_code);
+CREATE INDEX IF NOT EXISTS idx_pw_grade_level_business_code ON pw_grade_level (business_code);
 COMMENT ON TABLE  pw_grade_level IS '等级项配置';
 COMMENT ON COLUMN pw_grade_level.id IS '主键ID';
 COMMENT ON COLUMN pw_grade_level.business_code IS '业务编码（直接关联业务）';
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS pw_grade_user (
     CONSTRAINT pk_pw_grade_user PRIMARY KEY (id),
     CONSTRAINT uk_pw_grade_user_business_code_grade_code_user_id UNIQUE (business_code, grade_code, user_id)
 );
-CREATE INDEX idx_pw_grade_user_user_id_current_level_id ON pw_grade_user (user_id, current_level_id);
+CREATE INDEX IF NOT EXISTS idx_pw_grade_user_user_id_current_level_id ON pw_grade_user (user_id, current_level_id);
 COMMENT ON TABLE  pw_grade_user IS '用户等级';
 COMMENT ON COLUMN pw_grade_user.id IS '主键ID';
 COMMENT ON COLUMN pw_grade_user.business_code IS '业务编码（直接关联业务）';

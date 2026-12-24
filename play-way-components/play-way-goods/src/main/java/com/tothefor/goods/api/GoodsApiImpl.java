@@ -98,6 +98,11 @@ public class GoodsApiImpl implements GoodsApi {
         return goodsService.listAllByBusinessCode(businessCode);
     }
 
+    @Override
+    public List<GoodsVO> listGoodsByCondition(String businessCode, String keyword, Integer status) {
+        return goodsService.listGoodsByCondition(businessCode, keyword, status);
+    }
+
     /**
      * 启用或禁用奖品定义。
      *

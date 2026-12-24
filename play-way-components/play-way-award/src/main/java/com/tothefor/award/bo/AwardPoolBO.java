@@ -26,7 +26,7 @@ public class AwardPoolBO implements Serializable {
     /** 业务编码 */
     private String businessCode;
 
-    /** 奖池编码，创建时为空则由后端生成（A 前缀十六进制） */
+    /** 奖池编码，由后端统一生成（A 前缀十六进制），创建时入参忽略 */
     private String poolCode;
 
     /** 奖池名称 */

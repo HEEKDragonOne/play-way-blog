@@ -3,10 +3,16 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tothefor.award.mapper.AwardPoolMapper">
 
+    <!-- 奖池定位条件：业务编码 + 奖池编码 -->
+    <sql id="Pool_Code_Condition">
+        WHERE 1 = 1
+        AND business_code = #{businessCode}
+        AND pool_code = #{poolCode}
+    </sql>
+
     <select id="selectByCode" resultType="com.tothefor.award.entity.AwardPool">
         SELECT * FROM pw_award_pool
-        WHERE business_code = #{businessCode}
-          AND pool_code = #{poolCode}
+        <include refid="Pool_Code_Condition"/>
         LIMIT 1
     </select>
 
@@ -23,12 +29,51 @@
         ORDER BY id ASC
     </select>
 
+    <select id="selectPoolsByCondition" resultType="com.tothefor.award.entity.AwardPool">
+        SELECT * FROM pw_award_pool
+        WHERE business_code = #{businessCode}
+        <if test="keyword != null and keyword != ''">
+            AND (pool_name ILIKE CONCAT('%', #{keyword}, '%')
+                 OR pool_code ILIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY id DESC
+    </select>
+
+    <update id="updatePool">
+        UPDATE pw_award_pool
+        SET pool_name = #{poolName},
+            start_time = #{startTime},
+            end_time = #{endTime},
+            status = #{status},
+            update_time = #{now}
+        <include refid="Pool_Code_Condition"/>
+          AND id = #{poolId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE pw_award_pool
+        SET status = #{status},
+            update_time = #{now}
+        <include refid="Pool_Code_Condition"/>
+          AND id = #{poolId}
+    </update>
+
     <update id="clearTime">
         UPDATE pw_award_pool
         SET start_time = NULL,
             end_time = NULL,
             update_time = NOW()
-        WHERE id = #{poolId}
+        <include refid="Pool_Code_Condition"/>
+          AND id = #{poolId}
     </update>
+
+    <delete id="deletePool">
+        DELETE FROM pw_award_pool
+        <include refid="Pool_Code_Condition"/>
+          AND id = #{poolId}
+    </delete>
 
 </mapper>

@@ -24,6 +24,15 @@ public interface MarketingGradeService {
     List<GradeActivityVO> listActivities();
 
     /**
+     * 按活动名称/组件编码关键字与状态查询当前项目下的等级活动
+     *
+     * @param keyword 关键字，可为空
+     * @param status  状态：1-启用，0-禁用，null-全部
+     * @return 等级活动列表
+     */
+    List<GradeActivityVO> listActivities(String keyword, Integer status);
+
+    /**
      * 按主键查询当前项目下的等级活动。
      *
      * @param activityId 活动主键

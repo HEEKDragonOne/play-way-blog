@@ -71,6 +71,16 @@ public interface AwardApi {
     List<AwardPoolVO> listAllPools(String businessCode);
 
     /**
+     * 按业务编码、名称/编码关键字与状态筛选奖池
+     *
+     * @param businessCode 业务编码
+     * @param keyword      名称或编码关键字，可为空
+     * @param status       状态：1-启用，0-禁用，null-全部
+     * @return 奖池列表
+     */
+    List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status);
+
+    /**
      * 启用或禁用奖池
      *
      * @param bo 状态变更信息
@@ -117,6 +127,24 @@ public interface AwardApi {
      * @return 规则
      */
     AwardRuleVO getRuleById(Long ruleId);
+
+    /**
+     * 按业务编码与规则编码查询奖池规则（区分不同业务与奖池规则）
+     *
+     * @param businessCode 业务编码
+     * @param ruleCode     奖池规则编码
+     * @return 规则，不存在时返回 null
+     */
+    AwardRuleVO getRuleByCode(String businessCode, String ruleCode);
+
+    /**
+     * 统计业务下引用指定奖品编码的启用规则数量
+     *
+     * @param businessCode 业务编码
+     * @param goodsCode    奖品编码
+     * @return 引用数量
+     */
+    long countRulesByGoodsCode(String businessCode, String goodsCode);
 
     /**
      * 查询奖池下的全部规则（含谢谢参与兜底项，概率总和恒为 100%）

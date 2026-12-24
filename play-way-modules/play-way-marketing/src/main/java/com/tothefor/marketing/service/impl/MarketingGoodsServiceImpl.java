@@ -1,5 +1,6 @@
 package com.tothefor.marketing.service.impl;
 
+import com.tothefor.award.api.AwardApi;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.util.Condition;
@@ -28,10 +29,16 @@ import java.util.List;
 public class MarketingGoodsServiceImpl implements MarketingGoodsService {
 
     private final GoodsApi goodsApi;
+    private final AwardApi awardApi;
 
     @Override
     public List<GoodsVO> listGoods() {
-        return goodsApi.listAllByBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        return listGoods(null, null);
+    }
+
+    @Override
+    public List<GoodsVO> listGoods(String keyword, Integer status) {
+        return goodsApi.listGoodsByCondition(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, status);
     }
 
     @Override
@@ -70,7 +77,10 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
 
     @Override
     public void deleteGoods(Long id) {
-        Condition.checkNotNull(id, BizErrors.E23000005);
+        GoodsVO goods = requireOwnedGoods(id);
+        long refCount = awardApi.countRulesByGoodsCode(MarketingConstants.DEFAULT_BUSINESS_CODE, goods.getGoodsCode());
+        Condition.checkTrue(refCount == 0,
+                BizErrors.E23050020.errorCode(), "该道具已被 " + refCount + " 条奖池规则引用，请先移除相关规则");
         goodsApi.deleteByBusinessCodeAndId(MarketingConstants.DEFAULT_BUSINESS_CODE, id);
     }
 

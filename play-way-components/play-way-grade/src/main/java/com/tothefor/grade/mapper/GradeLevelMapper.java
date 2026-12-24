@@ -4,10 +4,11 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.tothefor.grade.entity.GradeLevel;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 等级项 Mapper
+ * 等级项 Mapper，所有读写均以 business_code + grade_code 定位组件
  *
  * @author DragonOne
  * @since 1.0.0
@@ -43,6 +44,27 @@ public interface GradeLevelMapper extends BaseMapper<GradeLevel> {
      */
     long countByGradeCode(@Param("businessCode") String businessCode,
                           @Param("gradeCode") String gradeCode);
+
+    /**
+     * 按业务编码 + 组件编码 + 等级 ID + 主键更新等级项
+     */
+    int updateLevel(@Param("businessCode") String businessCode,
+                    @Param("gradeCode") String gradeCode,
+                    @Param("levelId") Integer levelId,
+                    @Param("levelIdPk") Long levelIdPk,
+                    @Param("levelCode") String levelCode,
+                    @Param("levelName") String levelName,
+                    @Param("requiredScore") Long requiredScore,
+                    @Param("awardRuleCode") String awardRuleCode,
+                    @Param("now") LocalDateTime now);
+
+    /**
+     * 按业务编码 + 组件编码 + 等级 ID + 主键删除等级项
+     */
+    int deleteLevel(@Param("businessCode") String businessCode,
+                    @Param("gradeCode") String gradeCode,
+                    @Param("levelId") Integer levelId,
+                    @Param("levelIdPk") Long levelIdPk);
 
     /**
      * 删除组件下的全部等级项

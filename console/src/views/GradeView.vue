@@ -20,7 +20,7 @@ import {
   useDialog,
   useMessage,
 } from 'naive-ui'
-import { AddOutline, RefreshOutline } from '@vicons/ionicons5'
+import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5'
 import PageHeader from '@/components/PageHeader.vue'
 import { blogApi } from '@/api/blog'
 
@@ -37,17 +37,6 @@ const STATUS_OPTIONS = [
   { label: '启用', value: 1 },
   { label: '禁用', value: 0 },
 ]
-
-const filteredActivities = computed(() => {
-  const kw = keyword.value.trim().toLowerCase()
-  return activities.value.filter((row) => {
-    if (statusFilter.value !== null && statusFilter.value !== undefined && row.status !== statusFilter.value) {
-      return false
-    }
-    if (!kw) return true
-    return [row.activityName, row.gradeCode].some((field) => String(field || '').toLowerCase().includes(kw))
-  })
-})
 
 function toDateTime(value) {
   if (!value) return null
@@ -77,12 +66,19 @@ function cellText(value, maxWidth = 220) {
 async function loadData() {
   loading.value = true
   try {
-    activities.value = (await blogApi.listGrades()) || []
+    activities.value = (await blogApi.listGrades({
+      keyword: keyword.value?.trim() || undefined,
+      status: statusFilter.value ?? undefined,
+    })) || []
   } catch (e) {
     message.error(e.message || '加载等级组件失败')
   } finally {
     loading.value = false
   }
+}
+
+function handleSearch() {
+  loadData()
 }
 
 /* ==================== 等级组件新建 / 编辑 ==================== */
@@ -426,7 +422,6 @@ const levelColumns = [
   {
     title: '等级 ID',
     key: 'levelId',
-    width: 90,
   },
   {
     title: '等级编码',
@@ -441,7 +436,6 @@ const levelColumns = [
   {
     title: '所需累计经验',
     key: 'requiredScore',
-    width: 130,
   },
   {
     title: '升级奖励规则',
@@ -453,7 +447,6 @@ const levelColumns = [
   {
     title: '操作',
     key: 'actions',
-    width: 130,
     render: (row) => h(NSpace, { size: 4 }, {
       default: () => [
         h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => openEditLevel(row) },
@@ -483,8 +476,21 @@ onMounted(loadData)
 
     <n-card :bordered="false" class="page-card">
       <div class="toolbar">
-        <n-input v-model:value="keyword" placeholder="搜索活动名称或组件编码" clearable style="width: 260px" />
-        <n-select v-model:value="statusFilter" :options="STATUS_OPTIONS" style="width: 130px" />
+        <n-input
+          v-model:value="keyword"
+          placeholder="搜索活动名称或组件编码"
+          clearable
+          style="width: 260px"
+          @keyup.enter="handleSearch"
+          @clear="handleSearch"
+        />
+        <n-select v-model:value="statusFilter" :options="STATUS_OPTIONS" style="width: 130px" @update:value="handleSearch" />
+        <n-button type="primary" @click="handleSearch">
+          <template #icon>
+            <n-icon :component="SearchOutline" />
+          </template>
+          查询
+        </n-button>
         <n-tooltip trigger="hover">
           <template #trigger>
             <n-button quaternary circle @click="loadData">
@@ -499,7 +505,7 @@ onMounted(loadData)
 
       <n-data-table
         :columns="activityColumns"
-        :data="filteredActivities"
+        :data="activities"
         :loading="loading"
         :row-key="(row) => row.id"
         :bordered="false"

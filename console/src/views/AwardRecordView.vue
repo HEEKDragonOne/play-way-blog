@@ -39,6 +39,8 @@ const STATUS_META = {
 const query = reactive({
   poolKeyword: '',
   sourceCode: '',
+  ruleCode: '',
+  goodsCode: '',
   userId: '',
   sendStatus: null,
   timeRange: null,
@@ -76,6 +78,8 @@ async function loadData() {
     const data = await blogApi.listAwardRecords({
       poolKeyword: query.poolKeyword?.trim() || undefined,
       sourceCode: query.sourceCode?.trim() || undefined,
+      ruleCode: query.ruleCode?.trim() || undefined,
+      goodsCode: query.goodsCode?.trim() || undefined,
       userId: query.userId?.trim() || undefined,
       sendStatus: query.sendStatus,
       startTime: fromDateTime(startTime),
@@ -100,6 +104,8 @@ function handleSearch() {
 function handleReset() {
   query.poolKeyword = ''
   query.sourceCode = ''
+  query.ruleCode = ''
+  query.goodsCode = ''
   query.userId = ''
   query.sendStatus = null
   query.timeRange = null
@@ -139,7 +145,7 @@ function confirmResend(row) {
 function confirmRollback(row) {
   dialog.warning({
     title: '回滚发奖记录',
-    content: `确定回滚记录 #${row.id}「${row.prizeName || row.goodsCode}」吗？将置为发放失败并补回库存。`,
+    content: `确定回滚记录 #${row.id}「${row.prizeName || row.goodsCode}」吗？将置为发放失败并补回库存（仅待发放记录可回滚）。`,
     positiveText: '回滚',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -216,8 +222,10 @@ const columns = [
       default: () => row.sendStatus === 2
         ? [h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => confirmResend(row) },
             { default: () => '补发' })]
-        : [h(NButton, { size: 'tiny', quaternary: true, type: 'error', onClick: () => confirmRollback(row) },
-            { default: () => '回滚' })],
+        : row.sendStatus === 0
+          ? [h(NButton, { size: 'tiny', quaternary: true, type: 'error', onClick: () => confirmRollback(row) },
+              { default: () => '回滚' })]
+          : [h('span', { style: 'font-size:12px;color:var(--text-3);' }, '-')],
     }),
   },
 ]
@@ -227,13 +235,15 @@ onMounted(loadData)
 
 <template>
   <div class="page">
-    <PageHeader title="发奖记录" description="查看各组件触发的奖品发放记录，支持对发放失败记录补发与异常记录回滚" />
+    <PageHeader title="发奖记录" description="按业务、来源与奖池/规则编码查看各组件触发的奖品发放记录，支持失败记录补发与待发放记录回滚" />
 
     <n-card :bordered="false" class="page-card">
       <div class="toolbar">
-        <n-input v-model:value="query.poolKeyword" placeholder="奖池名称 / 编码" clearable style="width: 190px" />
-        <n-input v-model:value="query.sourceCode" placeholder="来源编码" clearable style="width: 150px" />
-        <n-input v-model:value="query.userId" placeholder="用户 ID" clearable style="width: 150px" />
+        <n-input v-model:value="query.poolKeyword" placeholder="奖池名称 / 编码" clearable style="width: 180px" />
+        <n-input v-model:value="query.sourceCode" placeholder="来源编码" clearable style="width: 140px" />
+        <n-input v-model:value="query.ruleCode" placeholder="规则编码" clearable style="width: 140px" />
+        <n-input v-model:value="query.goodsCode" placeholder="奖品编码" clearable style="width: 140px" />
+        <n-input v-model:value="query.userId" placeholder="用户 ID" clearable style="width: 140px" />
         <n-select v-model:value="query.sendStatus" :options="STATUS_OPTIONS" style="width: 160px" />
         <n-date-picker
           v-model:value="query.timeRange"

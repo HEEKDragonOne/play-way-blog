@@ -1,5 +1,5 @@
 <script setup>
-import { computed, h, onMounted, reactive, ref } from 'vue'
+import { computed, h, onMounted, reactive, ref, watch } from 'vue'
 import {
   NAlert,
   NButton,
@@ -21,7 +21,7 @@ import {
   useDialog,
   useMessage,
 } from 'naive-ui'
-import { AddOutline, RefreshOutline } from '@vicons/ionicons5'
+import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5'
 import PageHeader from '@/components/PageHeader.vue'
 import { blogApi } from '@/api/blog'
 
@@ -79,17 +79,6 @@ const allGoodsOptions = computed(() =>
   goodsList.value.map((item) => ({ label: `${item.goodsName} (${item.goodsCode})`, value: item.goodsCode }))
 )
 
-const filteredPools = computed(() => {
-  const kw = keyword.value.trim().toLowerCase()
-  return pools.value.filter((row) => {
-    if (statusFilter.value !== null && statusFilter.value !== undefined && row.status !== statusFilter.value) {
-      return false
-    }
-    if (!kw) return true
-    return [row.poolName, row.poolCode].some((field) => String(field || '').toLowerCase().includes(kw))
-  })
-})
-
 function toDateTime(value) {
   if (!value) return null
   const date = new Date(String(value).replace(' ', 'T'))
@@ -124,7 +113,11 @@ function numberText(value, digits = 2) {
 async function loadData() {
   loading.value = true
   try {
-    const [poolData, goodsData] = await Promise.all([blogApi.listPools(), blogApi.listGoods()])
+    const params = {
+      keyword: keyword.value?.trim() || undefined,
+      status: statusFilter.value ?? undefined,
+    }
+    const [poolData, goodsData] = await Promise.all([blogApi.listPools(params), blogApi.listGoods()])
     pools.value = poolData || []
     goodsList.value = goodsData || []
   } catch (e) {
@@ -132,6 +125,10 @@ async function loadData() {
   } finally {
     loading.value = false
   }
+}
+
+function handleSearch() {
+  loadData()
 }
 
 /* ==================== 奖池新建 / 编辑 ==================== */
@@ -450,6 +447,20 @@ function clearGuaranteeFields() {
   ruleEditing.guaranteeCount = null
 }
 
+// 清空后再重新填写时，复位清空标志，避免新值被忽略
+watch(
+  () => [ruleEditing.limitScope, ruleEditing.limitPeriod, ruleEditing.limitCount],
+  (values) => {
+    if (values.some((v) => v !== null && v !== undefined && v !== '')) ruleEditing.clearLimit = false
+  },
+)
+watch(
+  () => [ruleEditing.guaranteeScope, ruleEditing.guaranteeCount],
+  (values) => {
+    if (values.some((v) => v !== null && v !== undefined && v !== '')) ruleEditing.clearGuarantee = false
+  },
+)
+
 function validateRuleForm() {
   if (!ruleEditing.goodsCode) {
     message.warning('请选择奖品')
@@ -661,8 +672,21 @@ onMounted(loadData)
 
     <n-card :bordered="false" class="page-card">
       <div class="toolbar">
-        <n-input v-model:value="keyword" placeholder="搜索奖池名称或编码" clearable style="width: 260px" />
-        <n-select v-model:value="statusFilter" :options="STATUS_OPTIONS" style="width: 130px" />
+        <n-input
+          v-model:value="keyword"
+          placeholder="搜索奖池名称或编码"
+          clearable
+          style="width: 260px"
+          @keyup.enter="handleSearch"
+          @clear="handleSearch"
+        />
+        <n-select v-model:value="statusFilter" :options="STATUS_OPTIONS" style="width: 130px" @update:value="handleSearch" />
+        <n-button type="primary" @click="handleSearch">
+          <template #icon>
+            <n-icon :component="SearchOutline" />
+          </template>
+          查询
+        </n-button>
         <n-tooltip trigger="hover">
           <template #trigger>
             <n-button quaternary circle @click="loadData">
@@ -677,7 +701,7 @@ onMounted(loadData)
 
       <n-data-table
         :columns="poolColumns"
-        :data="filteredPools"
+        :data="pools"
         :loading="loading"
         :row-key="(row) => row.id"
         :bordered="false"
@@ -693,7 +717,7 @@ onMounted(loadData)
           当前已配置 <strong>{{ usedProbability.toFixed(2) }}%</strong>，「谢谢参与」动态概率 <strong>{{ fallbackProbability.toFixed(2) }}%</strong>。
         </n-alert>
         <n-alert v-if="!goodsList.length" type="warning" :bordered="false" class="rule-hint">
-          当前未查询到道具定义（pw_goods），页面只能显示奖品编码；系统内置「谢谢参与」不受影响，用户奖品请先在「道具管理」中配置或执行道具组件的 goods.sql。
+          当前未查询到道具定义，页面只能显示奖品编码；系统内置「谢谢参与」不受影响，用户奖品请先在「道具管理」中配置。
         </n-alert>
         <div class="toolbar">
           <span class="tab-hint">奖池编码：<code>{{ activePool?.poolCode }}</code></span>
@@ -793,7 +817,7 @@ onMounted(loadData)
           </n-form-item>
           <n-form-item label="库存">
             <n-input-number v-model:value="ruleEditing.stock" :min="-1" :show-button="false" style="width: 100%" />
-            <span class="field-hint">-1 表示不限库存</span>
+            <span class="field-hint">-1 表示不限库存；编辑时按总量差额同步调整剩余库存，不限与有限不可互转</span>
           </n-form-item>
           <n-form-item label="领取方式">
             <n-select v-model:value="ruleEditing.needReceive" :options="RECEIVE_OPTIONS" />

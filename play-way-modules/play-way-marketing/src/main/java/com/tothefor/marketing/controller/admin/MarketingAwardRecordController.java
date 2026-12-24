@@ -62,7 +62,7 @@ public class MarketingAwardRecordController {
     }
 
     /**
-     * 回滚发奖记录，置为发放失败并补回库存。
+     * 回滚待发放发奖记录，置为发放失败并补回库存；已发放记录与谢谢参与记录不支持回滚。
      *
      * @param recordId 发奖记录 id
      * @param reason   回滚原因，可选

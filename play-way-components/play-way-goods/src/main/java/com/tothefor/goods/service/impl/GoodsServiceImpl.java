@@ -16,6 +16,7 @@ import com.tothefor.goods.vo.GoodsVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -182,6 +183,13 @@ public class GoodsServiceImpl implements GoodsService {
     public List<GoodsVO> listAllByBusinessCode(String businessCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         return MapstructUtils.convert(goodsMapper.selectAllByBusinessCode(businessCode), GoodsVO.class);
+    }
+
+    @Override
+    public List<GoodsVO> listGoodsByCondition(String businessCode, String keyword, Integer status) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
+        String safeKeyword = StringUtils.hasText(keyword) ? keyword.trim() : null;
+        return MapstructUtils.convert(goodsMapper.selectGoodsByCondition(businessCode, safeKeyword, status), GoodsVO.class);
     }
 
     /**

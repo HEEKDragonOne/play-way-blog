@@ -58,6 +58,18 @@ public interface GoodsMapper extends BaseMapper<Goods> {
     List<Goods> selectAllByBusinessCode(@Param("businessCode") String businessCode);
 
     /**
+     * 按业务编码、名称/编码/描述关键字与状态筛选奖品定义
+     *
+     * @param businessCode 业务编码，不能为空
+     * @param keyword      名称、编码或描述关键字，可为空
+     * @param status       状态：1-启用，0-禁用，null-全部
+     * @return 奖品实体列表
+     */
+    List<Goods> selectGoodsByCondition(@Param("businessCode") String businessCode,
+                                       @Param("keyword") String keyword,
+                                       @Param("status") Integer status);
+
+    /**
      * 按业务编码与主键删除奖品定义，避免跨业务误删。
      *
      * @param businessCode 业务编码，不能为空

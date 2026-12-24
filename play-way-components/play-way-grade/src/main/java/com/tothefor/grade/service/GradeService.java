@@ -12,13 +12,16 @@ import java.util.List;
 /**
  * 等级服务接口，定义等级查询、经验升级与等级重置能力。
  *
+ * <p>业务下可并行配置多个等级组件，运行时统一通过 businessCode + gradeCode 定位组件；
+ * 未传 gradeCode 的重载按业务编码取确定性第一个启用活动，仅用于兼容旧调用。</p>
+ *
  * @author DragonOne
  * @since 1.0.0
  */
 public interface GradeService {
 
     /**
-     * 查询当前启用中且在有效期内的等级活动。
+     * 查询当前启用中且在有效期内的等级活动（兼容旧调用，不指定组件编码）。
      *
      * @param businessCode 业务编码，不能为空
      * @return 等级活动，不存在或不可用时抛出异常
@@ -26,7 +29,16 @@ public interface GradeService {
     GradeActivityVO getActiveActivity(String businessCode);
 
     /**
-     * 查询业务下全部等级项，按等级 ID 升序。
+     * 按业务编码 + 等级组件编码查询当前启用中且在有效期内的等级活动。
+     *
+     * @param businessCode 业务编码，不能为空
+     * @param gradeCode    等级组件编码，为空时按业务编码取第一个启用活动
+     * @return 等级活动，不存在或不可用时抛出异常
+     */
+    GradeActivityVO getActiveActivity(String businessCode, String gradeCode);
+
+    /**
+     * 查询业务下全部等级项，按等级 ID 升序（兼容旧调用，不指定组件编码）。
      *
      * @param businessCode 业务编码，不能为空
      * @return 等级项列表，无数据时抛出异常
@@ -34,25 +46,54 @@ public interface GradeService {
     List<GradeLevelVO> getGradeLevels(String businessCode);
 
     /**
-     * 查询用户当前等级及下一等级、最高等级等完整上下文。
+     * 按业务编码 + 等级组件编码查询等级项，按等级 ID 升序。
+     *
+     * @param businessCode 业务编码，不能为空
+     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @return 等级项列表，无数据时抛出异常
+     */
+    List<GradeLevelVO> getGradeLevels(String businessCode, String gradeCode);
+
+    /**
+     * 查询用户当前等级及下一等级、最高等级等完整上下文（兼容旧调用，不指定组件编码）。
      *
      * @param businessCode 业务编码
-     * @param userId      用户 ID，不能为空
+     * @param userId       用户 ID，不能为空
      * @return 用户等级查询结果
      */
     GradeResultVO queryGrade(String businessCode, String userId);
 
     /**
-     * 判断用户是否已达最高等级。
+     * 按业务编码 + 等级组件编码查询用户当前等级及完整上下文。
      *
      * @param businessCode 业务编码
-     * @param userId      用户 ID，不能为空
+     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @param userId       用户 ID，不能为空
+     * @return 用户等级查询结果
+     */
+    GradeResultVO queryGrade(String businessCode, String gradeCode, String userId);
+
+    /**
+     * 判断用户是否已达最高等级（兼容旧调用，不指定组件编码）。
+     *
+     * @param businessCode 业务编码
+     * @param userId       用户 ID，不能为空
      * @return true-已达最高等级，false-未达到
      */
     boolean isMaxGrade(String businessCode, String userId);
 
     /**
-     * 提交经验值并按配置判定升级。
+     * 按业务编码 + 等级组件编码判断用户是否已达最高等级。
+     *
+     * @param businessCode 业务编码
+     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @param userId       用户 ID，不能为空
+     * @return true-已达最高等级，false-未达到
+     */
+    boolean isMaxGrade(String businessCode, String gradeCode, String userId);
+
+    /**
+     * 提交经验值并按配置判定升级（兼容旧调用，不指定组件编码）。
      *
      * @param businessCode     业务编码
      * @param userId           用户 ID，不能为空
@@ -63,13 +104,36 @@ public interface GradeService {
     GradeResultVO submitScore(String businessCode, String userId, long score, boolean upgradeUnlimited);
 
     /**
-     * 重置用户等级至最低级并经验清零。
+     * 按业务编码 + 等级组件编码提交经验值并判定升级。
+     *
+     * @param businessCode     业务编码
+     * @param gradeCode        等级组件编码，为空时按业务编码自动定位启用活动
+     * @param userId           用户 ID，不能为空
+     * @param score            经验值增量，必须大于 0
+     * @param upgradeUnlimited true-可连续跨多级升级，false-单次最多升一级
+     * @return 升级后的等级查询结果
+     */
+    GradeResultVO submitScore(String businessCode, String gradeCode, String userId,
+                              long score, boolean upgradeUnlimited);
+
+    /**
+     * 重置用户等级至最低级并经验清零（兼容旧调用，不指定组件编码）。
      *
      * @param businessCode 业务编码
-     * @param userId      用户 ID，不能为空
+     * @param userId       用户 ID，不能为空
      * @return 重置后的等级查询结果
      */
     GradeResultVO resetGrade(String businessCode, String userId);
+
+    /**
+     * 按业务编码 + 等级组件编码重置用户等级至最低级并经验清零。
+     *
+     * @param businessCode 业务编码
+     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @param userId       用户 ID，不能为空
+     * @return 重置后的等级查询结果
+     */
+    GradeResultVO resetGrade(String businessCode, String gradeCode, String userId);
 
     /**
      * 查询业务下全部等级活动（含禁用），供后台配置使用。
@@ -78,6 +142,16 @@ public interface GradeService {
      * @return 等级活动列表
      */
     List<GradeActivityVO> listActivities(String businessCode);
+
+    /**
+     * 按业务编码、名称/组件编码关键字与状态筛选等级活动。
+     *
+     * @param businessCode 业务编码，不能为空
+     * @param keyword      活动名称或组件编码关键字，可为空
+     * @param status       状态：1-启用，0-禁用，null-全部
+     * @return 等级活动列表
+     */
+    List<GradeActivityVO> listActivities(String businessCode, String keyword, Integer status);
 
     /**
      * 按主键查询等级活动。
@@ -96,7 +170,7 @@ public interface GradeService {
     GradeActivityVO createActivity(GradeActivityBO bo);
 
     /**
-     * 更新等级活动，业务编码与组件编码沿用原值，起止时间均为空时清空时间窗。
+     * 更新等级活动，业务编码与组件编码沿用原值，起止时间为空时清空时间窗。
      *
      * @param bo 活动更新入参，id 必填
      * @return 更新后的等级活动

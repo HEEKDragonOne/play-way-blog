@@ -8,6 +8,18 @@
         award_rule_code, create_time, update_time
     </sql>
 
+    <!-- 组件定位条件：业务编码 + 等级组件编码（兼容历史 grade_code 为 NULL 的数据） -->
+    <sql id="Grade_Code_Condition">
+        WHERE 1 = 1
+        AND business_code = #{businessCode}
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+    </sql>
+
     <resultMap id="GradeLevelResult" type="com.tothefor.grade.entity.GradeLevel">
         <id column="id" property="id"/>
         <result column="business_code" property="businessCode"/>
@@ -29,62 +41,51 @@
 
     <select id="selectByBusinessCodeAndGradeCode" resultMap="GradeLevelResult">
         SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
-        WHERE business_code = #{businessCode}
-        <if test="gradeCode != null">
-            AND grade_code = #{gradeCode}
-        </if>
-        <if test="gradeCode == null">
-            AND grade_code IS NULL
-        </if>
+        <include refid="Grade_Code_Condition"/>
         ORDER BY level_id ASC
     </select>
 
     <select id="selectMaxLevelByGradeCode" resultMap="GradeLevelResult">
         SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
-        WHERE business_code = #{businessCode}
-        <if test="gradeCode != null">
-            AND grade_code = #{gradeCode}
-        </if>
-        <if test="gradeCode == null">
-            AND grade_code IS NULL
-        </if>
+        <include refid="Grade_Code_Condition"/>
         ORDER BY level_id DESC
         LIMIT 1
     </select>
 
     <select id="selectByLevelId" resultMap="GradeLevelResult">
         SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
-        WHERE business_code = #{businessCode}
+        <include refid="Grade_Code_Condition"/>
           AND level_id = #{levelId}
-        <if test="gradeCode != null">
-            AND grade_code = #{gradeCode}
-        </if>
-        <if test="gradeCode == null">
-            AND grade_code IS NULL
-        </if>
         LIMIT 1
     </select>
 
     <select id="countByGradeCode" resultType="long">
         SELECT COUNT(*) FROM pw_grade_level
-        WHERE business_code = #{businessCode}
-        <if test="gradeCode != null">
-            AND grade_code = #{gradeCode}
-        </if>
-        <if test="gradeCode == null">
-            AND grade_code IS NULL
-        </if>
+        <include refid="Grade_Code_Condition"/>
     </select>
+
+    <update id="updateLevel">
+        UPDATE pw_grade_level
+        SET level_code = #{levelCode},
+            level_name = #{levelName},
+            required_score = #{requiredScore},
+            award_rule_code = #{awardRuleCode},
+            update_time = #{now}
+        <include refid="Grade_Code_Condition"/>
+          AND level_id = #{levelId}
+          AND id = #{levelIdPk}
+    </update>
+
+    <delete id="deleteLevel">
+        DELETE FROM pw_grade_level
+        <include refid="Grade_Code_Condition"/>
+          AND level_id = #{levelId}
+          AND id = #{levelIdPk}
+    </delete>
 
     <delete id="deleteByGradeCode">
         DELETE FROM pw_grade_level
-        WHERE business_code = #{businessCode}
-        <if test="gradeCode != null">
-            AND grade_code = #{gradeCode}
-        </if>
-        <if test="gradeCode == null">
-            AND grade_code IS NULL
-        </if>
+        <include refid="Grade_Code_Condition"/>
     </delete>
 
 </mapper>

@@ -335,7 +335,7 @@ export const blogApi = {
   clearInvalidCabinet: () => request('/cabinet/clear-invalid', { method: 'POST' }),
 
   // 营销 - 道具管理（业务编码由后端统一绑定当前项目，无需前端传入）
-  listGoods: () => request('/marketing/goods/list'),
+  listGoods: (params) => request(`/marketing/goods/list${buildQuery(params)}`),
   getGoods: (id) => request(`/marketing/goods/${id}`),
   createGoods: (data) => request('/marketing/goods', { method: 'POST', ...jsonBody(data) }),
   updateGoods: (id, data) => request(`/marketing/goods/${id}`, { method: 'PUT', ...jsonBody(data) }),
@@ -348,7 +348,7 @@ export const blogApi = {
   createGoodsRecord: (data) => request('/marketing/records', { method: 'POST', ...jsonBody(data) }),
 
   // 营销 - 奖池与规则配置（业务编码由后端统一绑定当前项目）
-  listPools: () => request('/marketing/pools/list'),
+  listPools: (params) => request(`/marketing/pools/list${buildQuery(params)}`),
   getPool: (poolId) => request(`/marketing/pools/${poolId}`),
   createPool: (data) => request('/marketing/pools', { method: 'POST', ...jsonBody(data) }),
   updatePool: (poolId, data) => request(`/marketing/pools/${poolId}`, { method: 'PUT', ...jsonBody(data) }),
@@ -361,7 +361,7 @@ export const blogApi = {
   tryDrawPool: (poolId) => request(`/marketing/pools/${poolId}/try-draw`, { method: 'POST' }),
 
   // 营销 - 等级组件与等级项配置（业务编码由后端统一绑定当前项目，组件编码自动生成）
-  listGrades: () => request('/marketing/grades/list'),
+  listGrades: (params) => request(`/marketing/grades/list${buildQuery(params)}`),
   getGrade: (activityId) => request(`/marketing/grades/${activityId}`),
   createGrade: (data) => request('/marketing/grades', { method: 'POST', ...jsonBody(data) }),
   updateGrade: (activityId, data) => request(`/marketing/grades/${activityId}`, { method: 'PUT', ...jsonBody(data) }),

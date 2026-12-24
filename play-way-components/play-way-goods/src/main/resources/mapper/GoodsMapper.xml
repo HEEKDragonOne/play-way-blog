@@ -49,6 +49,21 @@
         ORDER BY id DESC
     </select>
 
+    <select id="selectGoodsByCondition" resultType="com.tothefor.goods.entity.Goods">
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_goods
+        WHERE business_code = #{businessCode}
+        <if test="keyword != null and keyword != ''">
+            AND (goods_name ILIKE CONCAT('%', #{keyword}, '%')
+                 OR COALESCE(goods_code, '') ILIKE CONCAT('%', #{keyword}, '%')
+                 OR COALESCE(description, '') ILIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY id DESC
+    </select>
+
     <delete id="deleteByBusinessCodeAndId">
         DELETE FROM pw_goods
         WHERE business_code = #{businessCode}
