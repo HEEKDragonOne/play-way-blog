@@ -16,13 +16,6 @@ import java.util.List;
 public interface MarketingAwardService {
 
     /**
-     * 查询当前项目下的全部奖池（含已禁用）。
-     *
-     * @return 奖池列表
-     */
-    List<AwardPoolVO> listPools();
-
-    /**
      * 按名称/编码关键字与状态查询当前项目下的奖池
      *
      * @param keyword 关键字，可为空
@@ -48,22 +41,21 @@ public interface MarketingAwardService {
     AwardPoolVO createPool(AwardPoolBO bo);
 
     /**
-     * 更新当前项目下的奖池，业务编码与奖池编码不允许被覆盖。
+     * 更新当前项目下的奖池，业务编码与奖池编码不允许被覆盖，主键由 bo.id 指定。
      *
-     * @param poolId 奖池主键
-     * @param bo     奖池入参
+     * @param bo 奖池入参
      * @return 更新后的奖池
      */
-    AwardPoolVO updatePool(Long poolId, AwardPoolBO bo);
+    AwardPoolVO updatePool(AwardPoolBO bo);
 
     /**
-     * 启用或禁用当前项目下的奖池。
+     * 按主键启用或禁用奖池。
      *
      * @param poolId 奖池主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 状态变更后的奖池
+     * @return 影响行数
      */
-    AwardPoolVO changePoolStatus(Long poolId, Integer status);
+    int changePoolStatus(Long poolId, Integer status);
 
     /**
      * 删除当前项目下的奖池，并级联清理该奖池下的全部规则；历史发奖记录保留。
@@ -91,13 +83,12 @@ public interface MarketingAwardService {
     AwardRuleVO addRule(Long poolId, AwardRuleBO bo);
 
     /**
-     * 更新当前项目下的奖品规则（概率、状态、数量限制与保底抽奖次数）。
+     * 更新当前项目下的奖品规则（概率、状态、数量限制与保底抽奖次数），主键由 bo.id 指定。
      *
-     * @param ruleId 规则主键
-     * @param bo     规则入参
+     * @param bo 规则入参
      * @return 更新后的规则
      */
-    AwardRuleVO updateRule(Long ruleId, AwardRuleBO bo);
+    AwardRuleVO updateRule(AwardRuleBO bo);
 
     /**
      * 删除当前项目下的奖品规则，系统兜底规则不可删除。

@@ -2,7 +2,6 @@ package com.tothefor.award.api;
 
 import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardPoolBO;
-import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.award.vo.AwardPoolVO;
@@ -46,31 +45,6 @@ public interface AwardApi {
     AwardPoolVO getPoolById(Long poolId);
 
     /**
-     * 按编码查询奖池
-     *
-     * @param businessCode 业务编码
-     * @param poolCode    奖池编码
-     * @return 奖池，不存在时抛异常
-     */
-    AwardPoolVO getPoolByCode(String businessCode, String poolCode);
-
-    /**
-     * 查询业务下的全部启用奖池
-     *
-     * @param businessCode 业务编码
-     * @return 奖池列表
-     */
-    List<AwardPoolVO> listPools(String businessCode);
-
-    /**
-     * 查询业务下的全部奖池（含已禁用），供后台管理使用
-     *
-     * @param businessCode 业务编码
-     * @return 奖池列表
-     */
-    List<AwardPoolVO> listAllPools(String businessCode);
-
-    /**
      * 按业务编码、名称/编码关键字与状态筛选奖池
      *
      * @param businessCode 业务编码
@@ -81,20 +55,22 @@ public interface AwardApi {
     List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status);
 
     /**
-     * 启用或禁用奖池
+     * 按主键直接更新奖池状态与更新时间
      *
-     * @param bo 状态变更信息
-     * @return 状态变更后的奖池
+     * @param id     奖池主键
+     * @param status 目标状态：1-启用，0-禁用
+     * @return 影响行数
      */
-    AwardPoolVO changePoolStatus(AwardPoolStatusBO bo);
+    int updateStatus(Long id, Integer status);
 
     /**
      * 删除奖池，并级联清理该奖池下的全部规则；历史发奖记录保留
      *
-     * @param poolId 奖池 id
+     * @param businessCode 业务编码
+     * @param poolId       奖池 id
      * @return 删除成功返回 true
      */
-    boolean deletePool(Long poolId);
+    boolean deletePool(String businessCode, Long poolId);
 
     /**
      * 给奖池添加奖品规则，校验概率总和不超过 100%，可同时配置数量限制与保底抽奖次数
@@ -115,18 +91,11 @@ public interface AwardApi {
     /**
      * 删除用户配置的奖品规则，系统兜底规则不可删除
      *
-     * @param ruleId 规则 id
+     * @param businessCode 业务编码
+     * @param ruleId       规则 id
      * @return 是否删除成功
      */
-    boolean deleteRule(Long ruleId);
-
-    /**
-     * 按 id 查询奖池规则
-     *
-     * @param ruleId 规则 id
-     * @return 规则
-     */
-    AwardRuleVO getRuleById(Long ruleId);
+    boolean deleteRule(String businessCode, Long ruleId);
 
     /**
      * 按业务编码与规则编码查询奖池规则（区分不同业务与奖池规则）
@@ -182,15 +151,6 @@ public interface AwardApi {
     boolean decreaseStock(Long ruleId, int count);
 
     /**
-     * 判断规则库存是否充足
-     *
-     * @param ruleId 规则 id
-     * @param count  需要的数量，必须大于 0
-     * @return 库存充足返回 true
-     */
-    boolean isStockAvailable(Long ruleId, int count);
-
-    /**
      * 查询用户的发奖记录
      *
      * @param businessCode 业务编码
@@ -202,11 +162,12 @@ public interface AwardApi {
     /**
      * 回滚发奖记录，恢复库存并更新记录状态为发放失败
      *
-     * @param recordId 发奖记录 id
-     * @param reason   回滚原因
+     * @param businessCode 业务编码
+     * @param recordId     发奖记录 id
+     * @param reason       回滚原因
      * @return 回滚是否成功，记录不存在时抛异常
      */
-    boolean rollbackSendPrize(Long recordId, String reason);
+    boolean rollbackSendPrize(String businessCode, Long recordId, String reason);
 
     /**
      * 用户手动领取已中奖待发放的奖品（0 → 1）

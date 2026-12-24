@@ -5,7 +5,6 @@ import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.grade.api.GradeApi;
 import com.tothefor.grade.bo.GradeActivityBO;
-import com.tothefor.grade.bo.GradeActivityStatusBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
@@ -27,7 +26,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * 验证后台等级组件服务所有调用均使用默认业务编码，并做归属隔离。
+ * 验证后台等级组件服务创建默认值回填、更新透传实际业务编码与归属隔离。
  */
 @ExtendWith(MockitoExtension.class)
 class MarketingGradeServiceTest {
@@ -75,16 +74,15 @@ class MarketingGradeServiceTest {
     void listUsesDefaultBusinessCode() {
         when(gradeApi.listActivities(BIZ, null, null)).thenReturn(List.of(activityVO(BIZ)));
 
-        assertEquals(1, marketingGradeService.listActivities().size());
+        assertEquals(1, marketingGradeService.listActivities(null, null).size());
         verify(gradeApi).listActivities("tothefor", null, null);
     }
 
     @Test
-    @DisplayName("创建活动覆盖业务编码与 id，并清空组件编码交由后端生成")
-    void createOverridesBusinessCode() {
+    @DisplayName("创建活动时业务编码为空才回填默认值，不做多余置空")
+    void createDefaultsOnlyWhenBlank() {
         GradeActivityBO bo = new GradeActivityBO();
         bo.setId(99L);
-        bo.setBusinessCode("other");
         bo.setGradeCode("FORGED");
         bo.setActivityName("会员等级");
         when(gradeApi.createActivity(any(GradeActivityBO.class))).thenReturn(activityVO(BIZ));
@@ -93,57 +91,60 @@ class MarketingGradeServiceTest {
 
         ArgumentCaptor<GradeActivityBO> captor = ArgumentCaptor.forClass(GradeActivityBO.class);
         verify(gradeApi).createActivity(captor.capture());
-        assertNull(captor.getValue().getId());
+        assertEquals(99L, captor.getValue().getId());
         assertEquals(BIZ, captor.getValue().getBusinessCode());
-        assertNull(captor.getValue().getGradeCode());
+        assertEquals("FORGED", captor.getValue().getGradeCode());
     }
 
     @Test
-    @DisplayName("更新活动覆盖业务编码与组件编码，禁止跨业务篡改")
-    void updateRejectsForeignActivityAndProtectsCodes() {
-        when(gradeApi.getActivityById(1L)).thenReturn(activityVO("other"));
-
+    @DisplayName("创建活动时前端已传业务编码则原样保留")
+    void createKeepsPassedBusinessCode() {
         GradeActivityBO bo = new GradeActivityBO();
+        bo.setBusinessCode("custom-biz");
+        bo.setActivityName("会员等级");
+        when(gradeApi.createActivity(any(GradeActivityBO.class))).thenReturn(activityVO("custom-biz"));
+
+        marketingGradeService.createActivity(bo);
+
+        ArgumentCaptor<GradeActivityBO> captor = ArgumentCaptor.forClass(GradeActivityBO.class);
+        verify(gradeApi).createActivity(captor.capture());
+        assertEquals("custom-biz", captor.getValue().getBusinessCode());
+    }
+
+    @Test
+    @DisplayName("更新活动透传实际业务编码与入参，不做多余归属预查询")
+    void updatePassesThroughBusinessCode() {
+        GradeActivityBO bo = new GradeActivityBO();
+        bo.setId(2L);
         bo.setBusinessCode("other");
         bo.setGradeCode("FORGED");
-        assertThrows(BizRuntimeException.class, () -> marketingGradeService.updateActivity(1L, bo));
-        verify(gradeApi, never()).updateActivity(any(GradeActivityBO.class));
-
-        when(gradeApi.getActivityById(2L)).thenReturn(activityVO(BIZ));
         when(gradeApi.updateActivity(any(GradeActivityBO.class))).thenReturn(activityVO(BIZ));
-        marketingGradeService.updateActivity(2L, bo);
+
+        marketingGradeService.updateActivity(bo);
 
         ArgumentCaptor<GradeActivityBO> captor = ArgumentCaptor.forClass(GradeActivityBO.class);
         verify(gradeApi).updateActivity(captor.capture());
         assertEquals(2L, captor.getValue().getId());
-        assertEquals(BIZ, captor.getValue().getBusinessCode());
-        assertNull(captor.getValue().getGradeCode());
+        assertEquals("other", captor.getValue().getBusinessCode());
+        assertEquals("FORGED", captor.getValue().getGradeCode());
+        verify(gradeApi, never()).getActivityById(anyLong());
     }
 
     @Test
-    @DisplayName("启停与删除活动均先校验归属")
-    void changeStatusAndDeleteCheckOwnership() {
-        when(gradeApi.getActivityById(1L)).thenReturn(activityVO("other"));
-        assertThrows(BizRuntimeException.class, () -> marketingGradeService.changeActivityStatus(1L, 0));
-        assertThrows(BizRuntimeException.class, () -> marketingGradeService.deleteActivity(1L));
-        verify(gradeApi, never()).changeActivityStatus(any(GradeActivityStatusBO.class));
-        verify(gradeApi, never()).deleteActivity(anyLong());
+    @DisplayName("启停与删除活动直接委派，不做多余查询")
+    void changeStatusAndDeleteDelegateWithBusinessCode() {
+        when(gradeApi.updateStatus(2L, 0)).thenReturn(1);
+        when(gradeApi.deleteActivity(BIZ, 2L)).thenReturn(true);
 
-        when(gradeApi.getActivityById(2L)).thenReturn(activityVO(BIZ));
-        when(gradeApi.changeActivityStatus(any(GradeActivityStatusBO.class))).thenReturn(activityVO(BIZ));
-        when(gradeApi.deleteActivity(2L)).thenReturn(true);
-
-        marketingGradeService.changeActivityStatus(2L, 0);
+        assertEquals(1, marketingGradeService.changeActivityStatus(2L, 0));
         assertTrue(marketingGradeService.deleteActivity(2L));
 
-        ArgumentCaptor<GradeActivityStatusBO> captor = ArgumentCaptor.forClass(GradeActivityStatusBO.class);
-        verify(gradeApi).changeActivityStatus(captor.capture());
-        assertEquals(2L, captor.getValue().getActivityId());
-        assertEquals(0, captor.getValue().getStatus());
+        verify(gradeApi).updateStatus(2L, 0);
+        verify(gradeApi, never()).getActivityById(anyLong());
     }
 
     @Test
-    @DisplayName("查询与添加等级项使用活动对应的等级组件编码")
+    @DisplayName("查询与添加等级项使用活动对应的等级组件编码，业务编码为空才回填默认值")
     void listAndAddLevelsUseOwnedGradeCode() {
         when(gradeApi.getActivityById(1L)).thenReturn(activityVO(BIZ));
         when(gradeApi.listLevels(BIZ, GRADE)).thenReturn(List.of(levelVO(BIZ)));
@@ -151,7 +152,7 @@ class MarketingGradeServiceTest {
 
         assertEquals(1, marketingGradeService.listLevels(1L).size());
         GradeLevelBO bo = new GradeLevelBO();
-        bo.setBusinessCode("other");
+        bo.setId(88L);
         bo.setGradeCode("FORGED");
         bo.setLevelId(2);
         bo.setLevelName("白银");
@@ -160,34 +161,47 @@ class MarketingGradeServiceTest {
 
         ArgumentCaptor<GradeLevelBO> captor = ArgumentCaptor.forClass(GradeLevelBO.class);
         verify(gradeApi).addLevel(captor.capture());
-        assertNull(captor.getValue().getId());
+        assertEquals(88L, captor.getValue().getId());
         assertEquals(BIZ, captor.getValue().getBusinessCode());
         assertEquals(GRADE, captor.getValue().getGradeCode());
     }
 
     @Test
-    @DisplayName("更新与删除等级项校验归属并保护业务编码与组件编码")
-    void updateAndDeleteLevelCheckOwnership() {
-        when(gradeApi.getLevelById(10L)).thenReturn(levelVO("other"));
+    @DisplayName("添加等级项时前端已传业务编码则原样保留")
+    void addLevelKeepsPassedBusinessCode() {
+        when(gradeApi.getActivityById(1L)).thenReturn(activityVO(BIZ));
+        when(gradeApi.addLevel(any(GradeLevelBO.class))).thenReturn(levelVO(BIZ));
         GradeLevelBO bo = new GradeLevelBO();
-        bo.setBusinessCode("other");
-        bo.setGradeCode("FORGED");
-        assertThrows(BizRuntimeException.class, () -> marketingGradeService.updateLevel(10L, bo));
-        assertThrows(BizRuntimeException.class, () -> marketingGradeService.deleteLevel(10L));
-        verify(gradeApi, never()).updateLevel(any(GradeLevelBO.class));
-        verify(gradeApi, never()).deleteLevel(anyLong());
+        bo.setBusinessCode("custom-biz");
+        bo.setLevelId(2);
+        bo.setLevelName("白银");
+        bo.setRequiredScore(100L);
+        marketingGradeService.addLevel(1L, bo);
 
+        ArgumentCaptor<GradeLevelBO> captor = ArgumentCaptor.forClass(GradeLevelBO.class);
+        verify(gradeApi).addLevel(captor.capture());
+        assertEquals("custom-biz", captor.getValue().getBusinessCode());
+        assertEquals(GRADE, captor.getValue().getGradeCode());
+    }
+
+    @Test
+    @DisplayName("更新等级项透传实际业务编码且不覆盖组件编码，删除按默认业务编码委派")
+    void updateAndDeleteLevelUseOwnedGradeCode() {
         when(gradeApi.getLevelById(11L)).thenReturn(levelVO(BIZ));
         when(gradeApi.updateLevel(any(GradeLevelBO.class))).thenReturn(levelVO(BIZ));
-        marketingGradeService.updateLevel(11L, bo);
+        GradeLevelBO bo = new GradeLevelBO();
+        bo.setId(11L);
+        bo.setBusinessCode("other");
+        bo.setGradeCode("FORGED");
+        marketingGradeService.updateLevel(bo);
         marketingGradeService.deleteLevel(11L);
 
         ArgumentCaptor<GradeLevelBO> captor = ArgumentCaptor.forClass(GradeLevelBO.class);
         verify(gradeApi).updateLevel(captor.capture());
         assertEquals(11L, captor.getValue().getId());
-        assertEquals(BIZ, captor.getValue().getBusinessCode());
-        assertEquals(GRADE, captor.getValue().getGradeCode());
-        verify(gradeApi).deleteLevel(11L);
+        assertEquals("other", captor.getValue().getBusinessCode());
+        assertEquals("FORGED", captor.getValue().getGradeCode());
+        verify(gradeApi).deleteLevel(BIZ, 11L);
     }
 
     @Test

@@ -227,7 +227,7 @@ class AwardRuleServiceTest {
             when(awardPoolMapper.selectById(POOL_ID)).thenReturn(pool(POOL_CODE, 1));
             when(awardPoolMapper.deletePool(BIZ, POOL_CODE, POOL_ID)).thenReturn(1);
 
-            assertTrue(awardPoolServiceImpl.deletePool(POOL_ID));
+            assertTrue(awardPoolServiceImpl.deletePool(BIZ, POOL_ID));
 
             verify(awardRuleMapper).deleteByPoolCode(BIZ, POOL_CODE);
             verify(awardPoolMapper).deletePool(BIZ, POOL_CODE, POOL_ID);
@@ -402,7 +402,7 @@ class AwardRuleServiceTest {
             bo.setId(FALLBACK_RULE_ID);
             bo.setProbability(new BigDecimal("10.00"));
             assertThrows(BizRuntimeException.class, () -> awardRuleService.updateRule(bo));
-            assertThrows(BizRuntimeException.class, () -> awardRuleService.deleteRule(FALLBACK_RULE_ID));
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.deleteRule(BIZ, FALLBACK_RULE_ID));
         }
     }
 
@@ -1028,7 +1028,7 @@ class AwardRuleServiceTest {
                     .thenReturn(rule(RULE_ID, GOODS_CODE, "50.00", 100));
             when(awardRuleMapper.returnStock(BIZ, POOL_CODE, RULE_CODE, RULE_ID, 1)).thenReturn(1);
 
-            assertTrue(awardRuleService.rollbackSendPrize(1L, "用户取消"));
+            assertTrue(awardRuleService.rollbackSendPrize(BIZ, 1L, "用户取消"));
             verify(awardRecordMapper).updateSendStatus(eq(BIZ), eq(AwardConstants.SOURCE_CODE_AWARD),
                     eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.FAILED.getValue()),
                     isNull(), any());
@@ -1233,7 +1233,7 @@ class AwardRuleServiceTest {
         void rollbackFailedIsIdempotent() {
             AwardRecord failed = record(1L, AwardSendStatusEnum.FAILED.getValue());
             when(awardRecordMapper.selectById(1L)).thenReturn(failed);
-            assertTrue(awardRuleService.rollbackSendPrize(1L, "重复回调"));
+            assertTrue(awardRuleService.rollbackSendPrize(BIZ, 1L, "重复回调"));
             verify(awardRuleMapper, never()).returnStock(anyString(), anyString(), anyString(), anyLong(), anyInt());
         }
 

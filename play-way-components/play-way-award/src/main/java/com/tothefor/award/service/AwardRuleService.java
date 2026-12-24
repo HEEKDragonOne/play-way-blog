@@ -19,14 +19,6 @@ import java.util.List;
 public interface AwardRuleService {
 
     /**
-     * 按 id 查询奖池规则
-     *
-     * @param ruleId 规则 id
-     * @return 规则
-     */
-    AwardRuleVO getRuleById(Long ruleId);
-
-    /**
      * 按业务编码与规则编码查询奖池规则
      *
      * @param businessCode 业务编码
@@ -43,14 +35,6 @@ public interface AwardRuleService {
      * @return 引用数量
      */
     long countRulesByGoodsCode(String businessCode, String goodsCode);
-
-    /**
-     * 查询业务下的启用规则
-     *
-     * @param businessCode 业务编码
-     * @return 规则列表
-     */
-    List<AwardRuleVO> getRuleList(String businessCode);
 
     /**
      * 查询奖池下的全部规则，兜底规则的 probability 为动态计算的剩余概率
@@ -80,10 +64,11 @@ public interface AwardRuleService {
     /**
      * 删除用户配置的奖品规则，不允许删除系统兜底规则
      *
-     * @param ruleId 规则 id
+     * @param businessCode 业务编码
+     * @param ruleId       规则 id
      * @return 是否删除成功
      */
-    boolean deleteRule(Long ruleId);
+    boolean deleteRule(String businessCode, Long ruleId);
 
     /**
      * 从奖池按概率抽取一条规则，不扣库存、不发奖
@@ -112,15 +97,6 @@ public interface AwardRuleService {
     boolean decreaseStock(Long ruleId, int count);
 
     /**
-     * 判断规则库存是否充足，无限库存（-1）视为充足
-     *
-     * @param ruleId 规则 id
-     * @param count  需要的数量，必须大于 0
-     * @return 库存充足返回 true
-     */
-    boolean isStockAvailable(Long ruleId, int count);
-
-    /**
      * 查询用户的发奖记录
      *
      * @param businessCode 业务编码
@@ -132,11 +108,12 @@ public interface AwardRuleService {
     /**
      * 回滚发奖记录，恢复库存并更新记录状态为发放失败
      *
-     * @param recordId 发奖记录 id
-     * @param reason   回滚原因
+     * @param businessCode 业务编码
+     * @param recordId     发奖记录 id
+     * @param reason       回滚原因
      * @return 回滚是否成功，记录不存在时抛异常
      */
-    boolean rollbackSendPrize(Long recordId, String reason);
+    boolean rollbackSendPrize(String businessCode, Long recordId, String reason);
 
     /**
      * 用户手动领取已中奖待发放的奖品（0 → 1），中奖时已扣减库存

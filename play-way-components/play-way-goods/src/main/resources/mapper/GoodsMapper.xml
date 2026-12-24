@@ -9,32 +9,7 @@
         status, create_time, update_time
     </sql>
 
-    <select id="selectByBusinessCodeAndId" resultType="com.tothefor.goods.entity.Goods">
-        SELECT <include refid="Base_Column_List"/>
-        FROM pw_goods
-        WHERE business_code = #{businessCode}
-          AND id = #{goodsId}
-        LIMIT 1
-    </select>
-
-    <select id="selectByBusinessCode" resultType="com.tothefor.goods.entity.Goods">
-        SELECT <include refid="Base_Column_List"/>
-        FROM pw_goods
-        WHERE status = 1
-          AND business_code = #{businessCode}
-        ORDER BY id ASC
-    </select>
-
     <select id="selectByCode" resultType="com.tothefor.goods.entity.Goods">
-        SELECT <include refid="Base_Column_List"/>
-        FROM pw_goods
-        WHERE status = 1
-          AND business_code = #{businessCode}
-          AND goods_code = #{goodsCode}
-        LIMIT 1
-    </select>
-
-    <select id="selectByBusinessCodeAndCode" resultType="com.tothefor.goods.entity.Goods">
         SELECT <include refid="Base_Column_List"/>
         FROM pw_goods
         WHERE business_code = #{businessCode}

@@ -10,13 +10,6 @@
         ORDER BY create_time DESC, id DESC
     </select>
 
-    <select id="countByRule" resultType="long">
-        SELECT COUNT(*) FROM pw_award_record
-        WHERE business_code = #{businessCode}
-          AND pool_code = #{poolCode}
-          AND rule_code = #{ruleCode}
-    </select>
-
     <!-- 数量限制与保底次数统计已中奖记录：0-待发放、1-已发放、3-已补发；2-发放失败不计数 -->
     <select id="countForLimit" resultType="long">
         SELECT COUNT(*) FROM pw_award_record

@@ -1,9 +1,11 @@
 package com.tothefor.grade.service;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.service.LockService;
 import com.tothefor.grade.bo.GradeActivityBO;
-import com.tothefor.grade.bo.GradeActivityStatusBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.entity.GradeActivity;
 import com.tothefor.grade.entity.GradeLevel;
@@ -13,6 +15,8 @@ import com.tothefor.grade.mapper.GradeUserMapper;
 import com.tothefor.grade.service.impl.GradeServiceImpl;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -43,6 +47,12 @@ class GradeManageServiceTest {
 
     private static final String BIZ = "tothefor";
     private static final String GRADE = "L00000001";
+
+    @BeforeAll
+    static void initLambdaCache() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""),
+                GradeActivity.class);
+    }
 
     @Mock
     private GradeActivityMapper gradeActivityMapper;
@@ -133,10 +143,18 @@ class GradeManageServiceTest {
                     anyString(), nullable(LocalDateTime.class), nullable(LocalDateTime.class),
                     anyInt(), any())).thenReturn(1);
 
+            GradeActivityBO forged = new GradeActivityBO();
+            forged.setId(7L);
+            forged.setBusinessCode("hacked");
+            forged.setGradeCode("HACKED");
+            forged.setActivityName("会员等级 V2");
+            forged.setStatus(0);
+            assertThrows(BizRuntimeException.class, () -> gradeService.updateActivity(forged));
+            verify(gradeActivityMapper, never()).updateActivity(anyString(), anyString(), anyLong(),
+                    anyString(), any(), any(), anyInt(), any());
+
             GradeActivityBO bo = new GradeActivityBO();
             bo.setId(7L);
-            bo.setBusinessCode("hacked");
-            bo.setGradeCode("HACKED");
             bo.setActivityName("会员等级 V2");
             bo.setStatus(0);
 
@@ -150,19 +168,31 @@ class GradeManageServiceTest {
         }
 
         @Test
-        @DisplayName("changeActivityStatus - 按业务与组件编码仅更新状态")
+        @DisplayName("updateStatus - 仅按 id 更新状态与更新时间")
         void changeStatus() {
-            when(gradeActivityMapper.selectById(7L)).thenReturn(activity(7L, GRADE));
-            when(gradeActivityMapper.updateStatus(anyString(), anyString(), anyLong(), anyInt(), any()))
-                    .thenReturn(1);
+            when(gradeActivityMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
 
-            GradeActivityStatusBO bo = new GradeActivityStatusBO();
-            bo.setActivityId(7L);
-            bo.setStatus(0);
+            assertEquals(1, gradeService.updateStatus(7L, 0));
 
-            assertNotNull(gradeService.changeActivityStatus(bo));
-            verify(gradeActivityMapper).updateStatus(eq(BIZ), eq(GRADE), eq(7L), eq(0), any());
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<LambdaUpdateWrapper<GradeActivity>> captor =
+                    ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
+            verify(gradeActivityMapper).update(isNull(), captor.capture());
+            String sqlSegment = captor.getValue().getSqlSet() + " " + captor.getValue().getSqlSegment();
+            assertTrue(sqlSegment.contains("status"));
+            assertTrue(sqlSegment.contains("update_time"));
+            assertFalse(sqlSegment.contains("activity_name"));
+            assertFalse(sqlSegment.contains("business_code"));
+            verify(gradeActivityMapper, never()).selectById(any());
             verify(gradeActivityMapper, never()).updateById(any(GradeActivity.class));
+        }
+
+        @Test
+        @DisplayName("updateStatus - 拒绝非法状态与空主键")
+        void updateStatusInvalid() {
+            assertThrows(BizRuntimeException.class, () -> gradeService.updateStatus(7L, 9));
+            assertThrows(BizRuntimeException.class, () -> gradeService.updateStatus(null, 0));
+            verify(gradeActivityMapper, never()).update(any(), any());
         }
 
         @Test
@@ -171,7 +201,7 @@ class GradeManageServiceTest {
             when(gradeActivityMapper.selectById(7L)).thenReturn(activity(7L, GRADE));
             when(gradeActivityMapper.deleteActivity(anyString(), anyString(), anyLong())).thenReturn(1);
 
-            assertTrue(gradeService.deleteActivity(7L));
+            assertTrue(gradeService.deleteActivity(BIZ, 7L));
             verify(gradeLevelMapper).deleteByGradeCode(BIZ, GRADE);
             verify(gradeUserMapper).deleteByGradeCode(BIZ, GRADE);
             verify(gradeActivityMapper).deleteActivity(BIZ, GRADE, 7L);
@@ -266,7 +296,7 @@ class GradeManageServiceTest {
         @DisplayName("deleteLevel - 按业务与组件编码删除存在的等级项")
         void deleteLevel() {
             when(gradeLevelMapper.selectById(5L)).thenReturn(level(5L, 2, "白银", 100L, null));
-            gradeService.deleteLevel(5L);
+            gradeService.deleteLevel(BIZ, 5L);
             verify(gradeLevelMapper).deleteLevel(BIZ, GRADE, 2, 5L);
         }
     }

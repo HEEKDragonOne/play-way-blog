@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 后台发奖记录管理接口：业务编码统一由服务端绑定为默认项目编码。
+ * 后台发奖记录管理接口：查询与操作按默认业务编码隔离。
  *
  * @author DragonOne
  * @since 1.0.0

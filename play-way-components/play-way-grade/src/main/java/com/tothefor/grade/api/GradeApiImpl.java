@@ -1,7 +1,6 @@
 package com.tothefor.grade.api;
 
 import com.tothefor.grade.bo.GradeActivityBO;
-import com.tothefor.grade.bo.GradeActivityStatusBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.service.GradeService;
 import com.tothefor.grade.vo.GradeActivityVO;
@@ -56,26 +55,6 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
-    public boolean isMaxGrade(String businessCode, String userId) {
-        return gradeService.isMaxGrade(businessCode, userId);
-    }
-
-    @Override
-    public boolean isMaxGrade(String businessCode, String gradeCode, String userId) {
-        return gradeService.isMaxGrade(businessCode, gradeCode, userId);
-    }
-
-    @Override
-    public GradeResultVO submitScore(String businessCode, String userId, long score) {
-        return gradeService.submitScore(businessCode, null, userId, score, false);
-    }
-
-    @Override
-    public GradeResultVO submitScore(String businessCode, String gradeCode, String userId, long score) {
-        return gradeService.submitScore(businessCode, gradeCode, userId, score, false);
-    }
-
-    @Override
     public GradeResultVO submitScore(String businessCode, String userId, long score, boolean upgradeUnlimited) {
         return gradeService.submitScore(businessCode, null, userId, score, upgradeUnlimited);
     }
@@ -87,13 +66,13 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
-    public GradeResultVO submitScoreUpgradeAll(String businessCode, String userId, long score) {
-        return gradeService.submitScore(businessCode, null, userId, score, true);
+    public boolean isMaxGrade(String businessCode, String userId) {
+        return gradeService.isMaxGrade(businessCode, userId);
     }
 
     @Override
-    public GradeResultVO submitScoreUpgradeAll(String businessCode, String gradeCode, String userId, long score) {
-        return gradeService.submitScore(businessCode, gradeCode, userId, score, true);
+    public boolean isMaxGrade(String businessCode, String gradeCode, String userId) {
+        return gradeService.isMaxGrade(businessCode, gradeCode, userId);
     }
 
     @Override
@@ -104,11 +83,6 @@ public class GradeApiImpl implements GradeApi {
     @Override
     public GradeResultVO resetGrade(String businessCode, String gradeCode, String userId) {
         return gradeService.resetGrade(businessCode, gradeCode, userId);
-    }
-
-    @Override
-    public List<GradeActivityVO> listActivities(String businessCode) {
-        return gradeService.listActivities(businessCode);
     }
 
     @Override
@@ -132,13 +106,13 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
-    public GradeActivityVO changeActivityStatus(GradeActivityStatusBO bo) {
-        return gradeService.changeActivityStatus(bo);
+    public int updateStatus(Long id, Integer status) {
+        return gradeService.updateStatus(id, status);
     }
 
     @Override
-    public boolean deleteActivity(Long activityId) {
-        return gradeService.deleteActivity(activityId);
+    public boolean deleteActivity(String businessCode, Long activityId) {
+        return gradeService.deleteActivity(businessCode, activityId);
     }
 
     @Override
@@ -162,7 +136,7 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
-    public void deleteLevel(Long levelId) {
-        gradeService.deleteLevel(levelId);
+    public void deleteLevel(String businessCode, Long levelId) {
+        gradeService.deleteLevel(businessCode, levelId);
     }
 }

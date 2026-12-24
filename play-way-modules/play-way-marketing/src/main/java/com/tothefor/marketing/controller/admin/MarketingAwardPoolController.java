@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 后台奖池管理接口：业务编码统一由服务端填充为默认项目编码，前端无需传入。
+ * 后台奖池管理接口：更新按前端传入的实际业务编码执行，创建时业务编码为空才回填默认值。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -69,16 +69,15 @@ public class MarketingAwardPoolController {
     }
 
     /**
-     * 编辑奖池。
+     * 编辑奖池，主键由 bo.id 指定。
      *
-     * @param poolId 奖池主键
-     * @param bo     奖池入参
+     * @param bo 奖池入参
      * @return 更新后的奖池
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
-    @PutMapping("/{poolId}")
-    public AwardPoolVO update(@PathVariable Long poolId, @RequestBody AwardPoolBO bo) {
-        return marketingAwardService.updatePool(poolId, bo);
+    @PutMapping
+    public AwardPoolVO update(@RequestBody AwardPoolBO bo) {
+        return marketingAwardService.updatePool(bo);
     }
 
     /**
@@ -86,11 +85,11 @@ public class MarketingAwardPoolController {
      *
      * @param poolId 奖池主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 状态变更后的奖池
+     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping("/{poolId}/status/{status}")
-    public AwardPoolVO changeStatus(@PathVariable Long poolId, @PathVariable Integer status) {
+    public int changeStatus(@PathVariable Long poolId, @PathVariable Integer status) {
         return marketingAwardService.changePoolStatus(poolId, status);
     }
 
@@ -131,16 +130,15 @@ public class MarketingAwardPoolController {
     }
 
     /**
-     * 更新奖品规则（概率、状态、数量限制与保底抽奖次数）。
+     * 更新奖品规则（概率、状态、数量限制与保底抽奖次数），主键由 bo.id 指定。
      *
-     * @param ruleId 规则主键
-     * @param bo     规则入参
+     * @param bo 规则入参
      * @return 更新后的规则
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
-    @PutMapping("/rules/{ruleId}")
-    public AwardRuleVO updateRule(@PathVariable Long ruleId, @RequestBody AwardRuleBO bo) {
-        return marketingAwardService.updateRule(ruleId, bo);
+    @PutMapping("/rules")
+    public AwardRuleVO updateRule(@RequestBody AwardRuleBO bo) {
+        return marketingAwardService.updateRule(bo);
     }
 
     /**

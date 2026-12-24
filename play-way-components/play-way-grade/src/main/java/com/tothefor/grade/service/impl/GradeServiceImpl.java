@@ -1,5 +1,6 @@
 package com.tothefor.grade.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.service.LockService;
@@ -8,7 +9,6 @@ import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.LockKeyUtils;
 import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.grade.bo.GradeActivityBO;
-import com.tothefor.grade.bo.GradeActivityStatusBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.entity.GradeActivity;
 import com.tothefor.grade.entity.GradeLevel;
@@ -428,11 +428,6 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public List<GradeActivityVO> listActivities(String businessCode) {
-        return listActivities(businessCode, null, null);
-    }
-
-    @Override
     public List<GradeActivityVO> listActivities(String businessCode, String keyword, Integer status) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         String safeKeyword = StringUtils.hasText(keyword) ? keyword.trim() : null;
@@ -483,6 +478,7 @@ public class GradeServiceImpl implements GradeService {
         validateActivityStatus(bo.getStatus());
         validateTimeRange(bo.getStartTime(), bo.getEndTime());
         GradeActivity exist = getActivityEntityById(bo.getId());
+        checkBusinessCode(exist.getBusinessCode(), bo.getBusinessCode());
 
         // 显式写入起止时间（含两端或单端 null），避免 updateById 忽略 null 导致清空失效
         gradeActivityMapper.updateActivity(exist.getBusinessCode(), exist.getGradeCode(), exist.getId(),
@@ -493,21 +489,22 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public GradeActivityVO changeActivityStatus(GradeActivityStatusBO bo) {
-        Condition.checkNotNull(bo, BizErrors.E23000004);
-        Condition.checkNotNull(bo.getActivityId(), BizErrors.E23000005);
-        validateActivityStatus(bo.getStatus());
-        Condition.checkNotNull(bo.getStatus(), BizErrors.E23000003.errorCode(), "活动状态不能为空");
-        GradeActivity exist = getActivityEntityById(bo.getActivityId());
-        gradeActivityMapper.updateStatus(exist.getBusinessCode(), exist.getGradeCode(), exist.getId(),
-                bo.getStatus(), LocalDateTime.now());
-        return MapstructUtils.convert(getActivityEntityById(bo.getActivityId()), GradeActivityVO.class);
+    public int updateStatus(Long id, Integer status) {
+        Condition.checkNotNull(id, BizErrors.E23000005);
+        Condition.checkTrue(Objects.nonNull(status) && (status == 0 || status == 1),
+                BizErrors.E23000003.errorCode(), "活动状态只能为 0 或 1");
+        return gradeActivityMapper.update(null, Wrappers.lambdaUpdate(GradeActivity.class)
+                .set(GradeActivity::getStatus, status)
+                .set(GradeActivity::getUpdateTime, LocalDateTime.now())
+                .eq(GradeActivity::getId, id));
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean deleteActivity(Long activityId) {
+    public boolean deleteActivity(String businessCode, Long activityId) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         GradeActivity exist = getActivityEntityById(activityId);
+        checkBusinessCode(exist.getBusinessCode(), businessCode);
         gradeLevelMapper.deleteByGradeCode(exist.getBusinessCode(), exist.getGradeCode());
         gradeUserMapper.deleteByGradeCode(exist.getBusinessCode(), exist.getGradeCode());
         return gradeActivityMapper.deleteActivity(exist.getBusinessCode(), exist.getGradeCode(), exist.getId()) > 0;
@@ -558,6 +555,7 @@ public class GradeServiceImpl implements GradeService {
         Condition.checkNotNull(bo.getId(), BizErrors.E23000005);
         validateLevel(false, null, bo.getLevelName(), bo.getRequiredScore());
         GradeLevel exist = getLevelEntityById(bo.getId());
+        checkBusinessCode(exist.getBusinessCode(), bo.getBusinessCode());
         validateRequiredScore(exist.getBusinessCode(), exist.getGradeCode(),
                 exist.getLevelId(), bo.getRequiredScore(), exist.getId());
 
@@ -568,9 +566,20 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public void deleteLevel(Long levelId) {
+    public void deleteLevel(String businessCode, Long levelId) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         GradeLevel exist = getLevelEntityById(levelId);
+        checkBusinessCode(exist.getBusinessCode(), businessCode);
         gradeLevelMapper.deleteLevel(exist.getBusinessCode(), exist.getGradeCode(), exist.getLevelId(), exist.getId());
+    }
+
+    /**
+     * 校验入参业务编码与实体归属一致，避免跨业务误改
+     */
+    private void checkBusinessCode(String expected, String actual) {
+        if (StringUtils.hasText(actual)) {
+            Condition.checkTrue(expected.equals(actual.trim()), BizErrors.E23000007);
+        }
     }
 
     private GradeActivity getActivityEntityById(Long activityId) {

@@ -43,16 +43,13 @@ public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordServ
 
     @Override
     public AwardRecordVO resend(Long recordId) {
-        requireOwned(recordId);
-        awardApi.resendPrize(MarketingConstants.DEFAULT_BUSINESS_CODE, recordId);
-        return awardApi.getRecordById(recordId);
+        return awardApi.resendPrize(MarketingConstants.DEFAULT_BUSINESS_CODE, recordId);
     }
 
     @Override
     public AwardRecordVO rollback(Long recordId, String reason) {
-        requireOwned(recordId);
         String safeReason = StringUtils.hasText(reason) ? reason.trim() : DEFAULT_ROLLBACK_REASON;
-        awardApi.rollbackSendPrize(recordId, safeReason);
+        awardApi.rollbackSendPrize(MarketingConstants.DEFAULT_BUSINESS_CODE, recordId, safeReason);
         return awardApi.getRecordById(recordId);
     }
 

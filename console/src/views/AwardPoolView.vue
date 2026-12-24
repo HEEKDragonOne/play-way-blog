@@ -134,11 +134,11 @@ function handleSearch() {
 /* ==================== 奖池新建 / 编辑 ==================== */
 const poolModalVisible = ref(false)
 const poolSaving = ref(false)
-const poolEditing = reactive({ id: null, poolName: '', timeRange: null, status: 1 })
+const poolEditing = reactive({ id: null, businessCode: null, poolName: '', timeRange: null, status: 1 })
 const isPoolEdit = computed(() => Boolean(poolEditing.id))
 
 function resetPoolForm() {
-  Object.assign(poolEditing, { id: null, poolName: '', timeRange: null, status: 1 })
+  Object.assign(poolEditing, { id: null, businessCode: null, poolName: '', timeRange: null, status: 1 })
 }
 
 function openCreatePool() {
@@ -151,6 +151,7 @@ function openEditPool(row) {
   const endTime = toDateTime(row.endTime)
   Object.assign(poolEditing, {
     id: row.id,
+    businessCode: row.businessCode || null,
     poolName: row.poolName || '',
     timeRange: startTime || endTime ? [startTime, endTime] : null,
     status: row.status ?? 1,
@@ -169,15 +170,19 @@ async function savePool() {
     return
   }
   const payload = {
+    businessCode: poolEditing.businessCode,
     poolName: poolEditing.poolName.trim(),
     startTime: fromDateTime(startTime),
     endTime: fromDateTime(endTime),
     status: poolEditing.status,
   }
+  if (isPoolEdit.value) {
+    payload.id = poolEditing.id
+  }
   poolSaving.value = true
   try {
     if (isPoolEdit.value) {
-      await blogApi.updatePool(poolEditing.id, payload)
+      await blogApi.updatePool(payload)
       message.success('奖池已更新')
     } else {
       await blogApi.createPool(payload)
@@ -374,6 +379,7 @@ const ruleSaving = ref(false)
 const isRuleEdit = computed(() => Boolean(ruleEditing.id))
 const ruleEditing = reactive({
   id: null,
+  businessCode: null,
   goodsCode: null,
   probability: null,
   stock: -1,
@@ -391,6 +397,7 @@ const ruleEditing = reactive({
 function resetRuleForm() {
   Object.assign(ruleEditing, {
     id: null,
+    businessCode: null,
     goodsCode: null,
     probability: null,
     stock: -1,
@@ -418,6 +425,7 @@ function openEditRule(row) {
   }
   Object.assign(ruleEditing, {
     id: row.id,
+    businessCode: row.businessCode || null,
     goodsCode: row.goodsCode,
     probability: Number(row.probability),
     stock: row.stock ?? -1,
@@ -497,6 +505,7 @@ function validateRuleForm() {
 async function saveRule() {
   if (!validateRuleForm() || ruleSaving.value) return
   const payload = {
+    businessCode: isRuleEdit.value ? ruleEditing.businessCode : activePool.value?.businessCode,
     probability: Number(ruleEditing.probability),
     stock: ruleEditing.stock,
     status: ruleEditing.status,
@@ -509,13 +518,15 @@ async function saveRule() {
     clearLimit: ruleEditing.clearLimit,
     clearGuarantee: ruleEditing.clearGuarantee,
   }
-  if (!isRuleEdit.value) {
+  if (isRuleEdit.value) {
+    payload.id = ruleEditing.id
+  } else {
     payload.goodsCode = ruleEditing.goodsCode
   }
   ruleSaving.value = true
   try {
     if (isRuleEdit.value) {
-      await blogApi.updatePoolRule(ruleEditing.id, payload)
+      await blogApi.updatePoolRule(payload)
       message.success('规则已更新')
     } else {
       await blogApi.addPoolRule(activePool.value.id, payload)

@@ -1,7 +1,6 @@
 package com.tothefor.grade.service;
 
 import com.tothefor.grade.bo.GradeActivityBO;
-import com.tothefor.grade.bo.GradeActivityStatusBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
@@ -136,14 +135,6 @@ public interface GradeService {
     GradeResultVO resetGrade(String businessCode, String gradeCode, String userId);
 
     /**
-     * 查询业务下全部等级活动（含禁用），供后台配置使用。
-     *
-     * @param businessCode 业务编码，不能为空
-     * @return 等级活动列表
-     */
-    List<GradeActivityVO> listActivities(String businessCode);
-
-    /**
      * 按业务编码、名称/组件编码关键字与状态筛选等级活动。
      *
      * @param businessCode 业务编码，不能为空
@@ -178,20 +169,22 @@ public interface GradeService {
     GradeActivityVO updateActivity(GradeActivityBO bo);
 
     /**
-     * 启用或禁用等级活动。
+     * 按主键直接更新等级活动状态与更新时间。
      *
-     * @param bo 状态变更入参
-     * @return 状态变更后的等级活动
+     * @param id     活动主键
+     * @param status 目标状态：1-启用，0-禁用
+     * @return 影响行数
      */
-    GradeActivityVO changeActivityStatus(GradeActivityStatusBO bo);
+    int updateStatus(Long id, Integer status);
 
     /**
      * 删除等级活动，并级联清理该组件下的等级项与用户等级记录。
      *
-     * @param activityId 活动主键
+     * @param businessCode 业务编码
+     * @param activityId   活动主键
      * @return 删除成功返回 true
      */
-    boolean deleteActivity(Long activityId);
+    boolean deleteActivity(String businessCode, Long activityId);
 
     /**
      * 查询指定等级组件下的全部等级项，按等级 ID 升序。
@@ -229,7 +222,8 @@ public interface GradeService {
     /**
      * 删除等级项。
      *
-     * @param levelId 等级项主键
+     * @param businessCode 业务编码
+     * @param levelId      等级项主键
      */
-    void deleteLevel(Long levelId);
+    void deleteLevel(String businessCode, Long levelId);
 }

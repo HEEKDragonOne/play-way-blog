@@ -11,13 +11,6 @@
         AND rule_code = #{ruleCode}
     </sql>
 
-    <select id="selectByBusinessCode" resultType="com.tothefor.award.entity.AwardRule">
-        SELECT * FROM pw_award_rule
-        WHERE business_code = #{businessCode}
-          AND status = 1
-        ORDER BY probability DESC, id ASC
-    </select>
-
     <select id="selectByRuleCode" resultType="com.tothefor.award.entity.AwardRule">
         SELECT * FROM pw_award_rule
         WHERE business_code = #{businessCode}
@@ -30,15 +23,6 @@
         WHERE business_code = #{businessCode}
           AND pool_code = #{poolCode}
         ORDER BY probability DESC, id ASC
-    </select>
-
-    <select id="selectPoolByPoolCode" resultType="com.tothefor.award.entity.AwardRule">
-        SELECT * FROM pw_award_rule
-        WHERE business_code = #{businessCode}
-          AND pool_code = #{poolCode}
-          AND status = 1
-          AND (remain_stock = -1 OR remain_stock <![CDATA[>]]> 0)
-        ORDER BY id ASC
     </select>
 
     <select id="countByGoodsCode" resultType="long">

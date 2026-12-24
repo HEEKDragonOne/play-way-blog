@@ -1,7 +1,6 @@
 package com.tothefor.award.service;
 
 import com.tothefor.award.bo.AwardPoolBO;
-import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.vo.AwardPoolVO;
 
 import java.util.List;
@@ -48,22 +47,6 @@ public interface AwardPoolService {
     AwardPoolVO getByCode(String businessCode, String poolCode);
 
     /**
-     * 查询业务下的全部启用奖池
-     *
-     * @param businessCode 业务编码
-     * @return 奖池列表
-     */
-    List<AwardPoolVO> listByBusinessCode(String businessCode);
-
-    /**
-     * 查询业务下的全部奖池（含已禁用），供后台管理使用
-     *
-     * @param businessCode 业务编码
-     * @return 奖池列表
-     */
-    List<AwardPoolVO> listAllByBusinessCode(String businessCode);
-
-    /**
      * 按业务编码、名称/编码关键字与状态筛选奖池
      *
      * @param businessCode 业务编码
@@ -74,18 +57,20 @@ public interface AwardPoolService {
     List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status);
 
     /**
-     * 启用或禁用奖池
+     * 按主键直接更新奖池状态与更新时间
      *
-     * @param bo 状态变更信息，poolId 与目标状态必填
-     * @return 状态变更后的奖池
+     * @param id     奖池主键
+     * @param status 目标状态：1-启用，0-禁用
+     * @return 影响行数
      */
-    AwardPoolVO changeStatus(AwardPoolStatusBO bo);
+    int updateStatus(Long id, Integer status);
 
     /**
      * 删除奖池，并级联清理该奖池下的全部规则；历史发奖记录保留
      *
-     * @param poolId 奖池 id
+     * @param businessCode 业务编码
+     * @param poolId       奖池 id
      * @return 删除成功返回 true
      */
-    boolean deletePool(Long poolId);
+    boolean deletePool(String businessCode, Long poolId);
 }

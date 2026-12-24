@@ -16,19 +16,6 @@
         LIMIT 1
     </select>
 
-    <select id="selectByBusinessCode" resultType="com.tothefor.award.entity.AwardPool">
-        SELECT * FROM pw_award_pool
-        WHERE business_code = #{businessCode}
-          AND status = 1
-        ORDER BY id ASC
-    </select>
-
-    <select id="selectAllByBusinessCode" resultType="com.tothefor.award.entity.AwardPool">
-        SELECT * FROM pw_award_pool
-        WHERE business_code = #{businessCode}
-        ORDER BY id ASC
-    </select>
-
     <select id="selectPoolsByCondition" resultType="com.tothefor.award.entity.AwardPool">
         SELECT * FROM pw_award_pool
         WHERE business_code = #{businessCode}
@@ -49,23 +36,6 @@
             end_time = #{endTime},
             status = #{status},
             update_time = #{now}
-        <include refid="Pool_Code_Condition"/>
-          AND id = #{poolId}
-    </update>
-
-    <update id="updateStatus">
-        UPDATE pw_award_pool
-        SET status = #{status},
-            update_time = #{now}
-        <include refid="Pool_Code_Condition"/>
-          AND id = #{poolId}
-    </update>
-
-    <update id="clearTime">
-        UPDATE pw_award_pool
-        SET start_time = NULL,
-            end_time = NULL,
-            update_time = NOW()
         <include refid="Pool_Code_Condition"/>
           AND id = #{poolId}
     </update>

@@ -81,7 +81,7 @@ class GoodsRecordServiceTest {
     @Test
     @DisplayName("登记记录：按奖品编码校验，原样保存调用方传入的来源")
     void createRecordSnapshotAndSource() {
-        when(goodsMapper.selectByBusinessCodeAndCode(BIZ, "G0000001")).thenReturn(goods());
+        when(goodsMapper.selectByCode(BIZ, "G0000001")).thenReturn(goods());
         when(goodsRecordMapper.insert(any(GoodsRecord.class))).thenReturn(1);
 
         GoodsRecordBO acquire = recordBO(GoodsChangeTypeEnum.ACQUIRE, 3);
@@ -120,7 +120,7 @@ class GoodsRecordServiceTest {
         assertThrows(BizRuntimeException.class, () -> goodsRecordService.createRecord(bo));
 
         bo.setGoodsCode("G0000001");
-        when(goodsMapper.selectByBusinessCodeAndCode(BIZ, "G0000001")).thenReturn(null);
+        when(goodsMapper.selectByCode(BIZ, "G0000001")).thenReturn(null);
         assertThrows(BizRuntimeException.class, () -> goodsRecordService.createRecord(bo));
     }
 

@@ -2,7 +2,6 @@ package com.tothefor.marketing.service;
 
 import com.tothefor.award.api.AwardApi;
 import com.tothefor.award.bo.AwardPoolBO;
-import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.award.vo.AwardRuleVO;
@@ -25,7 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * 验证后台奖池与规则服务所有调用均使用默认业务编码，并做归属隔离。
+ * 验证后台奖池与规则服务创建默认值回填、更新透传实际业务编码，不产生多余归属预查询。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -71,16 +70,15 @@ class MarketingAwardServiceTest {
     void listUsesDefaultBusinessCode() {
         when(awardApi.listPoolsByCondition(BIZ, null, null)).thenReturn(List.of(poolVO(BIZ)));
 
-        assertEquals(1, marketingAwardService.listPools().size());
+        assertEquals(1, marketingAwardService.listPools(null, null).size());
         verify(awardApi).listPoolsByCondition("tothefor", null, null);
     }
 
     @Test
-    @DisplayName("创建奖池覆盖业务编码与 id，并清空池编码交由后端生成")
-    void createOverridesBusinessCode() {
+    @DisplayName("创建奖池时业务编码为空才回填默认值，不做多余置空")
+    void createDefaultsOnlyWhenBlank() {
         AwardPoolBO bo = new AwardPoolBO();
         bo.setId(99L);
-        bo.setBusinessCode("other");
         bo.setPoolCode("A88888888");
         bo.setPoolName("新奖池");
         when(awardApi.createPool(any(AwardPoolBO.class))).thenReturn(poolVO(BIZ));
@@ -90,59 +88,70 @@ class MarketingAwardServiceTest {
         ArgumentCaptor<AwardPoolBO> captor = ArgumentCaptor.forClass(AwardPoolBO.class);
         verify(awardApi).createPool(captor.capture());
         assertEquals(BIZ, captor.getValue().getBusinessCode());
-        assertNull(captor.getValue().getId());
-        assertNull(captor.getValue().getPoolCode());
+        assertEquals(99L, captor.getValue().getId());
+        assertEquals("A88888888", captor.getValue().getPoolCode());
     }
 
     @Test
-    @DisplayName("更新非当前业务的奖池 → 拒绝")
-    void updateOtherBusinessRejected() {
-        when(awardApi.getPoolById(1L)).thenReturn(poolVO("other"));
+    @DisplayName("创建奖池时前端已传业务编码则原样保留")
+    void createKeepsPassedBusinessCode() {
+        AwardPoolBO bo = new AwardPoolBO();
+        bo.setBusinessCode("custom-biz");
+        bo.setPoolName("新奖池");
+        when(awardApi.createPool(any(AwardPoolBO.class))).thenReturn(poolVO("custom-biz"));
 
-        assertThrows(BizRuntimeException.class, () -> marketingAwardService.updatePool(1L, new AwardPoolBO()));
-        verify(awardApi, never()).updatePool(any());
+        marketingAwardService.createPool(bo);
+
+        ArgumentCaptor<AwardPoolBO> captor = ArgumentCaptor.forClass(AwardPoolBO.class);
+        verify(awardApi).createPool(captor.capture());
+        assertEquals("custom-biz", captor.getValue().getBusinessCode());
     }
 
     @Test
-    @DisplayName("删除当前项目奖池 → 校验归属并调用发奖组件删除")
+    @DisplayName("更新奖池透传实际业务编码与入参，不做多余归属预查询")
+    void updatePassesThroughBusinessCode() {
+        AwardPoolBO bo = new AwardPoolBO();
+        bo.setId(1L);
+        bo.setBusinessCode("other");
+        bo.setPoolCode("HACKED");
+        when(awardApi.updatePool(any(AwardPoolBO.class))).thenReturn(poolVO(BIZ));
+
+        marketingAwardService.updatePool(bo);
+
+        ArgumentCaptor<AwardPoolBO> captor = ArgumentCaptor.forClass(AwardPoolBO.class);
+        verify(awardApi).updatePool(captor.capture());
+        assertEquals("other", captor.getValue().getBusinessCode());
+        assertEquals("HACKED", captor.getValue().getPoolCode());
+        verify(awardApi, never()).getPoolById(anyLong());
+    }
+
+    @Test
+    @DisplayName("删除当前项目奖池直接按默认业务编码委派")
     void deleteOwnedPool() {
-        when(awardApi.getPoolById(1L)).thenReturn(poolVO(BIZ));
-        when(awardApi.deletePool(1L)).thenReturn(true);
+        when(awardApi.deletePool(BIZ, 1L)).thenReturn(true);
 
         assertTrue(marketingAwardService.deletePool(1L));
-        verify(awardApi).deletePool(1L);
+        verify(awardApi).deletePool(BIZ, 1L);
+        verify(awardApi, never()).getPoolById(anyLong());
     }
 
     @Test
-    @DisplayName("删除非当前业务的奖池 → 拒绝")
-    void deleteOtherBusinessPoolRejected() {
-        when(awardApi.getPoolById(1L)).thenReturn(poolVO("other"));
-
-        assertThrows(BizRuntimeException.class, () -> marketingAwardService.deletePool(1L));
-        verify(awardApi, never()).deletePool(any());
-    }
-
-    @Test
-    @DisplayName("状态切换按默认业务编码隔离并传递目标状态")
+    @DisplayName("状态切换直接按 id 与 status 委派，不做多余查询")
     void changeStatusOwnedPool() {
-        when(awardApi.getPoolById(1L)).thenReturn(poolVO(BIZ));
-        when(awardApi.changePoolStatus(any(AwardPoolStatusBO.class))).thenReturn(poolVO(BIZ));
+        when(awardApi.updateStatus(1L, 0)).thenReturn(1);
 
-        marketingAwardService.changePoolStatus(1L, 0);
+        assertEquals(1, marketingAwardService.changePoolStatus(1L, 0));
 
-        ArgumentCaptor<AwardPoolStatusBO> captor = ArgumentCaptor.forClass(AwardPoolStatusBO.class);
-        verify(awardApi).changePoolStatus(captor.capture());
-        assertEquals(1L, captor.getValue().getPoolId());
-        assertEquals(0, captor.getValue().getStatus());
+        verify(awardApi).updateStatus(1L, 0);
+        verify(awardApi, never()).getPoolById(anyLong());
     }
 
     @Test
-    @DisplayName("添加规则强制绑定当前项目的奖池编码")
+    @DisplayName("添加规则绑定当前项目奖池编码，业务编码为空才回填默认值")
     void addRuleBindsOwnedPool() {
         when(awardApi.getPoolById(1L)).thenReturn(poolVO(BIZ));
         AwardRuleBO bo = new AwardRuleBO();
         bo.setId(88L);
-        bo.setBusinessCode("other");
         bo.setPoolCode("A99999999");
         bo.setGoodsCode("points_10");
         when(awardApi.addRule(any(AwardRuleBO.class))).thenReturn(ruleVO(BIZ));
@@ -153,18 +162,43 @@ class MarketingAwardServiceTest {
         verify(awardApi).addRule(captor.capture());
         assertEquals(BIZ, captor.getValue().getBusinessCode());
         assertEquals("A00000001", captor.getValue().getPoolCode());
-        assertNull(captor.getValue().getId());
+        assertEquals(88L, captor.getValue().getId());
     }
 
     @Test
-    @DisplayName("更新或删除非当前业务的规则 → 拒绝")
-    void ruleOtherBusinessRejected() {
-        when(awardApi.getRuleById(10L)).thenReturn(ruleVO("other"));
+    @DisplayName("添加规则时前端已传业务编码则原样保留")
+    void addRuleKeepsPassedBusinessCode() {
+        when(awardApi.getPoolById(1L)).thenReturn(poolVO(BIZ));
+        AwardRuleBO bo = new AwardRuleBO();
+        bo.setBusinessCode("custom-biz");
+        bo.setGoodsCode("points_10");
+        when(awardApi.addRule(any(AwardRuleBO.class))).thenReturn(ruleVO(BIZ));
 
-        assertThrows(BizRuntimeException.class, () -> marketingAwardService.updateRule(10L, new AwardRuleBO()));
-        assertThrows(BizRuntimeException.class, () -> marketingAwardService.deleteRule(10L));
-        verify(awardApi, never()).updateRule(any());
-        verify(awardApi, never()).deleteRule(anyLong());
+        marketingAwardService.addRule(1L, bo);
+
+        ArgumentCaptor<AwardRuleBO> captor = ArgumentCaptor.forClass(AwardRuleBO.class);
+        verify(awardApi).addRule(captor.capture());
+        assertEquals("custom-biz", captor.getValue().getBusinessCode());
+        assertEquals("A00000001", captor.getValue().getPoolCode());
+    }
+
+    @Test
+    @DisplayName("更新规则透传实际业务编码，删除按默认业务编码委派，不做多余归属预查询")
+    void updateAndDeleteRulePassThroughBusinessCode() {
+        AwardRuleBO bo = new AwardRuleBO();
+        bo.setId(10L);
+        bo.setBusinessCode("other");
+        bo.setPoolCode("HACKED");
+        when(awardApi.updateRule(any(AwardRuleBO.class))).thenReturn(ruleVO(BIZ));
+
+        marketingAwardService.updateRule(bo);
+        marketingAwardService.deleteRule(10L);
+
+        ArgumentCaptor<AwardRuleBO> captor = ArgumentCaptor.forClass(AwardRuleBO.class);
+        verify(awardApi).updateRule(captor.capture());
+        assertEquals("other", captor.getValue().getBusinessCode());
+        assertEquals("HACKED", captor.getValue().getPoolCode());
+        verify(awardApi).deleteRule(BIZ, 10L);
     }
 
     @Test

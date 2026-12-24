@@ -57,22 +57,6 @@ public interface GradeActivityMapper extends BaseMapper<GradeActivity> {
                        @Param("now") LocalDateTime now);
 
     /**
-     * 按业务编码 + 组件编码 + 活动主键更新活动状态
-     */
-    int updateStatus(@Param("businessCode") String businessCode,
-                     @Param("gradeCode") String gradeCode,
-                     @Param("activityId") Long activityId,
-                     @Param("status") Integer status,
-                     @Param("now") LocalDateTime now);
-
-    /**
-     * 清空活动起止时间（带业务编码与组件编码限定）
-     */
-    int clearTime(@Param("businessCode") String businessCode,
-                  @Param("gradeCode") String gradeCode,
-                  @Param("activityId") Long activityId);
-
-    /**
      * 按业务编码 + 组件编码 + 活动主键删除活动
      */
     int deleteActivity(@Param("businessCode") String businessCode,

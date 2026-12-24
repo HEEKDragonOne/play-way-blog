@@ -18,14 +18,6 @@ import java.util.List;
 public interface AwardRuleMapper extends BaseMapper<AwardRule> {
 
     /**
-     * 查询业务下启用的奖池规则
-     *
-     * @param businessCode 业务编码
-     * @return 规则列表，无数据时返回空列表
-     */
-    List<AwardRule> selectByBusinessCode(@Param("businessCode") String businessCode);
-
-    /**
      * 按业务编码与规则编码查询奖池规则
      *
      * @param businessCode 业务编码
@@ -43,16 +35,6 @@ public interface AwardRuleMapper extends BaseMapper<AwardRule> {
      */
     List<AwardRule> selectByPoolCode(@Param("businessCode") String businessCode,
                                      @Param("poolCode") String poolCode);
-
-    /**
-     * 查询某奖池下启用且有库存的规则，作为发奖候选
-     *
-     * @param businessCode 业务编码
-     * @param poolCode    奖池编码
-     * @return 候选规则列表，无数据时返回空列表
-     */
-    List<AwardRule> selectPoolByPoolCode(@Param("businessCode") String businessCode,
-                                         @Param("poolCode") String poolCode);
 
     /**
      * 统计业务下引用指定奖品编码的启用规则数量（用于删除道具前的引用校验）

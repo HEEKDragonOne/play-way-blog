@@ -97,12 +97,6 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     private final GoodsApi goodsApi;
 
     @Override
-    public AwardRuleVO getRuleById(Long ruleId) {
-        Condition.checkNotNull(ruleId, BizErrors.E23050006);
-        return MapstructUtils.convert(awardRuleMapper.selectById(ruleId), AwardRuleVO.class);
-    }
-
-    @Override
     public AwardRuleVO getRuleByCode(String businessCode, String ruleCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotBlank(ruleCode, BizErrors.E23050006.errorCode(), "奖池规则编码不能为空");
@@ -114,12 +108,6 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotBlank(goodsCode, BizErrors.E23050018.errorCode(), "奖品编码不能为空");
         return awardRuleMapper.countByGoodsCode(businessCode, goodsCode);
-    }
-
-    @Override
-    public List<AwardRuleVO> getRuleList(String businessCode) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
-        return MapstructUtils.convert(awardRuleMapper.selectByBusinessCode(businessCode), AwardRuleVO.class);
     }
 
     @Override
@@ -211,6 +199,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Condition.checkNotNull(bo.getId(), BizErrors.E23050006);
         AwardRule exist = awardRuleMapper.selectById(bo.getId());
         Condition.checkNotNull(exist, BizErrors.E23050001);
+        checkBusinessCode(exist.getBusinessCode(), bo.getBusinessCode());
         Map<String, GoodsVO> goodsMap = loadGoodsMap(exist.getBusinessCode());
         Condition.checkTrue(!isFallback(exist, goodsMap),
                 BizErrors.E23050020.errorCode(), "系统默认谢谢参与规则不允许修改");
@@ -303,10 +292,12 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     }
 
     @Override
-    public boolean deleteRule(Long ruleId) {
+    public boolean deleteRule(String businessCode, Long ruleId) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotNull(ruleId, BizErrors.E23050006);
         AwardRule exist = awardRuleMapper.selectById(ruleId);
         Condition.checkNotNull(exist, BizErrors.E23050001);
+        checkBusinessCode(exist.getBusinessCode(), businessCode);
         Map<String, GoodsVO> goodsMap = loadGoodsMap(exist.getBusinessCode());
         Condition.checkTrue(!isFallback(exist, goodsMap),
                 BizErrors.E23050020.errorCode(), "系统默认谢谢参与规则不允许删除");
@@ -317,8 +308,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     @Override
     public AwardRuleVO randomRuleByPoolCode(String businessCode, String poolCode) {
         Map<String, GoodsVO> goodsMap = loadGoodsMap(businessCode);
-        ensureFallbackRule(businessCode, poolCode, getRules(businessCode, poolCode), goodsMap);
-        List<AwardRule> rules = getRules(businessCode, poolCode);
+        List<AwardRule> rules = ensureFallbackRule(businessCode, poolCode, getRules(businessCode, poolCode), goodsMap);
         List<AwardRuleVO> candidates = buildCandidates(rules, goodsMap, businessCode, poolCode, null);
         AwardRuleVO selected = awardRuleStrategy.select(candidates);
         log.info("奖池概率抽取: businessCode={}, poolCode={}, ruleId={}", businessCode, poolCode,
@@ -389,22 +379,6 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     }
 
     @Override
-    public boolean isStockAvailable(Long ruleId, int count) {
-        Condition.checkNotNull(ruleId, BizErrors.E23050006);
-        Condition.checkPositive(count, BizErrors.E23050007);
-
-        AwardRule rule = awardRuleMapper.selectById(ruleId);
-        if (!Objects.nonNull(rule)) {
-            return false;
-        }
-        if (Objects.nonNull(rule.getRemainStock()) && rule.getRemainStock() == STOCK_UNLIMITED) {
-            return true;
-        }
-        Integer remainStock = rule.getRemainStock();
-        return Objects.nonNull(remainStock) && remainStock >= count;
-    }
-
-    @Override
     public List<AwardRecordVO> getUserPrizeRecords(String businessCode, String userId) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotBlank(userId, BizErrors.E23000009);
@@ -417,12 +391,14 @@ public class AwardRuleServiceImpl implements AwardRuleService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean rollbackSendPrize(Long recordId, String reason) {
+    public boolean rollbackSendPrize(String businessCode, Long recordId, String reason) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotNull(recordId, BizErrors.E23050008);
         Condition.checkNotBlank(reason, BizErrors.E23050009);
 
         AwardRecord record = awardRecordMapper.selectById(recordId);
         Condition.checkNotNull(record, BizErrors.E23050013.errorCode(), "发奖记录不存在: " + recordId);
+        checkBusinessCode(record.getBusinessCode(), businessCode);
         Map<String, GoodsVO> goodsMap = loadGoodsMap(record.getBusinessCode());
         Condition.checkTrue(!isFallbackByCode(record.getGoodsCode(), goodsMap)
                         && GoodsTypeEnum.THANKS != record.getPrizeType(),
@@ -575,8 +551,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
      */
     private AwardRecordVO doSend(String businessCode, String sourceCode, String poolCode,
                                  String userId, LocalDateTime now, Map<String, GoodsVO> goodsMap) {
-        ensureFallbackRule(businessCode, poolCode, getRules(businessCode, poolCode), goodsMap);
-        List<AwardRule> rules = getRules(businessCode, poolCode);
+        List<AwardRule> rules = ensureFallbackRule(businessCode, poolCode, getRules(businessCode, poolCode), goodsMap);
         List<AwardRuleVO> candidates = buildCandidates(rules, goodsMap, businessCode, poolCode, userId);
         AwardRuleVO selectedVO = awardRuleStrategy.select(candidates);
         Condition.checkNotNull(selectedVO, BizErrors.E23050017);
@@ -715,12 +690,12 @@ public class AwardRuleServiceImpl implements AwardRuleService {
 
     /**
      * 确保奖池存在系统默认谢谢参与规则：历史数据或道具编码变更导致缺失时自动补建一条，
-     * 避免试抽与发奖因缺少兜底而中断；补建加锁并幂等校验。
+     * 避免试抽与发奖因缺少兜底而中断；补建加锁并幂等校验，返回最终可用的规则列表。
      */
-    private void ensureFallbackRule(String businessCode, String poolCode,
-                                    List<AwardRule> rules, Map<String, GoodsVO> goodsMap) {
+    private List<AwardRule> ensureFallbackRule(String businessCode, String poolCode,
+                                               List<AwardRule> rules, Map<String, GoodsVO> goodsMap) {
         if (Objects.nonNull(findFallbackRuleOrNull(rules, goodsMap))) {
-            return;
+            return rules;
         }
         String lockKey = LockKeyUtils.build("awardrule", businessCode, poolCode);
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
@@ -748,6 +723,16 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             });
         } finally {
             lockService.unlock(lockKey);
+        }
+        return getRules(businessCode, poolCode);
+    }
+
+    /**
+     * 校验入参业务编码与实体归属一致，避免跨业务误改
+     */
+    private void checkBusinessCode(String expected, String actual) {
+        if (StringUtils.hasText(actual)) {
+            Condition.checkTrue(expected.equals(actual.trim()), BizErrors.E23000007);
         }
     }
 

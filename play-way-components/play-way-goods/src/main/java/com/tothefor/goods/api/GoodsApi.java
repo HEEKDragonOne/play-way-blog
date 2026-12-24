@@ -2,7 +2,6 @@ package com.tothefor.goods.api;
 
 import com.tothefor.goods.bo.GoodsBO;
 import com.tothefor.goods.bo.GoodsRecordBO;
-import com.tothefor.goods.bo.GoodsStatusBO;
 import com.tothefor.goods.vo.GoodsIssueStatsVO;
 import com.tothefor.goods.vo.GoodsRecordVO;
 import com.tothefor.goods.vo.GoodsVO;
@@ -42,15 +41,7 @@ public interface GoodsApi {
     GoodsVO updateGoods(GoodsBO bo);
 
     /**
-     * 查询指定业务下的启用奖品。
-     *
-     * @param businessCode 业务编码，必填
-     * @return 奖品定义列表，无数据时返回空列表
-     */
-    List<GoodsVO> listByBusinessCode(String businessCode);
-
-    /**
-     * 按业务编码与奖品编码查询奖品定义，仅匹配当前业务；编码为 goods_code，不是表主键 id。
+     * 按业务编码与奖品编码查询奖品定义（含已禁用），仅匹配当前业务；编码为 goods_code，不是表主键 id。
      *
      * @param businessCode 业务编码，必填
      * @param goodsCode  奖品编码（goods_code），不是奖品主键
@@ -77,12 +68,13 @@ public interface GoodsApi {
     List<GoodsVO> listGoodsByCondition(String businessCode, String keyword, Integer status);
 
     /**
-     * 启用或禁用奖品定义。
+     * 按主键直接更新奖品状态与更新时间。
      *
-     * @param bo 状态变更信息，含 id 与目标状态（1-启用，0-禁用），可传 businessCode 限定业务归属
-     * @return 状态变更后的奖品定义
+     * @param id     奖品定义主键
+     * @param status 目标状态：1-启用，0-禁用
+     * @return 影响行数
      */
-    GoodsVO changeStatus(GoodsStatusBO bo);
+    int updateStatus(Long id, Integer status);
 
     /**
      * 按业务编码与主键删除奖品定义，避免跨业务误删。

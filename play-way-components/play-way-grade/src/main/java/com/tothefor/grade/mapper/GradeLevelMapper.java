@@ -40,12 +40,6 @@ public interface GradeLevelMapper extends BaseMapper<GradeLevel> {
                                @Param("levelId") Integer levelId);
 
     /**
-     * 统计组件下等级项数量
-     */
-    long countByGradeCode(@Param("businessCode") String businessCode,
-                          @Param("gradeCode") String gradeCode);
-
-    /**
      * 按业务编码 + 组件编码 + 等级 ID + 主键更新等级项
      */
     int updateLevel(@Param("businessCode") String businessCode,

@@ -84,11 +84,11 @@ function handleSearch() {
 /* ==================== 等级组件新建 / 编辑 ==================== */
 const activityModalVisible = ref(false)
 const activitySaving = ref(false)
-const activityEditing = reactive({ id: null, activityName: '', timeRange: null, status: 1 })
+const activityEditing = reactive({ id: null, businessCode: null, activityName: '', timeRange: null, status: 1 })
 const isActivityEdit = computed(() => Boolean(activityEditing.id))
 
 function resetActivityForm() {
-  Object.assign(activityEditing, { id: null, activityName: '', timeRange: null, status: 1 })
+  Object.assign(activityEditing, { id: null, businessCode: null, activityName: '', timeRange: null, status: 1 })
 }
 
 function openCreateActivity() {
@@ -101,6 +101,7 @@ function openEditActivity(row) {
   const endTime = toDateTime(row.endTime)
   Object.assign(activityEditing, {
     id: row.id,
+    businessCode: row.businessCode || null,
     activityName: row.activityName || '',
     timeRange: startTime || endTime ? [startTime, endTime] : null,
     status: row.status ?? 1,
@@ -119,15 +120,19 @@ async function saveActivity() {
     return
   }
   const payload = {
+    businessCode: activityEditing.businessCode,
     activityName: activityEditing.activityName.trim(),
     startTime: fromDateTime(startTime),
     endTime: fromDateTime(endTime),
     status: activityEditing.status,
   }
+  if (isActivityEdit.value) {
+    payload.id = activityEditing.id
+  }
   activitySaving.value = true
   try {
     if (isActivityEdit.value) {
-      await blogApi.updateGrade(activityEditing.id, payload)
+      await blogApi.updateGrade(payload)
       message.success('等级组件已更新')
     } else {
       await blogApi.createGrade(payload)
@@ -312,6 +317,7 @@ const levelSaving = ref(false)
 const isLevelEdit = computed(() => Boolean(levelEditing.id))
 const levelEditing = reactive({
   id: null,
+  businessCode: null,
   levelId: null,
   levelCode: '',
   levelName: '',
@@ -322,6 +328,7 @@ const levelEditing = reactive({
 function resetLevelForm() {
   Object.assign(levelEditing, {
     id: null,
+    businessCode: null,
     levelId: null,
     levelCode: '',
     levelName: '',
@@ -345,6 +352,7 @@ function openCreateLevel() {
 function openEditLevel(row) {
   Object.assign(levelEditing, {
     id: row.id,
+    businessCode: row.businessCode || null,
     levelId: row.levelId,
     levelCode: row.levelCode || '',
     levelName: row.levelName || '',
@@ -374,18 +382,21 @@ async function saveLevel() {
     return
   }
   const payload = {
+    businessCode: isLevelEdit.value ? levelEditing.businessCode : activeActivity.value?.businessCode,
     levelCode: levelEditing.levelCode?.trim() || null,
     levelName: levelEditing.levelName.trim(),
     requiredScore: levelEditing.requiredScore,
     awardRuleCode: levelEditing.awardRuleCode || null,
   }
-  if (!isLevelEdit.value) {
+  if (isLevelEdit.value) {
+    payload.id = levelEditing.id
+  } else {
     payload.levelId = levelEditing.levelId
   }
   levelSaving.value = true
   try {
     if (isLevelEdit.value) {
-      await blogApi.updateGradeLevel(levelEditing.id, payload)
+      await blogApi.updateGradeLevel(payload)
       message.success('等级项已更新')
     } else {
       await blogApi.addGradeLevel(activeActivity.value.id, payload)

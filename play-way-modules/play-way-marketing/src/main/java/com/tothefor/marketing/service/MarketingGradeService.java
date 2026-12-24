@@ -17,13 +17,6 @@ import java.util.List;
 public interface MarketingGradeService {
 
     /**
-     * 查询当前项目下的全部等级活动（含已禁用）。
-     *
-     * @return 等级活动列表
-     */
-    List<GradeActivityVO> listActivities();
-
-    /**
      * 按活动名称/组件编码关键字与状态查询当前项目下的等级活动
      *
      * @param keyword 关键字，可为空
@@ -49,22 +42,21 @@ public interface MarketingGradeService {
     GradeActivityVO createActivity(GradeActivityBO bo);
 
     /**
-     * 更新当前项目下的等级活动，业务编码与组件编码不允许被覆盖。
+     * 更新当前项目下的等级活动，业务编码与组件编码不允许被覆盖，主键由 bo.id 指定。
      *
-     * @param activityId 活动主键
-     * @param bo         活动入参
+     * @param bo 活动入参
      * @return 更新后的等级活动
      */
-    GradeActivityVO updateActivity(Long activityId, GradeActivityBO bo);
+    GradeActivityVO updateActivity(GradeActivityBO bo);
 
     /**
-     * 启用或禁用当前项目下的等级活动。
+     * 按主键启用或禁用等级活动。
      *
      * @param activityId 活动主键
      * @param status     目标状态：1-启用，0-禁用
-     * @return 状态变更后的等级活动
+     * @return 影响行数
      */
-    GradeActivityVO changeActivityStatus(Long activityId, Integer status);
+    int changeActivityStatus(Long activityId, Integer status);
 
     /**
      * 删除当前项目下的等级活动，并级联清理等级项与用户等级记录。
@@ -92,13 +84,12 @@ public interface MarketingGradeService {
     GradeLevelVO addLevel(Long activityId, GradeLevelBO bo);
 
     /**
-     * 更新当前项目下的等级项，业务编码、组件编码与等级 ID 不允许被覆盖。
+     * 更新当前项目下的等级项，业务编码、组件编码与等级 ID 不允许被覆盖，主键由 bo.id 指定。
      *
-     * @param levelId 等级项主键
-     * @param bo      等级项入参
+     * @param bo 等级项入参
      * @return 更新后的等级项
      */
-    GradeLevelVO updateLevel(Long levelId, GradeLevelBO bo);
+    GradeLevelVO updateLevel(GradeLevelBO bo);
 
     /**
      * 删除当前项目下的等级项。

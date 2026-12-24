@@ -8,7 +8,6 @@ import com.tothefor.core.util.BizCodeUtils;
 import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.goods.bo.GoodsBO;
-import com.tothefor.goods.bo.GoodsStatusBO;
 import com.tothefor.goods.entity.Goods;
 import com.tothefor.goods.mapper.GoodsMapper;
 import com.tothefor.goods.service.GoodsService;
@@ -54,12 +53,10 @@ public class GoodsServiceImpl implements GoodsService {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
         Condition.checkNotBlank(bo.getGoodsName(), BizErrors.E23000003.errorCode(), "奖品名称不能为空");
-        validateGoodsFields(bo, true);
+        validateGoodsFields(bo);
 
         for (int attempt = 0; attempt < MAX_CODE_RETRY; attempt++) {
             Goods entity = MapstructUtils.convert(bo, Goods.class);
-            // 入参中的 goodsCode 永远不生效，由后端生成并依赖唯一键保证并发安全
-            entity.setId(null);
             entity.setGoodsCode(BizCodeUtils.goodsCode());
             entity.setGoodsValue(Objects.nonNull(bo.getGoodsValue()) ? bo.getGoodsValue() : DEFAULT_GOODS_VALUE);
             entity.setStatus(Objects.nonNull(bo.getStatus()) ? bo.getStatus() : 1);
@@ -97,7 +94,8 @@ public class GoodsServiceImpl implements GoodsService {
     }
 
     /**
-     * 按主键更新当前业务下的奖品定义，仅更新入参中显式传入的字段，不改 goodsCode 与创建时间。
+     * 按业务编码与主键全量更新奖品定义（PUT 语义）：可空字段传 null 即清空，不改 goodsCode 与创建时间。
+     * 必填字段（名称、类型）必须显式传入；发放数量为空时恢复默认 1；状态未传时保持原值。
      *
      * @param bo 奖品更新信息，businessCode 指定所属业务，id 指定要更新的奖品主键
      * @return 更新后的奖品定义
@@ -107,33 +105,18 @@ public class GoodsServiceImpl implements GoodsService {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
         Condition.checkNotNull(bo.getId(), BizErrors.E23000005);
-        validateGoodsFields(bo, false);
+        Condition.checkNotBlank(bo.getGoodsName(), BizErrors.E23000003.errorCode(), "奖品名称不能为空");
+        validateGoodsFields(bo);
 
-        LambdaUpdateWrapper<Goods> update = Wrappers.lambdaUpdate(Goods.class);
-        if (Objects.nonNull(bo.getGoodsName())) {
-            update.set(Goods::getGoodsName, bo.getGoodsName());
-        }
-        if (Objects.nonNull(bo.getGoodsType())) {
-            update.set(Goods::getGoodsType, bo.getGoodsType());
-        }
-        if (Objects.nonNull(bo.getGoodsValue())) {
-            update.set(Goods::getGoodsValue, bo.getGoodsValue());
-        }
-        if (Objects.nonNull(bo.getIcon())) {
-            update.set(Goods::getIcon, bo.getIcon());
-        }
-        if (Objects.nonNull(bo.getIconUnclaimed())) {
-            update.set(Goods::getIconUnclaimed, bo.getIconUnclaimed());
-        }
-        if (Objects.nonNull(bo.getIconClaimed())) {
-            update.set(Goods::getIconClaimed, bo.getIconClaimed());
-        }
-        if (Objects.nonNull(bo.getIconPending())) {
-            update.set(Goods::getIconPending, bo.getIconPending());
-        }
-        if (Objects.nonNull(bo.getDescription())) {
-            update.set(Goods::getDescription, bo.getDescription());
-        }
+        LambdaUpdateWrapper<Goods> update = Wrappers.lambdaUpdate(Goods.class)
+                .set(Goods::getGoodsName, bo.getGoodsName())
+                .set(Goods::getGoodsType, bo.getGoodsType())
+                .set(Goods::getGoodsValue, Objects.nonNull(bo.getGoodsValue()) ? bo.getGoodsValue() : DEFAULT_GOODS_VALUE)
+                .set(Goods::getIcon, bo.getIcon())
+                .set(Goods::getIconUnclaimed, bo.getIconUnclaimed())
+                .set(Goods::getIconClaimed, bo.getIconClaimed())
+                .set(Goods::getIconPending, bo.getIconPending())
+                .set(Goods::getDescription, bo.getDescription());
         if (Objects.nonNull(bo.getStatus())) {
             update.set(Goods::getStatus, bo.getStatus());
         }
@@ -143,23 +126,11 @@ public class GoodsServiceImpl implements GoodsService {
         if (goodsMapper.update(null, update) <= 0) {
             throw new BizRuntimeException(BizErrors.E23110001);
         }
-        return MapstructUtils.convert(goodsMapper.selectByBusinessCodeAndId(bo.getBusinessCode(), bo.getId()), GoodsVO.class);
+        return MapstructUtils.convert(goodsMapper.selectById(bo.getId()), GoodsVO.class);
     }
 
     /**
-     * 查询指定业务下的启用奖品。
-     *
-     * @param businessCode 业务编码，必填，不能为空
-     * @return 奖品定义列表，无数据时返回空列表
-     */
-    @Override
-    public List<GoodsVO> listByBusinessCode(String businessCode) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
-        return MapstructUtils.convert(goodsMapper.selectByBusinessCode(businessCode), GoodsVO.class);
-    }
-
-    /**
-     * 按业务编码与奖品编码查询奖品定义，编码为 goods_code，不是表主键 id。
+     * 按业务编码与奖品编码查询奖品定义（含已禁用），编码为 goods_code，不是表主键 id。
      *
      * @param businessCode 业务编码，必填，不能为空
      * @param goodsCode  奖品编码（goods_code），不是奖品主键，不能为空
@@ -193,30 +164,21 @@ public class GoodsServiceImpl implements GoodsService {
     }
 
     /**
-     * 启用或禁用奖品定义，只更新状态与更新时间两列，避免并发覆盖其他字段。
+     * 按主键直接更新奖品状态与更新时间。
      *
-     * @param bo 状态变更信息，含 id 与目标状态（1-启用，0-禁用），可传 businessCode 限定业务归属
-     * @return 状态变更后的奖品定义
+     * @param id     奖品定义主键
+     * @param status 目标状态：1-启用，0-禁用
+     * @return 影响行数
      */
     @Override
-    public GoodsVO changeStatus(GoodsStatusBO bo) {
-        Condition.checkNotNull(bo, BizErrors.E23000004);
-        Condition.checkNotNull(bo.getId(), BizErrors.E23000005);
-        Condition.checkNotNull(bo.getStatus(), BizErrors.E23000003.errorCode(), "奖品状态不能为空");
-        Condition.checkTrue(bo.getStatus() == 0 || bo.getStatus() == 1,
+    public int updateStatus(Long id, Integer status) {
+        Condition.checkNotNull(id, BizErrors.E23000005);
+        Condition.checkTrue(Objects.nonNull(status) && (status == 0 || status == 1),
                 BizErrors.E23000003.errorCode(), "奖品状态值不合法，仅支持 0-禁用、1-启用");
-
-        LambdaUpdateWrapper<Goods> update = Wrappers.lambdaUpdate(Goods.class)
-                .set(Goods::getStatus, bo.getStatus())
+        return goodsMapper.update(null, Wrappers.lambdaUpdate(Goods.class)
+                .set(Goods::getStatus, status)
                 .set(Goods::getUpdateTime, LocalDateTime.now())
-                .eq(Goods::getId, bo.getId());
-        if (Objects.nonNull(bo.getBusinessCode()) && !bo.getBusinessCode().isBlank()) {
-            update.eq(Goods::getBusinessCode, bo.getBusinessCode());
-        }
-        if (goodsMapper.update(null, update) <= 0) {
-            throw new BizRuntimeException(BizErrors.E23110001);
-        }
-        return MapstructUtils.convert(goodsMapper.selectById(bo.getId()), GoodsVO.class);
+                .eq(Goods::getId, id));
     }
 
     /**
@@ -237,14 +199,10 @@ public class GoodsServiceImpl implements GoodsService {
     /**
      * 校验奖品类型、发放数量与状态字段的合法性。
      *
-     * @param bo         奖品入参
-     * @param requireType 创建场景要求类型必填
+     * @param bo 奖品入参
      */
-    private void validateGoodsFields(GoodsBO bo, boolean requireType) {
-        // 奖品类型由 GoodsTypeEnum 强约束，无需再维护字符串白名单；仅需校验必填
-        if (requireType) {
-            Condition.checkNotNull(bo.getGoodsType(), BizErrors.E23000003.errorCode(), "奖品类型不能为空");
-        }
+    private void validateGoodsFields(GoodsBO bo) {
+        Condition.checkNotNull(bo.getGoodsType(), BizErrors.E23000003.errorCode(), "奖品类型不能为空");
         if (Objects.nonNull(bo.getGoodsValue())) {
             Condition.checkTrue(bo.getGoodsValue() > 0, BizErrors.E23000003.errorCode(), "发放数量必须大于 0");
         }

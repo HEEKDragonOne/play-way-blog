@@ -7,7 +7,6 @@ import org.apache.ibatis.builder.MapperBuilderAssistant;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.goods.enums.GoodsTypeEnum;
 import com.tothefor.goods.bo.GoodsBO;
-import com.tothefor.goods.bo.GoodsStatusBO;
 import com.tothefor.goods.entity.Goods;
 import com.tothefor.goods.mapper.GoodsMapper;
 import com.tothefor.goods.service.impl.GoodsServiceImpl;
@@ -255,10 +254,39 @@ class GoodsServiceTest {
         }
     }
 
-    /** 局部更新与状态切换场景：只写允许的列，避免覆盖并发字段 */
+    /** 全量更新与状态切换场景：可空字段可置空，且只写允许的列 */
     @Nested
     @DisplayName("更新与状态切换")
     class UpdateTests {
+
+        @Test
+        @DisplayName("updateGoods 可空字段传 null 时显式置空")
+        void testUpdateGoodsClearsNullableFields() {
+            GoodsBO bo = goodsBO();
+            bo.setId(7L);
+            bo.setIcon(null);
+            bo.setIconUnclaimed(null);
+            bo.setIconClaimed(null);
+            bo.setIconPending(null);
+            bo.setDescription(null);
+            when(goodsMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
+            when(goodsMapper.selectById(7L)).thenReturn(new Goods());
+
+            goodsService.updateGoods(bo);
+
+            @SuppressWarnings("unchecked")
+            ArgumentCaptor<LambdaUpdateWrapper<Goods>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
+            verify(goodsMapper).update(isNull(), captor.capture());
+            String sqlSet = captor.getValue().getSqlSet();
+            assertTrue(sqlSet.contains("icon="), sqlSet);
+            assertTrue(sqlSet.contains("icon_unclaimed="), sqlSet);
+            assertTrue(sqlSet.contains("icon_claimed="), sqlSet);
+            assertTrue(sqlSet.contains("icon_pending="), sqlSet);
+            assertTrue(sqlSet.contains("description="), sqlSet);
+            assertTrue(captor.getValue().getParamNameValuePairs().containsValue(null),
+                    "可空字段未以 null 写入 SET");
+            verify(goodsMapper).selectById(7L);
+        }
 
         @Test
         @DisplayName("updateGoods 不改 goodsCode 且使用条件更新")
@@ -267,7 +295,7 @@ class GoodsServiceTest {
             bo.setId(7L);
             bo.setGoodsCode("hacked_code");
             when(goodsMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
-            when(goodsMapper.selectByBusinessCodeAndId(BIZ, 7L)).thenReturn(new Goods());
+            when(goodsMapper.selectById(7L)).thenReturn(new Goods());
 
             goodsService.updateGoods(bo);
 
@@ -282,15 +310,11 @@ class GoodsServiceTest {
         }
 
         @Test
-        @DisplayName("changeStatus 仅更新 status 与 update_time")
-        void testChangeStatusOnlyStatus() {
-            GoodsStatusBO bo = new GoodsStatusBO();
-            bo.setId(7L);
-            bo.setStatus(0);
+        @DisplayName("updateStatus 仅按 id 更新 status 与 update_time")
+        void testUpdateStatusOnlyStatus() {
             when(goodsMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
-            when(goodsMapper.selectById(7L)).thenReturn(new Goods());
 
-            goodsService.changeStatus(bo);
+            assertEquals(1, goodsService.updateStatus(7L, 0));
 
             @SuppressWarnings("unchecked")
             ArgumentCaptor<LambdaUpdateWrapper<Goods>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
@@ -299,36 +323,23 @@ class GoodsServiceTest {
             assertTrue(sqlSegment.contains("status"));
             assertTrue(sqlSegment.contains("update_time"));
             assertFalse(sqlSegment.contains("goods_name"));
-            verify(goodsMapper).selectById(7L);
+            assertFalse(sqlSegment.contains("business_code"));
+            verify(goodsMapper, never()).selectById(any());
             verify(goodsMapper, never()).updateById(any(Goods.class));
         }
 
         @Test
-        @DisplayName("changeStatus 拒绝非法状态")
-        void testChangeStatusInvalid() {
-            GoodsStatusBO bo = new GoodsStatusBO();
-            bo.setId(7L);
-            bo.setStatus(9);
-            assertThrows(BizRuntimeException.class, () -> goodsService.changeStatus(bo));
+        @DisplayName("updateStatus 拒绝非法状态")
+        void testUpdateStatusInvalid() {
+            assertThrows(BizRuntimeException.class, () -> goodsService.updateStatus(7L, 9));
             verify(goodsMapper, never()).update(any(), any());
         }
 
         @Test
-        @DisplayName("changeStatus 传入 businessCode 时限定业务归属")
-        void testChangeStatusWithBusinessCode() {
-            GoodsStatusBO bo = new GoodsStatusBO();
-            bo.setBusinessCode(BIZ);
-            bo.setId(7L);
-            bo.setStatus(0);
-            when(goodsMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
-            when(goodsMapper.selectById(7L)).thenReturn(new Goods());
-
-            goodsService.changeStatus(bo);
-
-            @SuppressWarnings("unchecked")
-            ArgumentCaptor<LambdaUpdateWrapper<Goods>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
-            verify(goodsMapper).update(isNull(), captor.capture());
-            assertTrue(captor.getValue().getSqlSegment().contains("business_code"));
+        @DisplayName("updateStatus 缺少主键时拒绝更新")
+        void testUpdateStatusRequiresId() {
+            assertThrows(BizRuntimeException.class, () -> goodsService.updateStatus(null, 0));
+            verify(goodsMapper, never()).update(any(), any());
         }
     }
 

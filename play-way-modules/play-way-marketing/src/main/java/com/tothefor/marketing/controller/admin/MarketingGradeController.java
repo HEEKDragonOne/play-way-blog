@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 后台等级组件管理接口：业务编码统一由服务端填充为默认项目编码，组件编码由后端自动生成。
+ * 后台等级组件管理接口：更新按前端传入的实际业务编码执行，创建时业务编码为空才回填默认值，组件编码由后端自动生成。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -70,16 +70,15 @@ public class MarketingGradeController {
     }
 
     /**
-     * 编辑等级活动。
+     * 编辑等级活动，主键由 bo.id 指定。
      *
-     * @param activityId 活动主键
-     * @param bo         活动入参
+     * @param bo 活动入参
      * @return 更新后的等级活动
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
-    @PutMapping("/{activityId}")
-    public GradeActivityVO update(@PathVariable Long activityId, @RequestBody GradeActivityBO bo) {
-        return marketingGradeService.updateActivity(activityId, bo);
+    @PutMapping
+    public GradeActivityVO update(@RequestBody GradeActivityBO bo) {
+        return marketingGradeService.updateActivity(bo);
     }
 
     /**
@@ -87,11 +86,11 @@ public class MarketingGradeController {
      *
      * @param activityId 活动主键
      * @param status     目标状态：1-启用，0-禁用
-     * @return 状态变更后的等级活动
+     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping("/{activityId}/status/{status}")
-    public GradeActivityVO changeStatus(@PathVariable Long activityId, @PathVariable Integer status) {
+    public int changeStatus(@PathVariable Long activityId, @PathVariable Integer status) {
         return marketingGradeService.changeActivityStatus(activityId, status);
     }
 
@@ -132,16 +131,15 @@ public class MarketingGradeController {
     }
 
     /**
-     * 更新等级项（名称、编码、所需经验与升级奖励规则）。
+     * 更新等级项（名称、编码、所需经验与升级奖励规则），主键由 bo.id 指定。
      *
-     * @param levelId 等级项主键
-     * @param bo      等级项入参
+     * @param bo 等级项入参
      * @return 更新后的等级项
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
-    @PutMapping("/levels/{levelId}")
-    public GradeLevelVO updateLevel(@PathVariable Long levelId, @RequestBody GradeLevelBO bo) {
-        return marketingGradeService.updateLevel(levelId, bo);
+    @PutMapping("/levels")
+    public GradeLevelVO updateLevel(@RequestBody GradeLevelBO bo) {
+        return marketingGradeService.updateLevel(bo);
     }
 
     /**

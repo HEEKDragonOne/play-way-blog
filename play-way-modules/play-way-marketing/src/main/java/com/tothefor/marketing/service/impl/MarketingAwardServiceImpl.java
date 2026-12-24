@@ -2,7 +2,6 @@ package com.tothefor.marketing.service.impl;
 
 import com.tothefor.award.api.AwardApi;
 import com.tothefor.award.bo.AwardPoolBO;
-import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.award.vo.AwardRuleVO;
@@ -17,7 +16,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * 后台奖池与规则管理服务实现，所有对发奖组件的调用均固定传入默认业务编码。
+ * 后台奖池与规则管理服务实现，创建时缺省业务编码回填默认值，更新与操作按实际业务编码执行。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -27,11 +26,6 @@ import java.util.Objects;
 public class MarketingAwardServiceImpl implements MarketingAwardService {
 
     private final AwardApi awardApi;
-
-    @Override
-    public List<AwardPoolVO> listPools() {
-        return listPools(null, null);
-    }
 
     @Override
     public List<AwardPoolVO> listPools(String keyword, Integer status) {
@@ -46,35 +40,24 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     @Override
     public AwardPoolVO createPool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        bo.setId(null);
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
-        bo.setPoolCode(null);
+        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return awardApi.createPool(bo);
     }
 
     @Override
-    public AwardPoolVO updatePool(Long poolId, AwardPoolBO bo) {
+    public AwardPoolVO updatePool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        requireOwnedPool(poolId);
-        bo.setId(poolId);
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
-        bo.setPoolCode(null);
         return awardApi.updatePool(bo);
     }
 
     @Override
-    public AwardPoolVO changePoolStatus(Long poolId, Integer status) {
-        requireOwnedPool(poolId);
-        AwardPoolStatusBO bo = new AwardPoolStatusBO();
-        bo.setPoolId(poolId);
-        bo.setStatus(status);
-        return awardApi.changePoolStatus(bo);
+    public int changePoolStatus(Long poolId, Integer status) {
+        return awardApi.updateStatus(poolId, status);
     }
 
     @Override
     public boolean deletePool(Long poolId) {
-        requireOwnedPool(poolId);
-        return awardApi.deletePool(poolId);
+        return awardApi.deletePool(MarketingConstants.DEFAULT_BUSINESS_CODE, poolId);
     }
 
     @Override
@@ -87,27 +70,20 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     public AwardRuleVO addRule(Long poolId, AwardRuleBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         AwardPoolVO pool = requireOwnedPool(poolId);
-        bo.setId(null);
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         bo.setPoolCode(pool.getPoolCode());
-        bo.setRuleCode(null);
         return awardApi.addRule(bo);
     }
 
     @Override
-    public AwardRuleVO updateRule(Long ruleId, AwardRuleBO bo) {
+    public AwardRuleVO updateRule(AwardRuleBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        requireOwnedRule(ruleId);
-        bo.setId(ruleId);
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
-        bo.setPoolCode(null);
         return awardApi.updateRule(bo);
     }
 
     @Override
     public void deleteRule(Long ruleId) {
-        requireOwnedRule(ruleId);
-        awardApi.deleteRule(ruleId);
+        awardApi.deleteRule(MarketingConstants.DEFAULT_BUSINESS_CODE, ruleId);
     }
 
     @Override
@@ -117,7 +93,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     }
 
     /**
-     * 校验目标奖池属于当前项目，避免跨业务读取或篡改。
+     * 查询奖池并校验其属于当前项目，用于需要 poolCode 的下游调用。
      *
      * @param poolId 奖池主键
      * @return 奖池信息
@@ -129,28 +105,5 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
                         && MarketingConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
                 BizErrors.E23000007);
         return vo;
-    }
-
-    /**
-     * 校验目标规则属于当前项目下的奖池，避免跨业务读取或篡改。
-     *
-     * @param ruleId 规则主键
-     * @return 规则信息
-     */
-    private AwardRuleVO requireOwnedRule(Long ruleId) {
-        Condition.checkNotNull(ruleId, BizErrors.E23050006);
-        AwardRuleVO vo = awardApi.getRuleById(ruleId);
-        Condition.checkTrue(Objects.nonNull(vo)
-                        && MarketingConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
-                BizErrors.E23000007);
-        requireOwnedPoolByCode(vo.getPoolCode());
-        return vo;
-    }
-
-    private void requireOwnedPoolByCode(String poolCode) {
-        AwardPoolVO pool = awardApi.getPoolByCode(MarketingConstants.DEFAULT_BUSINESS_CODE, poolCode);
-        Condition.checkTrue(Objects.nonNull(pool)
-                        && MarketingConstants.DEFAULT_BUSINESS_CODE.equals(pool.getBusinessCode()),
-                BizErrors.E23000007);
     }
 }

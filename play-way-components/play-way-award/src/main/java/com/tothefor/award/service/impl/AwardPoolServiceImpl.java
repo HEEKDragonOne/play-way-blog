@@ -1,7 +1,7 @@
 package com.tothefor.award.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.tothefor.award.bo.AwardPoolBO;
-import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.constant.AwardConstants;
 import com.tothefor.award.entity.AwardPool;
 import com.tothefor.award.entity.AwardRule;
@@ -90,6 +90,7 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         }
         validateTimeRange(bo.getStartTime(), bo.getEndTime());
         AwardPool exist = getEntityById(bo.getId());
+        checkBusinessCode(exist.getBusinessCode(), bo.getBusinessCode());
         awardPoolMapper.updatePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId(),
                 bo.getPoolName(), bo.getStartTime(), bo.getEndTime(),
                 Objects.nonNull(bo.getStatus()) ? bo.getStatus() : exist.getStatus(),
@@ -127,24 +128,6 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     }
 
     /**
-     * 查询业务下的全部启用奖池
-     *
-     * @param businessCode 业务编码
-     * @return 奖池列表，无数据时返回空列表
-     */
-    @Override
-    public List<AwardPoolVO> listByBusinessCode(String businessCode) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
-        return MapstructUtils.convert(awardPoolMapper.selectByBusinessCode(businessCode), AwardPoolVO.class);
-    }
-
-    @Override
-    public List<AwardPoolVO> listAllByBusinessCode(String businessCode) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
-        return MapstructUtils.convert(awardPoolMapper.selectAllByBusinessCode(businessCode), AwardPoolVO.class);
-    }
-
-    /**
      * 按业务编码、关键字与状态筛选奖池，供后台管理使用
      */
     @Override
@@ -156,22 +139,21 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     }
 
     /**
-     * 启用或禁用奖池，仅更新状态与更新时间，避免覆盖并发修改的其他字段
+     * 按主键直接更新奖池状态与更新时间
      *
-     * @param bo 状态变更信息，poolId 与目标状态必填
-     * @return 状态变更后的奖池
+     * @param id     奖池主键
+     * @param status 目标状态：1-启用，0-禁用
+     * @return 影响行数
      */
     @Override
-    public AwardPoolVO changeStatus(AwardPoolStatusBO bo) {
-        Condition.checkNotNull(bo, BizErrors.E23000004);
-        Condition.checkNotNull(bo.getPoolId(), BizErrors.E23000005);
-        Condition.checkNotNull(bo.getStatus(), BizErrors.E23000003.errorCode(), "奖池状态不能为空");
-        Condition.checkTrue(bo.getStatus() == 0 || bo.getStatus() == 1,
+    public int updateStatus(Long id, Integer status) {
+        Condition.checkNotNull(id, BizErrors.E23000005);
+        Condition.checkTrue(Objects.nonNull(status) && (status == 0 || status == 1),
                 BizErrors.E23050015.errorCode(), "奖池状态只能为 0 或 1");
-        AwardPool exist = getEntityById(bo.getPoolId());
-        awardPoolMapper.updateStatus(exist.getBusinessCode(), exist.getPoolCode(), exist.getId(),
-                bo.getStatus(), LocalDateTime.now());
-        return MapstructUtils.convert(getEntityById(bo.getPoolId()), AwardPoolVO.class);
+        return awardPoolMapper.update(null, Wrappers.lambdaUpdate(AwardPool.class)
+                .set(AwardPool::getStatus, status)
+                .set(AwardPool::getUpdateTime, LocalDateTime.now())
+                .eq(AwardPool::getId, id));
     }
 
     /**
@@ -205,10 +187,21 @@ public class AwardPoolServiceImpl implements AwardPoolService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public boolean deletePool(Long poolId) {
+    public boolean deletePool(String businessCode, Long poolId) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         AwardPool exist = getEntityById(poolId);
+        checkBusinessCode(exist.getBusinessCode(), businessCode);
         awardRuleMapper.deleteByPoolCode(exist.getBusinessCode(), exist.getPoolCode());
         return awardPoolMapper.deletePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId()) > 0;
+    }
+
+    /**
+     * 校验入参业务编码与实体归属一致，避免跨业务误改
+     */
+    private void checkBusinessCode(String expected, String actual) {
+        if (StringUtils.hasText(actual)) {
+            Condition.checkTrue(expected.equals(actual.trim()), BizErrors.E23000007);
+        }
     }
 
     /**

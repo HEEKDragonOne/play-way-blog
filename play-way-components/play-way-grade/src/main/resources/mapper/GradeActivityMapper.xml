@@ -94,21 +94,6 @@
           AND id = #{activityId}
     </update>
 
-    <update id="updateStatus">
-        UPDATE pw_grade_activity
-        SET status = #{status},
-            update_time = #{now}
-        <include refid="Grade_Code_Condition"/>
-          AND id = #{activityId}
-    </update>
-
-    <update id="clearTime">
-        UPDATE pw_grade_activity
-        SET start_time = NULL, end_time = NULL, update_time = NOW()
-        <include refid="Grade_Code_Condition"/>
-          AND id = #{activityId}
-    </update>
-
     <delete id="deleteActivity">
         DELETE FROM pw_grade_activity
         <include refid="Grade_Code_Condition"/>

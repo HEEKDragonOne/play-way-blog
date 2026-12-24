@@ -3,6 +3,7 @@ package com.tothefor.marketing.controller.admin;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.goods.bo.GoodsBO;
 import com.tothefor.goods.vo.GoodsVO;
+import com.tothefor.marketing.constant.MarketingConstants;
 import com.tothefor.marketing.service.MarketingGoodsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /**
- * 后台道具管理接口：业务编码统一由服务端填充为默认项目编码，前端无需传入。
+ * 后台道具管理接口：查询与更新按传入的实际业务编码执行，列表或创建时业务编码为空才回填默认值。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -31,16 +32,19 @@ public class MarketingGoodsController {
     private final MarketingGoodsService marketingGoodsService;
 
     /**
-     * 查询道具列表（含已禁用），支持按名称/编码/描述关键字与状态由后端筛选。
+     * 查询道具列表（含已禁用），支持按业务编码、名称/编码/描述关键字与状态由后端筛选。
      *
-     * @param keyword 关键字，可选
-     * @param status  状态：1-启用，0-禁用，可选
+     * @param businessCode 业务编码，可选，为空时默认 MarketingConstants.DEFAULT_BUSINESS_CODE
+     * @param keyword      关键字，可选
+     * @param status       状态：1-启用，0-禁用，可选
      * @return 道具列表
      */
     @GetMapping("/list")
-    public List<GoodsVO> list(@RequestParam(required = false) String keyword,
+    public List<GoodsVO> list(@RequestParam(required = false) String businessCode,
+                              @RequestParam(required = false) String keyword,
                               @RequestParam(required = false) Integer status) {
-        return marketingGoodsService.listGoods(keyword, status);
+        return marketingGoodsService.listGoods(
+                MarketingConstants.defaultBusinessCodeIfBlank(businessCode), keyword, status);
     }
 
     /**
@@ -67,16 +71,15 @@ public class MarketingGoodsController {
     }
 
     /**
-     * 编辑道具。
+     * 编辑道具，主键由 bo.id 指定。
      *
-     * @param id 道具主键
      * @param bo 道具入参
      * @return 更新后的道具
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
-    @PutMapping("/{id}")
-    public GoodsVO update(@PathVariable Long id, @RequestBody GoodsBO bo) {
-        return marketingGoodsService.updateGoods(id, bo);
+    @PutMapping
+    public GoodsVO update(@RequestBody GoodsBO bo) {
+        return marketingGoodsService.updateGoods(bo);
     }
 
     /**
@@ -84,11 +87,11 @@ public class MarketingGoodsController {
      *
      * @param id     道具主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 状态变更后的道具
+     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping("/{id}/status/{status}")
-    public GoodsVO changeStatus(@PathVariable Long id, @PathVariable Integer status) {
+    public int changeStatus(@PathVariable Long id, @PathVariable Integer status) {
         return marketingGoodsService.changeStatus(id, status);
     }
 

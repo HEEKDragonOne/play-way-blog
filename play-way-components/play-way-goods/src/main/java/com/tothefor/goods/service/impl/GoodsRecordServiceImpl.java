@@ -60,11 +60,10 @@ public class GoodsRecordServiceImpl implements GoodsRecordService {
         Condition.checkTrue(bo.getSource().length() <= MAX_SOURCE_LENGTH,
                 BizErrors.E23000003.errorCode(), "来源/去向不能超过128个字符");
 
-        Condition.checkNotNull(goodsMapper.selectByBusinessCodeAndCode(bo.getBusinessCode(), bo.getGoodsCode()),
+        Condition.checkNotNull(goodsMapper.selectByCode(bo.getBusinessCode(), bo.getGoodsCode()),
                 BizErrors.E23110001);
 
         GoodsRecord entity = MapstructUtils.convert(bo, GoodsRecord.class);
-        entity.setId(null);
         entity.setCreateTime(LocalDateTime.now());
         if (goodsRecordMapper.insert(entity) <= 0) {
             throw new BizRuntimeException(BizErrors.E23000010);

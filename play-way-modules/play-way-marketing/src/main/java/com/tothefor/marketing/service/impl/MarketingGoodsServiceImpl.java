@@ -7,7 +7,6 @@ import com.tothefor.core.util.Condition;
 import com.tothefor.goods.api.GoodsApi;
 import com.tothefor.goods.bo.GoodsBO;
 import com.tothefor.goods.bo.GoodsRecordBO;
-import com.tothefor.goods.bo.GoodsStatusBO;
 import com.tothefor.goods.vo.GoodsIssueStatsVO;
 import com.tothefor.goods.vo.GoodsRecordVO;
 import com.tothefor.goods.vo.GoodsVO;
@@ -19,7 +18,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * 后台道具管理服务实现，所有对道具组件的调用均固定传入默认业务编码。
+ * 后台道具管理服务实现，创建时缺省业务编码回填默认值，更新与操作按实际业务编码执行。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -32,13 +31,8 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
     private final AwardApi awardApi;
 
     @Override
-    public List<GoodsVO> listGoods() {
-        return listGoods(null, null);
-    }
-
-    @Override
-    public List<GoodsVO> listGoods(String keyword, Integer status) {
-        return goodsApi.listGoodsByCondition(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, status);
+    public List<GoodsVO> listGoods(String businessCode, String keyword, Integer status) {
+        return goodsApi.listGoodsByCondition(businessCode, keyword, status);
     }
 
     @Override
@@ -49,30 +43,19 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
     @Override
     public GoodsVO createGoods(GoodsBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
-        bo.setId(null);
-        bo.setGoodsCode(null);
+        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return goodsApi.createGoods(bo);
     }
 
     @Override
-    public GoodsVO updateGoods(Long id, GoodsBO bo) {
+    public GoodsVO updateGoods(GoodsBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        requireOwnedGoods(id);
-        bo.setId(id);
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
-        bo.setGoodsCode(null);
         return goodsApi.updateGoods(bo);
     }
 
     @Override
-    public GoodsVO changeStatus(Long id, Integer status) {
-        Condition.checkNotNull(id, BizErrors.E23000005);
-        GoodsStatusBO bo = new GoodsStatusBO();
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
-        bo.setId(id);
-        bo.setStatus(status);
-        return goodsApi.changeStatus(bo);
+    public int changeStatus(Long id, Integer status) {
+        return goodsApi.updateStatus(id, status);
     }
 
     @Override
@@ -104,14 +87,15 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
     }
 
     @Override
-    public List<GoodsRecordVO> listRecords(String goodsCode, String userId, String changeType, Integer limit) {
-        return goodsApi.listRecords(MarketingConstants.DEFAULT_BUSINESS_CODE, goodsCode, userId, changeType, limit);
+    public List<GoodsRecordVO> listRecords(String businessCode, String goodsCode, String userId,
+                                           String changeType, Integer limit) {
+        return goodsApi.listRecords(businessCode, goodsCode, userId, changeType, limit);
     }
 
     @Override
     public GoodsRecordVO createRecord(GoodsRecordBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        bo.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return goodsApi.createRecord(bo);
     }
 }

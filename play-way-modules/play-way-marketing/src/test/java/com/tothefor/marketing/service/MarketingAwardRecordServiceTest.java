@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * 验证后台发奖记录服务固定业务编码、归属隔离与补发/回滚委派。
+ * 验证后台发奖记录服务固定业务编码、查询归属隔离与补发/回滚委派。
  */
 @ExtendWith(MockitoExtension.class)
 class MarketingAwardRecordServiceTest {
@@ -69,22 +69,27 @@ class MarketingAwardRecordServiceTest {
     }
 
     @Test
-    @DisplayName("补发与回滚先校验归属，跨业务记录拒绝操作")
-    void resendAndRollbackCheckOwnership() {
+    @DisplayName("按 id 读取记录校验归属，跨业务记录拒绝")
+    void getRecordChecksOwnership() {
         when(awardApi.getRecordById(1L)).thenReturn(recordVO("other", 2));
         assertThrows(BizRuntimeException.class, () -> marketingAwardRecordService.getRecord(1L));
-        assertThrows(BizRuntimeException.class, () -> marketingAwardRecordService.resend(1L));
-        assertThrows(BizRuntimeException.class, () -> marketingAwardRecordService.rollback(1L, null));
-        verify(awardApi, never()).resendPrize(anyString(), anyLong());
-        verify(awardApi, never()).rollbackSendPrize(anyLong(), anyString());
 
         when(awardApi.getRecordById(2L)).thenReturn(recordVO(BIZ, 2));
-        when(awardApi.resendPrize(BIZ, 2L)).thenReturn(recordVO(BIZ, 3));
-        when(awardApi.rollbackSendPrize(2L, "后台手动回滚")).thenReturn(true);
+        assertEquals(BIZ, marketingAwardRecordService.getRecord(2L).getBusinessCode());
+    }
 
-        assertEquals(BIZ, marketingAwardRecordService.resend(2L).getBusinessCode());
-        assertEquals(BIZ, marketingAwardRecordService.rollback(2L, "  ").getBusinessCode());
+    @Test
+    @DisplayName("补发与回滚按默认业务编码直接委派，不做多余归属预查询")
+    void resendAndRollbackDelegateWithBusinessCode() {
+        when(awardApi.resendPrize(BIZ, 2L)).thenReturn(recordVO(BIZ, 3));
+        when(awardApi.rollbackSendPrize(BIZ, 2L, "后台手动回滚")).thenReturn(true);
+        when(awardApi.getRecordById(2L)).thenReturn(recordVO(BIZ, 2));
+
+        assertEquals(3, marketingAwardRecordService.resend(2L).getSendStatus());
+        assertEquals(2, marketingAwardRecordService.rollback(2L, "  ").getSendStatus());
+
         verify(awardApi).resendPrize(BIZ, 2L);
-        verify(awardApi).rollbackSendPrize(2L, "后台手动回滚");
+        verify(awardApi).rollbackSendPrize(BIZ, 2L, "后台手动回滚");
+        verify(awardApi, never()).resendPrize(anyString(), eq(1L));
     }
 }

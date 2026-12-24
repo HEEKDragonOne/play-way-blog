@@ -4,7 +4,6 @@ import com.tothefor.award.api.AwardApi;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.goods.api.GoodsApi;
 import com.tothefor.goods.bo.GoodsBO;
-import com.tothefor.goods.bo.GoodsStatusBO;
 import com.tothefor.goods.enums.GoodsTypeEnum;
 import com.tothefor.goods.vo.GoodsVO;
 import com.tothefor.marketing.constant.MarketingConstants;
@@ -25,7 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * 验证后台道具服务所有调用均使用默认业务编码，并做归属隔离。
+ * 验证后台道具服务创建默认值回填、更新透传实际业务编码与归属隔离。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -66,21 +65,32 @@ class MarketingGoodsServiceTest {
     }
 
     @Test
-    @DisplayName("列表查询固定使用默认业务编码")
-    void testListUsesDefaultBusinessCode() {
-        when(goodsApi.listGoodsByCondition(MarketingConstants.DEFAULT_BUSINESS_CODE, null, null))
-                .thenReturn(List.of(goodsVO(MarketingConstants.DEFAULT_BUSINESS_CODE)));
+    @DisplayName("列表查询按传入业务编码透传")
+    void testListPassesThroughBusinessCode() {
+        when(goodsApi.listGoodsByCondition("other-business", "积分", 1))
+                .thenReturn(List.of(goodsVO("other-business")));
 
-        List<GoodsVO> list = marketingGoodsService.listGoods();
+        List<GoodsVO> list = marketingGoodsService.listGoods("other-business", "积分", 1);
 
         assertEquals(1, list.size());
-        verify(goodsApi).listGoodsByCondition("tothefor", null, null);
+        verify(goodsApi).listGoodsByCondition("other-business", "积分", 1);
     }
 
     @Test
-    @DisplayName("新增时覆盖入参业务编码、id 与 goodsCode")
-    void testCreateOverridesBusinessCode() {
+    @DisplayName("记录列表查询按传入业务编码透传")
+    void testListRecordsPassesThroughBusinessCode() {
+        when(goodsApi.listRecords("other-business", "points_10", "u1", "ACQUIRE", 20))
+                .thenReturn(List.of());
+
+        assertTrue(marketingGoodsService.listRecords("other-business", "points_10", "u1", "ACQUIRE", 20).isEmpty());
+        verify(goodsApi).listRecords("other-business", "points_10", "u1", "ACQUIRE", 20);
+    }
+
+    @Test
+    @DisplayName("新增时业务编码为空才回填默认值，保留其余入参不做多余置空")
+    void testCreateDefaultsOnlyWhenBlank() {
         GoodsBO bo = goodsBO();
+        bo.setBusinessCode(null);
         bo.setId(99L);
         when(goodsApi.createGoods(any(GoodsBO.class))).thenReturn(goodsVO("tothefor"));
 
@@ -89,48 +99,49 @@ class MarketingGoodsServiceTest {
         ArgumentCaptor<GoodsBO> captor = ArgumentCaptor.forClass(GoodsBO.class);
         verify(goodsApi).createGoods(captor.capture());
         assertEquals("tothefor", captor.getValue().getBusinessCode());
-        assertNull(captor.getValue().getId());
-        assertNull(captor.getValue().getGoodsCode());
+        assertEquals(99L, captor.getValue().getId());
+        assertEquals("hacked_code", captor.getValue().getGoodsCode());
         assertEquals("10积分", captor.getValue().getGoodsName());
     }
 
     @Test
-    @DisplayName("更新时校验归属并强制默认业务编码")
-    void testUpdateOwnedGoods() {
-        when(goodsApi.getById(7L)).thenReturn(goodsVO("tothefor"));
-        when(goodsApi.updateGoods(any(GoodsBO.class))).thenReturn(goodsVO("tothefor"));
+    @DisplayName("新增时前端已传业务编码则原样保留")
+    void testCreateKeepsPassedBusinessCode() {
+        GoodsBO bo = goodsBO();
+        when(goodsApi.createGoods(any(GoodsBO.class))).thenReturn(goodsVO("other-business"));
+
+        marketingGoodsService.createGoods(bo);
+
+        ArgumentCaptor<GoodsBO> captor = ArgumentCaptor.forClass(GoodsBO.class);
+        verify(goodsApi).createGoods(captor.capture());
+        assertEquals("other-business", captor.getValue().getBusinessCode());
+    }
+
+    @Test
+    @DisplayName("更新时透传前端实际业务编码，不额外查询道具")
+    void testUpdatePassesThroughBusinessCode() {
+        when(goodsApi.updateGoods(any(GoodsBO.class))).thenReturn(goodsVO("other"));
 
         GoodsBO bo = goodsBO();
-        marketingGoodsService.updateGoods(7L, bo);
+        bo.setId(7L);
+        marketingGoodsService.updateGoods(bo);
 
         ArgumentCaptor<GoodsBO> captor = ArgumentCaptor.forClass(GoodsBO.class);
         verify(goodsApi).updateGoods(captor.capture());
         assertEquals(7L, captor.getValue().getId());
-        assertEquals("tothefor", captor.getValue().getBusinessCode());
-        assertNull(captor.getValue().getGoodsCode());
+        assertEquals("other-business", captor.getValue().getBusinessCode());
+        verify(goodsApi, never()).getById(any());
     }
 
     @Test
-    @DisplayName("更新非当前业务的道具 → 拒绝")
-    void testUpdateOtherBusinessRejected() {
-        when(goodsApi.getById(7L)).thenReturn(goodsVO("other"));
+    @DisplayName("状态切换直接按 id 与 status 委派，不做多余查询")
+    void testChangeStatusDelegatesDirectly() {
+        when(goodsApi.updateStatus(7L, 0)).thenReturn(1);
 
-        assertThrows(BizRuntimeException.class, () -> marketingGoodsService.updateGoods(7L, goodsBO()));
-        verify(goodsApi, never()).updateGoods(any());
-    }
+        assertEquals(1, marketingGoodsService.changeStatus(7L, 0));
 
-    @Test
-    @DisplayName("状态切换携带默认业务编码，避免跨业务操作")
-    void testChangeStatusCarriesBusinessCode() {
-        when(goodsApi.changeStatus(any(GoodsStatusBO.class))).thenReturn(goodsVO("tothefor"));
-
-        marketingGoodsService.changeStatus(7L, 0);
-
-        ArgumentCaptor<GoodsStatusBO> captor = ArgumentCaptor.forClass(GoodsStatusBO.class);
-        verify(goodsApi).changeStatus(captor.capture());
-        assertEquals("tothefor", captor.getValue().getBusinessCode());
-        assertEquals(7L, captor.getValue().getId());
-        assertEquals(0, captor.getValue().getStatus());
+        verify(goodsApi).updateStatus(7L, 0);
+        verify(goodsApi, never()).getById(any());
     }
 
     @Test

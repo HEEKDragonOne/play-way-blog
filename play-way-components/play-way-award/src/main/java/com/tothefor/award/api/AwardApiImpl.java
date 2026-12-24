@@ -2,7 +2,6 @@ package com.tothefor.award.api;
 
 import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardPoolBO;
-import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.core.entity.PageResult;
@@ -48,33 +47,18 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public AwardPoolVO getPoolByCode(String businessCode, String poolCode) {
-        return awardPoolService.getByCode(businessCode, poolCode);
-    }
-
-    @Override
-    public List<AwardPoolVO> listPools(String businessCode) {
-        return awardPoolService.listByBusinessCode(businessCode);
-    }
-
-    @Override
-    public List<AwardPoolVO> listAllPools(String businessCode) {
-        return awardPoolService.listAllByBusinessCode(businessCode);
-    }
-
-    @Override
     public List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status) {
         return awardPoolService.listPoolsByCondition(businessCode, keyword, status);
     }
 
     @Override
-    public AwardPoolVO changePoolStatus(AwardPoolStatusBO bo) {
-        return awardPoolService.changeStatus(bo);
+    public int updateStatus(Long id, Integer status) {
+        return awardPoolService.updateStatus(id, status);
     }
 
     @Override
-    public boolean deletePool(Long poolId) {
-        return awardPoolService.deletePool(poolId);
+    public boolean deletePool(String businessCode, Long poolId) {
+        return awardPoolService.deletePool(businessCode, poolId);
     }
 
     @Override
@@ -88,13 +72,8 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public boolean deleteRule(Long ruleId) {
-        return awardRuleService.deleteRule(ruleId);
-    }
-
-    @Override
-    public AwardRuleVO getRuleById(Long ruleId) {
-        return awardRuleService.getRuleById(ruleId);
+    public boolean deleteRule(String businessCode, Long ruleId) {
+        return awardRuleService.deleteRule(businessCode, ruleId);
     }
 
     @Override
@@ -128,18 +107,13 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public boolean isStockAvailable(Long ruleId, int count) {
-        return awardRuleService.isStockAvailable(ruleId, count);
-    }
-
-    @Override
     public List<AwardRecordVO> getUserPrizeRecords(String businessCode, String userId) {
         return awardRuleService.getUserPrizeRecords(businessCode, userId);
     }
 
     @Override
-    public boolean rollbackSendPrize(Long recordId, String reason) {
-        return awardRuleService.rollbackSendPrize(recordId, reason);
+    public boolean rollbackSendPrize(String businessCode, Long recordId, String reason) {
+        return awardRuleService.rollbackSendPrize(businessCode, recordId, reason);
     }
 
     @Override

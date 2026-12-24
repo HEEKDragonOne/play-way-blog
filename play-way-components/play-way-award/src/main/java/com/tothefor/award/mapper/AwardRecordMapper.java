@@ -27,18 +27,6 @@ public interface AwardRecordMapper extends BaseMapper<AwardRecord> {
     List<AwardRecord> selectByUser(@Param("businessCode") String businessCode, @Param("userId") String userId);
 
     /**
-     * 统计某奖池规则的发放次数
-     *
-     * @param businessCode 业务编码
-     * @param poolCode     奖池编码
-     * @param ruleCode     奖池规则编码
-     * @return 发放次数
-     */
-    long countByRule(@Param("businessCode") String businessCode,
-                     @Param("poolCode") String poolCode,
-                     @Param("ruleCode") String ruleCode);
-
-    /**
      * 按发奖限制维度统计成功发放数量
      *
      * @param businessCode 业务编码

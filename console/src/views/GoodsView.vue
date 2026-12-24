@@ -54,6 +54,7 @@ const saving = ref(false)
 const isEdit = computed(() => Boolean(editing.id))
 const editing = reactive({
   id: null,
+  businessCode: null,
   goodsName: '',
   goodsType: 'POINTS',
   goodsValue: 1,
@@ -67,6 +68,7 @@ const editing = reactive({
 function resetForm() {
   Object.assign(editing, {
     id: null,
+    businessCode: null,
     goodsName: '',
     goodsType: 'POINTS',
     goodsValue: 1,
@@ -86,6 +88,7 @@ function openCreate() {
 function openEdit(row) {
   Object.assign(editing, {
     id: row.id,
+    businessCode: row.businessCode || null,
     goodsName: row.goodsName || '',
     goodsType: row.goodsType || 'POINTS',
     goodsValue: row.goodsValue ?? 1,
@@ -139,6 +142,8 @@ function validateForm() {
 async function save() {
   if (!validateForm() || saving.value) return
   const payload = {
+    id: editing.id,
+    businessCode: editing.businessCode,
     goodsName: editing.goodsName.trim(),
     goodsType: editing.goodsType,
     goodsValue: editing.goodsValue,
@@ -151,7 +156,7 @@ async function save() {
   saving.value = true
   try {
     if (isEdit.value) {
-      await blogApi.updateGoods(editing.id, payload)
+      await blogApi.updateGoods(payload)
       message.success('道具已更新')
     } else {
       await blogApi.createGoods(payload)
@@ -288,6 +293,7 @@ async function saveRecord() {
   recordSaving.value = true
   try {
     await blogApi.createGoodsRecord({
+      businessCode: allGoods.value.find((item) => item.goodsCode === recordForm.goodsCode)?.businessCode,
       goodsCode: recordForm.goodsCode,
       userId: recordForm.userId.trim(),
       changeType: recordForm.changeType,

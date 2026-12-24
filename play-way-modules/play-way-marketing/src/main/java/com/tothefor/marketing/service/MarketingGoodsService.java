@@ -9,7 +9,7 @@ import com.tothefor.goods.vo.GoodsVO;
 import java.util.List;
 
 /**
- * 后台道具管理服务：统一以默认业务编码调用道具组件，屏蔽业务编码细节并做归属隔离。
+ * 后台道具管理服务：按实际业务编码调用道具组件，创建时缺省业务编码回填默认值。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -17,20 +17,14 @@ import java.util.List;
 public interface MarketingGoodsService {
 
     /**
-     * 查询当前项目下的全部道具（含已禁用）。
+     * 按业务编码、名称/编码/描述关键字与状态查询道具
      *
+     * @param businessCode 业务编码，必填
+     * @param keyword      关键字，可为空
+     * @param status       状态：1-启用，0-禁用，null-全部
      * @return 道具列表
      */
-    List<GoodsVO> listGoods();
-
-    /**
-     * 按名称/编码/描述关键字与状态查询当前项目下的道具
-     *
-     * @param keyword 关键字，可为空
-     * @param status  状态：1-启用，0-禁用，null-全部
-     * @return 道具列表
-     */
-    List<GoodsVO> listGoods(String keyword, Integer status);
+    List<GoodsVO> listGoods(String businessCode, String keyword, Integer status);
 
     /**
      * 按主键查询当前项目下的道具。
@@ -41,7 +35,7 @@ public interface MarketingGoodsService {
     GoodsVO getGoods(Long id);
 
     /**
-     * 新增道具，业务编码由后端固定为默认业务编码。
+     * 新增道具，业务编码为空时回填默认业务编码。
      *
      * @param bo 道具入参
      * @return 创建后的道具
@@ -49,22 +43,21 @@ public interface MarketingGoodsService {
     GoodsVO createGoods(GoodsBO bo);
 
     /**
-     * 更新当前项目下的道具，业务编码与道具编码不允许被覆盖。
+     * 更新道具，按入参实际业务编码执行。
      *
-     * @param id 道具主键
-     * @param bo 道具入参
+     * @param bo 道具入参，id 指定要更新的道具主键
      * @return 更新后的道具
      */
-    GoodsVO updateGoods(Long id, GoodsBO bo);
+    GoodsVO updateGoods(GoodsBO bo);
 
     /**
-     * 启用或禁用当前项目下的道具。
+     * 按主键启用或禁用道具。
      *
      * @param id     道具主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 状态变更后的道具
+     * @return 影响行数
      */
-    GoodsVO changeStatus(Long id, Integer status);
+    int changeStatus(Long id, Integer status);
 
     /**
      * 删除当前项目下的道具。
@@ -81,20 +74,22 @@ public interface MarketingGoodsService {
     List<GoodsIssueStatsVO> getIssueStats();
 
     /**
-     * 查询当前项目下的道具获取/消耗记录。
+     * 按业务编码查询道具获取/消耗记录。
      *
-     * @param goodsCode  奖品编码，可选
-     * @param userId     用户ID，可选
-     * @param changeType 变动类型 ACQUIRE/CONSUME，可选
-     * @param limit      最大条数，可选
+     * @param businessCode 业务编码，必填
+     * @param goodsCode    奖品编码，可选
+     * @param userId       用户ID，可选
+     * @param changeType   变动类型 ACQUIRE/CONSUME，可选
+     * @param limit        最大条数，可选
      * @return 记录列表
      */
-    List<GoodsRecordVO> listRecords(String goodsCode, String userId, String changeType, Integer limit);
+    List<GoodsRecordVO> listRecords(String businessCode, String goodsCode, String userId,
+                                    String changeType, Integer limit);
 
     /**
-     * 登记当前项目的道具获取/消耗记录。
+     * 登记道具获取/消耗记录，业务编码为空时回填默认业务编码。
      *
-     * @param bo 记录入参，业务编码由服务端固定
+     * @param bo 记录入参
      * @return 创建后的记录
      */
     GoodsRecordVO createRecord(GoodsRecordBO bo);
