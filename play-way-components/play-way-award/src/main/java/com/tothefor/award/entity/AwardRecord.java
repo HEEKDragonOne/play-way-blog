@@ -31,6 +31,10 @@ public class AwardRecord implements Serializable {
     @TableField("business_code")
     private String businessCode;
 
+    /** 来源编码：发起本次发奖的组件/调用方编码（如等级组件编码；直接奖池发奖为 AWARD） */
+    @TableField("source_code")
+    private String sourceCode;
+
     /** 奖池规则编码（pw_award_rule.rule_code） */
     @TableField("rule_code")
     private String ruleCode;

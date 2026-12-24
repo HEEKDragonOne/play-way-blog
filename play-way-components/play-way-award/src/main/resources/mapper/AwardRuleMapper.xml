@@ -73,4 +73,30 @@
           AND pool_code = #{poolCode}
     </delete>
 
+    <select id="searchOptions" resultType="com.tothefor.award.vo.AwardRuleOptionVO">
+        SELECT r.rule_code AS ruleCode,
+               r.pool_code AS poolCode,
+               p.pool_name AS poolName,
+               r.goods_code AS goodsCode,
+               COALESCE(g.goods_name, r.goods_code) AS goodsName
+        FROM pw_award_rule r
+        JOIN pw_award_pool p ON p.business_code = r.business_code
+                            AND p.pool_code = r.pool_code
+        LEFT JOIN pw_goods g ON g.business_code = r.business_code
+                            AND g.goods_code = r.goods_code
+        WHERE r.business_code = #{businessCode}
+          AND r.status = 1
+          AND p.status = 1
+          AND UPPER(r.goods_code) &lt;&gt; 'THANKS'
+          AND COALESCE(UPPER(g.goods_type), '') &lt;&gt; 'THANKS'
+        <if test="keyword != null and keyword != ''">
+            AND (p.pool_name ILIKE CONCAT('%', #{keyword}, '%')
+                 OR COALESCE(g.goods_name, '') ILIKE CONCAT('%', #{keyword}, '%')
+                 OR r.rule_code ILIKE CONCAT('%', #{keyword}, '%')
+                 OR r.goods_code ILIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY p.id DESC, r.id ASC
+        LIMIT #{limit}
+    </select>
+
 </mapper>

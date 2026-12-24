@@ -2,6 +2,7 @@ package com.tothefor.award.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.tothefor.award.entity.AwardRule;
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
@@ -93,4 +94,16 @@ public interface AwardRuleMapper extends BaseMapper<AwardRule> {
      * @return 受影响行数
      */
     int deleteByPoolCode(@Param("businessCode") String businessCode, @Param("poolCode") String poolCode);
+
+    /**
+     * 按关键字搜索可用于等级奖励的奖池规则（仅启用奖池下的启用用户规则，排除系统兜底）
+     *
+     * @param businessCode 业务编码
+     * @param keyword      奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
+     * @param limit        最多返回条数
+     * @return 规则候选项列表
+     */
+    List<AwardRuleOptionVO> searchOptions(@Param("businessCode") String businessCode,
+                                          @Param("keyword") String keyword,
+                                          @Param("limit") int limit);
 }

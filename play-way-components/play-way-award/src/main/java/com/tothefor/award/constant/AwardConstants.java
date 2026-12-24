@@ -30,6 +30,26 @@ public final class AwardConstants {
      */
     public static final long SYSTEM_THANKS_SEND_QUANTITY = 1L;
 
+    /**
+     * 发奖记录默认来源编码：直接通过奖池发奖（非其他组件触发）
+     */
+    public static final String SOURCE_CODE_AWARD = "AWARD";
+
+    /**
+     * 发奖记录来源编码最大长度
+     */
+    public static final int SOURCE_CODE_MAX_LENGTH = 64;
+
+    /**
+     * 奖池规则远程搜索默认返回条数
+     */
+    public static final int RULE_OPTION_DEFAULT_LIMIT = 10;
+
+    /**
+     * 奖池规则远程搜索最大返回条数
+     */
+    public static final int RULE_OPTION_MAX_LIMIT = 50;
+
     private AwardConstants() {
     }
 }

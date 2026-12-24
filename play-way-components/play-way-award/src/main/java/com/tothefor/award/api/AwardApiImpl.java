@@ -7,6 +7,7 @@ import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.award.service.AwardPoolService;
 import com.tothefor.award.service.AwardRuleService;
 import com.tothefor.award.vo.AwardPoolVO;
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.award.vo.AwardRecordVO;
 import lombok.RequiredArgsConstructor;
@@ -132,5 +133,10 @@ public class AwardApiImpl implements AwardApi {
     @Override
     public AwardRecordVO resendPrize(String businessCode, Long recordId) {
         return awardRuleService.resendPrize(businessCode, recordId);
+    }
+
+    @Override
+    public List<AwardRuleOptionVO> searchRuleOptions(String businessCode, String keyword, int limit) {
+        return awardRuleService.searchRuleOptions(businessCode, keyword, limit);
     }
 }

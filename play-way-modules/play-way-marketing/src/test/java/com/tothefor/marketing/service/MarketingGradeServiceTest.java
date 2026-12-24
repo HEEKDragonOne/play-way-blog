@@ -1,5 +1,7 @@
 package com.tothefor.marketing.service;
 
+import com.tothefor.award.api.AwardApi;
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.grade.api.GradeApi;
 import com.tothefor.grade.bo.GradeActivityBO;
@@ -32,6 +34,9 @@ class MarketingGradeServiceTest {
 
     @Mock
     private GradeApi gradeApi;
+
+    @Mock
+    private AwardApi awardApi;
 
     @InjectMocks
     private MarketingGradeServiceImpl marketingGradeService;
@@ -183,5 +188,21 @@ class MarketingGradeServiceTest {
         assertEquals(BIZ, captor.getValue().getBusinessCode());
         assertEquals(GRADE, captor.getValue().getGradeCode());
         verify(gradeApi).deleteLevel(11L);
+    }
+
+    @Test
+    @DisplayName("搜索奖池规则候选项固定使用默认业务编码并透传条数")
+    void searchAwardRulesUsesDefaultBusinessCode() {
+        AwardRuleOptionVO option = new AwardRuleOptionVO();
+        option.setRuleCode("R00000001");
+        option.setPoolName("必中抽奖");
+        option.setGoodsName("10积分");
+        when(awardApi.searchRuleOptions(BIZ, "积分", 10)).thenReturn(List.of(option));
+
+        List<AwardRuleOptionVO> result = marketingGradeService.searchAwardRules("积分", 10);
+
+        assertEquals(1, result.size());
+        assertEquals("R00000001", result.get(0).getRuleCode());
+        verify(awardApi).searchRuleOptions("tothefor", "积分", 10);
     }
 }

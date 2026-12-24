@@ -1,5 +1,7 @@
 package com.tothefor.marketing.service.impl;
 
+import com.tothefor.award.api.AwardApi;
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.util.Condition;
 import com.tothefor.grade.api.GradeApi;
@@ -27,6 +29,7 @@ import java.util.Objects;
 public class MarketingGradeServiceImpl implements MarketingGradeService {
 
     private final GradeApi gradeApi;
+    private final AwardApi awardApi;
 
     @Override
     public List<GradeActivityVO> listActivities() {
@@ -102,6 +105,11 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     public void deleteLevel(Long levelId) {
         requireOwnedLevel(levelId);
         gradeApi.deleteLevel(levelId);
+    }
+
+    @Override
+    public List<AwardRuleOptionVO> searchAwardRules(String keyword, int limit) {
+        return awardApi.searchRuleOptions(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, limit);
     }
 
     /**

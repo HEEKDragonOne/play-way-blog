@@ -1,5 +1,5 @@
 <script setup>
-import { computed, h, onMounted, reactive, ref } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   NButton,
   NCard,
@@ -235,8 +235,10 @@ const drawerVisible = ref(false)
 const activeActivity = ref(null)
 const levelsLoading = ref(false)
 const levels = ref([])
+const RULE_OPTION_LIMIT = 10
 const ruleCodeOptions = ref([])
 const extraRuleOptions = ref([])
+const ruleSearchLoading = ref(false)
 const awardRuleOptions = computed(() => {
   const merged = new Map()
   for (const option of [...ruleCodeOptions.value, ...extraRuleOptions.value]) {
@@ -245,32 +247,51 @@ const awardRuleOptions = computed(() => {
   return Array.from(merged.values())
 })
 
-async function loadRuleOptions() {
-  try {
-    const [pools, goods] = await Promise.all([blogApi.listPools(), blogApi.listGoods()])
-    const goodsByCode = Object.fromEntries((goods || []).map((item) => [item.goodsCode, item]))
-    const poolRules = await Promise.all(
-      (pools || []).filter((pool) => pool.status === 1).map(async (pool) => ({
-        pool,
-        rules: (await blogApi.listPoolRules(pool.id)) || [],
-      })),
-    )
-    ruleCodeOptions.value = poolRules.flatMap(({ pool, rules }) =>
-      rules
-        .filter((rule) =>
-          rule.status === 1
-          && !rule.fallback
-          && rule.goodsType !== 'THANKS'
-          && String(rule.goodsCode || '').toLowerCase() !== 'thanks')
-        .map((rule) => ({
-          label: `${pool.poolName} · ${goodsByCode[rule.goodsCode]?.goodsName || rule.goodsCode} (${rule.ruleCode})`,
-          value: rule.ruleCode,
-        })),
-    )
-  } catch (e) {
-    ruleCodeOptions.value = []
+let ruleSearchTimer = null
+let ruleSearchSeq = 0
+
+function normalizeRuleOption(item) {
+  return {
+    label: `${item.poolName || ''} · ${item.goodsName || item.goodsCode} (${item.ruleCode})`,
+    value: item.ruleCode,
   }
 }
+
+async function fetchAwardRules(keyword = '') {
+  const seq = ++ruleSearchSeq
+  ruleSearchLoading.value = true
+  try {
+    const list = (await blogApi.searchAwardRules(keyword.trim(), RULE_OPTION_LIMIT)) || []
+    if (seq === ruleSearchSeq) {
+      ruleCodeOptions.value = list.map(normalizeRuleOption)
+    }
+  } catch (e) {
+    if (seq === ruleSearchSeq) {
+      ruleCodeOptions.value = []
+    }
+  } finally {
+    if (seq === ruleSearchSeq) {
+      ruleSearchLoading.value = false
+    }
+  }
+}
+
+function handleRuleSearch(query) {
+  if (ruleSearchTimer) clearTimeout(ruleSearchTimer)
+  extraRuleOptions.value = []
+  ruleSearchTimer = setTimeout(() => fetchAwardRules(query || ''), 300)
+}
+
+function handleRuleFocus() {
+  if (ruleSearchTimer) clearTimeout(ruleSearchTimer)
+  if (!ruleCodeOptions.value.length) {
+    fetchAwardRules('')
+  }
+}
+
+onBeforeUnmount(() => {
+  if (ruleSearchTimer) clearTimeout(ruleSearchTimer)
+})
 
 async function loadLevels() {
   if (!activeActivity.value) return
@@ -287,7 +308,7 @@ async function loadLevels() {
 async function openLevels(row) {
   activeActivity.value = row
   drawerVisible.value = true
-  await Promise.all([loadLevels(), loadRuleOptions()])
+  await loadLevels()
 }
 
 const levelModalVisible = ref(false)
@@ -315,18 +336,17 @@ function resetLevelForm() {
 
 function openCreateLevel() {
   resetLevelForm()
+  extraRuleOptions.value = []
   const maxLevel = levels.value.reduce((max, row) => Math.max(max, Number(row.levelId) || 0), 0)
   levelEditing.levelId = maxLevel + 1
   levelEditing.requiredScore = levels.value.length
     ? Math.max(...levels.value.map((row) => Number(row.requiredScore) || 0)) + 100
     : 0
   levelModalVisible.value = true
+  fetchAwardRules('')
 }
 
 function openEditLevel(row) {
-  extraRuleOptions.value = row.awardRuleCode && !ruleCodeOptions.value.some((opt) => opt.value === row.awardRuleCode)
-    ? [{ label: `${row.awardRuleCode}（奖池规则已停用或删除）`, value: row.awardRuleCode }]
-    : []
   Object.assign(levelEditing, {
     id: row.id,
     levelId: row.levelId,
@@ -336,6 +356,11 @@ function openEditLevel(row) {
     awardRuleCode: row.awardRuleCode || null,
   })
   levelModalVisible.value = true
+  fetchAwardRules('').then(() => {
+    extraRuleOptions.value = row.awardRuleCode && !awardRuleOptions.value.some((opt) => opt.value === row.awardRuleCode)
+      ? [{ label: `${row.awardRuleCode}（奖池规则已停用或删除）`, value: row.awardRuleCode }]
+      : []
+  })
 }
 
 async function saveLevel() {
@@ -589,9 +614,13 @@ onMounted(loadData)
             <n-select
               v-model:value="levelEditing.awardRuleCode"
               :options="awardRuleOptions"
+              :loading="ruleSearchLoading"
               filterable
+              remote
               clearable
-              placeholder="从奖池规则中选择，留空表示不发奖"
+              placeholder="输入关键字搜索奖池规则，留空表示不发奖"
+              @search="handleRuleSearch"
+              @focus="handleRuleFocus"
             />
           </n-form-item>
         </div>

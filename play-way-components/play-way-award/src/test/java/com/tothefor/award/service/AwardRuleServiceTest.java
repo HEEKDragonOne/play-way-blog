@@ -3,6 +3,7 @@ package com.tothefor.award.service;
 import com.tothefor.award.bo.AwardPoolBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.bo.AwardSendBO;
+import com.tothefor.award.constant.AwardConstants;
 import com.tothefor.award.entity.AwardPool;
 import com.tothefor.award.entity.AwardRecord;
 import com.tothefor.award.entity.AwardRule;
@@ -16,6 +17,7 @@ import com.tothefor.award.service.strategy.AwardRuleStrategy;
 import com.tothefor.award.service.strategy.ProbabilityRuleStrategy;
 import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.award.vo.AwardRecordVO;
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.service.LockService;
@@ -431,6 +433,37 @@ class AwardRuleServiceTest {
             assertEquals(0, new BigDecimal("50.00").compareTo(captor.getValue().get(1).getProbability()));
             assertEquals(0, new BigDecimal("100.00").compareTo(
                     captor.getValue().get(0).getProbability().add(captor.getValue().get(1).getProbability())));
+        }
+
+        @Test
+        @DisplayName("发奖记录写入来源编码，未传默认 AWARD，超长拒绝")
+        void sendRecordsSourceCode() {
+            lockAcquired();
+            stubTx();
+            when(awardPoolService.getByCode(BIZ, POOL_CODE)).thenReturn(poolVO(1));
+            when(awardRuleMapper.selectByPoolCode(BIZ, POOL_CODE)).thenReturn(defaultRules());
+            when(awardRuleStrategy.select(anyList())).thenReturn(ruleVO(defaultRules().get(0)));
+            when(goodsApi.getByCode(BIZ, GOODS_CODE)).thenReturn(goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS));
+            when(awardRuleMapper.decreaseStock(RULE_ID, 1)).thenReturn(1);
+            when(awardRecordMapper.insert(any(AwardRecord.class))).thenReturn(1);
+
+            AwardSendBO bo = sendBO();
+            bo.setSourceCode(" L00000001 ");
+            AwardRecordVO withSource = awardRuleService.sendByPool(bo);
+            ArgumentCaptor<AwardRecord> captor = ArgumentCaptor.forClass(AwardRecord.class);
+            verify(awardRecordMapper).insert(captor.capture());
+            assertEquals("L00000001", captor.getValue().getSourceCode());
+            assertEquals("L00000001", withSource.getSourceCode());
+
+            clearInvocations(awardRecordMapper);
+            assertEquals(AwardConstants.SOURCE_CODE_AWARD, awardRuleService.sendByPool(sendBO()).getSourceCode());
+            ArgumentCaptor<AwardRecord> defaultCaptor = ArgumentCaptor.forClass(AwardRecord.class);
+            verify(awardRecordMapper).insert(defaultCaptor.capture());
+            assertEquals(AwardConstants.SOURCE_CODE_AWARD, defaultCaptor.getValue().getSourceCode());
+
+            bo.setSourceCode("X".repeat(AwardConstants.SOURCE_CODE_MAX_LENGTH + 1));
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.sendByPool(bo));
+            verify(awardRecordMapper, times(1)).insert(any(AwardRecord.class));
         }
 
         @Test
@@ -1205,6 +1238,41 @@ class AwardRuleServiceTest {
             assertTrue(AwardSendStatusEnum.isEffectiveWin(AwardSendStatusEnum.RESENT.getValue()));
             assertFalse(AwardSendStatusEnum.isEffectiveWin(AwardSendStatusEnum.FAILED.getValue()));
             assertFalse(AwardSendStatusEnum.isEffectiveWin(null));
+        }
+    }
+
+    @Nested
+    @DisplayName("奖池规则远程搜索")
+    class SearchRuleOptions {
+
+        @Test
+        @DisplayName("关键字去空格并限制最大返回条数")
+        void searchTrimsKeywordAndClampsLimit() {
+            AwardRuleOptionVO option = new AwardRuleOptionVO();
+            option.setRuleCode(RULE_CODE);
+            option.setPoolName("必中抽奖");
+            option.setGoodsCode(GOODS_CODE);
+            option.setGoodsName("10积分");
+            when(awardRuleMapper.searchOptions(BIZ, "积分", AwardConstants.RULE_OPTION_MAX_LIMIT))
+                    .thenReturn(Collections.singletonList(option));
+
+            List<AwardRuleOptionVO> result = awardRuleService.searchRuleOptions(BIZ, "  积分  ", 999);
+
+            assertEquals(1, result.size());
+            assertEquals(RULE_CODE, result.get(0).getRuleCode());
+            assertEquals("10积分", result.get(0).getGoodsName());
+            verify(awardRuleMapper).searchOptions(BIZ, "积分", AwardConstants.RULE_OPTION_MAX_LIMIT);
+        }
+
+        @Test
+        @DisplayName("limit 小于 1 时使用默认 10 条，空业务编码拒绝")
+        void searchUsesDefaultLimitAndValidatesBusinessCode() {
+            when(awardRuleMapper.searchOptions(BIZ, null, AwardConstants.RULE_OPTION_DEFAULT_LIMIT))
+                    .thenReturn(Collections.emptyList());
+
+            assertTrue(awardRuleService.searchRuleOptions(BIZ, null, 0).isEmpty());
+            verify(awardRuleMapper).searchOptions(BIZ, null, AwardConstants.RULE_OPTION_DEFAULT_LIMIT);
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.searchRuleOptions(" ", "积分", 10));
         }
     }
 }

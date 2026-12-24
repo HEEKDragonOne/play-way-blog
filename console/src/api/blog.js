@@ -371,4 +371,5 @@ export const blogApi = {
   addGradeLevel: (activityId, data) => request(`/marketing/grades/${activityId}/levels`, { method: 'POST', ...jsonBody(data) }),
   updateGradeLevel: (levelId, data) => request(`/marketing/grades/levels/${levelId}`, { method: 'PUT', ...jsonBody(data) }),
   deleteGradeLevel: (levelId) => request(`/marketing/grades/levels/${levelId}`, { method: 'DELETE' }),
+  searchAwardRules: (keyword, limit = 10) => request(`/marketing/grades/award-rules${buildQuery({ keyword, limit })}`),
 }

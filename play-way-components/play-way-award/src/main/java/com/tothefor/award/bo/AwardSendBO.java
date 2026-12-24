@@ -19,6 +19,9 @@ public class AwardSendBO implements Serializable {
     /** 业务编码 */
     private String businessCode;
 
+    /** 来源编码：发起本次发奖的组件/调用方编码，如等级组件编码；为空时默认 AWARD（直接奖池发奖） */
+    private String sourceCode;
+
     /** 奖池编码，必填 */
     private String poolCode;
 

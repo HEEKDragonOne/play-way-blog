@@ -17,6 +17,7 @@ import com.tothefor.award.service.AwardRuleService;
 import com.tothefor.award.service.strategy.AwardRuleStrategy;
 import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.award.vo.AwardRecordVO;
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
@@ -33,6 +34,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -365,9 +367,10 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Map<String, GoodsVO> goodsMap = loadGoodsMap(bo.getBusinessCode());
         String lockKey = LockKeyUtils.build("sendaward", bo.getBusinessCode(), bo.getPoolCode(), bo.getUserId());
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
+        String sourceCode = resolveSourceCode(bo.getSourceCode());
         try {
             LocalDateTime sendTime = LocalDateTime.now();
-            return transactionTemplate.execute(status -> doSend(bo.getBusinessCode(),
+            return transactionTemplate.execute(status -> doSend(bo.getBusinessCode(), sourceCode,
                     bo.getPoolCode(), bo.getUserId(), sendTime, goodsMap));
         } finally {
             lockService.unlock(lockKey);
@@ -573,10 +576,19 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         }
     }
 
+    @Override
+    public List<AwardRuleOptionVO> searchRuleOptions(String businessCode, String keyword, int limit) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000009);
+        int safeLimit = limit < 1 ? AwardConstants.RULE_OPTION_DEFAULT_LIMIT
+                : Math.min(limit, AwardConstants.RULE_OPTION_MAX_LIMIT);
+        String safeKeyword = Objects.nonNull(keyword) ? keyword.trim() : null;
+        return awardRuleMapper.searchOptions(businessCode, safeKeyword, safeLimit);
+    }
+
     /**
      * 在事务内执行一次奖池发奖
      */
-    private AwardRecordVO doSend(String businessCode, String poolCode,
+    private AwardRecordVO doSend(String businessCode, String sourceCode, String poolCode,
                                  String userId, LocalDateTime now, Map<String, GoodsVO> goodsMap) {
         ensureFallbackRule(businessCode, poolCode, getRules(businessCode, poolCode), goodsMap);
         List<AwardRule> rules = getRules(businessCode, poolCode);
@@ -613,6 +625,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
 
         AwardRecord record = new AwardRecord();
         record.setBusinessCode(businessCode);
+        record.setSourceCode(sourceCode);
         record.setRuleCode(selected.getRuleCode());
         record.setPoolCode(poolCode);
         record.setGoodsCode(selected.getGoodsCode());
@@ -630,8 +643,8 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         record.setPrizeValue((long) sendQuantity);
         awardRecordMapper.insert(record);
 
-        log.info("奖池发奖成功: recordId={}, businessCode={}, poolCode={}, ruleCode={}, fallback={}, needReceive={}, userId={}",
-                record.getId(), businessCode, poolCode, selected.getRuleCode(), usingFallback, needReceive, userId);
+        log.info("奖池发奖成功: recordId={}, businessCode={}, sourceCode={}, poolCode={}, ruleCode={}, fallback={}, needReceive={}, userId={}",
+                record.getId(), businessCode, sourceCode, poolCode, selected.getRuleCode(), usingFallback, needReceive, userId);
         return MapstructUtils.convert(record, AwardRecordVO.class);
     }
 
@@ -901,6 +914,19 @@ public class AwardRuleServiceImpl implements AwardRuleService {
      */
     private String normalizeCode(String code) {
         return Objects.nonNull(code) ? code.trim().toUpperCase(Locale.ROOT) : null;
+    }
+
+    /**
+     * 解析发奖来源编码，未传时默认直接奖池发奖；超长拒绝避免数据库写入失败
+     */
+    private String resolveSourceCode(String sourceCode) {
+        if (!StringUtils.hasText(sourceCode)) {
+            return AwardConstants.SOURCE_CODE_AWARD;
+        }
+        String trimmed = sourceCode.trim();
+        Condition.checkTrue(trimmed.length() <= AwardConstants.SOURCE_CODE_MAX_LENGTH,
+                BizErrors.E23050020.errorCode(), "发奖来源编码长度不能超过 " + AwardConstants.SOURCE_CODE_MAX_LENGTH);
+        return trimmed;
     }
 
     /**

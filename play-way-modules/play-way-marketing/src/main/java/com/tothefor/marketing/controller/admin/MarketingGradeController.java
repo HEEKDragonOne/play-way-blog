@@ -1,5 +1,6 @@
 package com.tothefor.marketing.controller.admin;
 
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.grade.bo.GradeActivityBO;
 import com.tothefor.grade.bo.GradeLevelBO;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -148,5 +150,18 @@ public class MarketingGradeController {
     @DeleteMapping("/levels/{levelId}")
     public void deleteLevel(@PathVariable Long levelId) {
         marketingGradeService.deleteLevel(levelId);
+    }
+
+    /**
+     * 远程搜索可作为升级奖励的奖池规则（默认最多返回 10 条，仅查询启用奖池下的启用用户规则）
+     *
+     * @param keyword 奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
+     * @param limit   最多返回条数，默认 10
+     * @return 规则候选项列表
+     */
+    @GetMapping("/award-rules")
+    public List<AwardRuleOptionVO> searchAwardRules(@RequestParam(required = false) String keyword,
+                                                    @RequestParam(defaultValue = "10") int limit) {
+        return marketingGradeService.searchAwardRules(keyword, limit);
     }
 }

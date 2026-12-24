@@ -27,6 +27,9 @@ public class AwardRecordVO implements Serializable {
     /** 业务编码 */
     private String businessCode;
 
+    /** 来源编码：发起本次发奖的组件/调用方编码（如等级组件编码；直接奖池发奖为 AWARD） */
+    private String sourceCode;
+
     /** 奖池规则编码 */
     private String ruleCode;
 

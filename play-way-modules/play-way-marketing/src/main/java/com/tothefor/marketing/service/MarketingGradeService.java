@@ -1,5 +1,6 @@
 package com.tothefor.marketing.service;
 
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.grade.bo.GradeActivityBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.vo.GradeActivityVO;
@@ -96,4 +97,13 @@ public interface MarketingGradeService {
      * @param levelId 等级项主键
      */
     void deleteLevel(Long levelId);
+
+    /**
+     * 按关键字远程搜索可用于等级升级奖励的奖池规则，业务编码固定为当前项目
+     *
+     * @param keyword 奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
+     * @param limit   最多返回条数，默认 10
+     * @return 规则候选项列表
+     */
+    List<AwardRuleOptionVO> searchAwardRules(String keyword, int limit);
 }

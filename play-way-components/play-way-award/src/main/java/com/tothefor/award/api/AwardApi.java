@@ -5,6 +5,7 @@ import com.tothefor.award.bo.AwardPoolStatusBO;
 import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.award.vo.AwardPoolVO;
+import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.award.vo.AwardRecordVO;
 
@@ -136,7 +137,7 @@ public interface AwardApi {
     /**
      * 按奖池发奖，抽中的奖品不可发时由谢谢参与兜底
      *
-     * @param bo 发奖参数，poolCode 指定奖池
+     * @param bo 发奖参数，poolCode 指定奖池；sourceCode 可指定发起发奖的组件编码，未传默认 AWARD
      * @return 发奖记录
      */
     AwardRecordVO sendByPool(AwardSendBO bo);
@@ -195,4 +196,14 @@ public interface AwardApi {
      * @return 更新后的发奖记录
      */
     AwardRecordVO resendPrize(String businessCode, Long recordId);
+
+    /**
+     * 按关键字远程搜索可作为升级奖励的奖池规则，仅返回启用奖池下的启用用户规则（排除系统兜底）
+     *
+     * @param businessCode 业务编码
+     * @param keyword      奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
+     * @param limit        最多返回条数，小于 1 时用默认值（10），超过上限时按上限截断
+     * @return 规则候选项列表
+     */
+    List<AwardRuleOptionVO> searchRuleOptions(String businessCode, String keyword, int limit);
 }
