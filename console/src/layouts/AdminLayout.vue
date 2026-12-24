@@ -1,5 +1,5 @@
 <script setup>
-import { computed, h, ref, watch } from 'vue'
+import { computed, h, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useWindowSize } from '@vueuse/core'
 import {
@@ -23,6 +23,8 @@ import {
 import {
   ArchiveOutline,
   ChatbubbleEllipsesOutline,
+  ChevronDownOutline,
+  ChevronForwardOutline,
   DiceOutline,
   DocumentTextOutline,
   FolderOutline,
@@ -63,8 +65,7 @@ const drawerVisible = ref(false)
 
 const renderIcon = (icon) => () => h(NIcon, null, { default: () => h(icon) })
 
-const menuOptions = [
-  { label: '仪表盘', key: '/dashboard', icon: renderIcon(GridOutline) },
+const MENU_GROUPS = [
   {
     type: 'group',
     label: '内容管理',
@@ -103,6 +104,50 @@ const menuOptions = [
     ],
   },
 ]
+
+const GROUP_STATE_KEY = 'playway_console_menu_groups'
+
+function readExpandedGroups() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GROUP_STATE_KEY) || '{}')
+    return Object.fromEntries(MENU_GROUPS.map((group) => [group.key, saved[group.key] !== false]))
+  } catch {
+    return Object.fromEntries(MENU_GROUPS.map((group) => [group.key, true]))
+  }
+}
+
+const expandedGroups = reactive(readExpandedGroups())
+
+function toggleGroup(key) {
+  expandedGroups[key] = !expandedGroups[key]
+  localStorage.setItem(GROUP_STATE_KEY, JSON.stringify(expandedGroups))
+}
+
+function menuNodeProps(rawNode) {
+  const group = !app.collapsed && MENU_GROUPS.find((item) => item.key === rawNode.key)
+  return group ? { onClick: () => toggleGroup(group.key), style: 'cursor: pointer;' } : {}
+}
+
+const menuOptions = computed(() => [
+  { label: '仪表盘', key: '/dashboard', icon: renderIcon(GridOutline) },
+  ...MENU_GROUPS.map((group) => {
+    const expanded = app.collapsed || expandedGroups[group.key]
+    return {
+      ...group,
+      label: () => h('div', { class: 'group-toggle' }, [
+        h('span', group.label),
+        app.collapsed
+          ? null
+          : h(NIcon, {
+              size: 14,
+              class: 'group-arrow',
+              component: expanded ? ChevronDownOutline : ChevronForwardOutline,
+            }),
+      ]),
+      children: expanded ? group.children : [],
+    }
+  }),
+])
 
 const activeKey = computed(() => route.meta.activeKey || route.path)
 
@@ -195,6 +240,7 @@ watch(
         :collapsed-width="72"
         :collapsed-icon-size="21"
         :inverted="true"
+        :node-props="menuNodeProps"
         @update:value="handleMenuSelect"
       />
       <div v-if="!app.collapsed" class="sider-status">
@@ -302,6 +348,7 @@ watch(
         :value="activeKey"
         :options="menuOptions"
         :inverted="true"
+        :node-props="menuNodeProps"
         @update:value="handleMenuSelect"
       />
     </n-drawer-content>
@@ -414,13 +461,32 @@ watch(
   border-radius: 8px;
 }
 
-/* 分组标题 */
+/* 分组标题（可点击收缩） */
 .admin-sider :deep(.n-menu-group-title) {
   color: var(--sider-group-label) !important;
   font-size: 11px;
   letter-spacing: 1px;
   font-weight: 600;
   padding-top: 14px;
+  padding-right: 8px;
+}
+
+:deep(.group-toggle) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+:deep(.group-arrow) {
+  opacity: 0.65;
+  flex-shrink: 0;
+  transition: opacity 0.2s ease;
+}
+
+:deep(.n-menu-item-group-title:hover .group-arrow) {
+  opacity: 1;
 }
 
 /* 底部站点状态卡 */
