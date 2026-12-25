@@ -22,6 +22,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionCallback;
 
+import java.time.LocalDateTime;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -85,6 +87,53 @@ class AwardPoolServiceTest {
         verify(awardPoolMapper, never()).update(any(), any());
     }
 
+    @Test
+    @DisplayName("updatePool 按 id 单条更新，不查库、不回查，也不改写业务编码与奖池编码")
+    void updatePoolOnlyById() {
+        when(awardPoolMapper.update(isNull(), any(LambdaUpdateWrapper.class))).thenReturn(1);
+        AwardPoolBO bo = new AwardPoolBO();
+        bo.setId(7L);
+        bo.setBusinessCode("biz");
+        bo.setPoolCode("A00000001");
+        bo.setPoolName("新名称");
+        bo.setStartTime(LocalDateTime.of(2026, 1, 1, 0, 0));
+        bo.setEndTime(LocalDateTime.of(2026, 12, 31, 0, 0));
+        bo.setStatus(1);
+
+        assertEquals(1, awardPoolService.updatePool(bo));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaUpdateWrapper<AwardPool>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
+        verify(awardPoolMapper).update(isNull(), captor.capture());
+        String sqlSegment = captor.getValue().getSqlSet() + " " + captor.getValue().getSqlSegment();
+        assertTrue(sqlSegment.contains("pool_name"));
+        assertTrue(sqlSegment.contains("start_time"));
+        assertTrue(sqlSegment.contains("end_time"));
+        assertTrue(sqlSegment.contains("status"));
+        assertTrue(sqlSegment.contains("update_time"));
+        assertTrue(sqlSegment.contains("id"), "更新条件应包含 id: " + sqlSegment);
+        assertFalse(sqlSegment.contains("business_code"));
+        assertFalse(sqlSegment.contains("pool_code"));
+        verify(awardPoolMapper, never()).selectById(any());
+    }
+
+    @Test
+    @DisplayName("updatePool 校验业务编码、奖池编码与时间区间")
+    void updatePoolInvalidParams() {
+        AwardPoolBO bo = new AwardPoolBO();
+        bo.setId(7L);
+        bo.setPoolCode("A00000001");
+        assertThrows(BizRuntimeException.class, () -> awardPoolService.updatePool(bo));
+        bo.setBusinessCode("biz");
+        bo.setPoolCode(null);
+        assertThrows(BizRuntimeException.class, () -> awardPoolService.updatePool(bo));
+        bo.setPoolCode("A00000001");
+        bo.setStartTime(LocalDateTime.of(2026, 12, 31, 0, 0));
+        bo.setEndTime(LocalDateTime.of(2026, 1, 1, 0, 0));
+        assertThrows(BizRuntimeException.class, () -> awardPoolService.updatePool(bo));
+        verify(awardPoolMapper, never()).update(any(), any());
+    }
+
     private boolean[] stubTxFlag() {
         boolean[] inTx = {false};
         when(transactionApi.execute(any(TransactionCallback.class))).thenAnswer(invocation -> {
@@ -123,7 +172,7 @@ class AwardPoolServiceTest {
     }
 
     @Test
-    @DisplayName("deletePool 仅级联删除在事务内，归属校验与查询在事务外")
+    @DisplayName("deletePool 仅级联删除在事务内，奖池查询在事务外")
     void deletePoolTransactionOnlyCoversWrites() {
         boolean[] inTx = stubTxFlag();
         when(awardPoolMapper.selectById(7L)).thenAnswer(invocation -> {
@@ -138,11 +187,11 @@ class AwardPoolServiceTest {
             assertTrue(inTx[0]);
             return 1;
         });
-        when(awardPoolMapper.deletePool("biz", "A00000001", 7L)).thenAnswer(invocation -> {
+        when(awardPoolMapper.deleteById(7L)).thenAnswer(invocation -> {
             assertTrue(inTx[0]);
             return 1;
         });
 
-        assertTrue(awardPoolService.deletePool("biz", 7L));
+        assertTrue(awardPoolService.deletePool(7L));
     }
 }

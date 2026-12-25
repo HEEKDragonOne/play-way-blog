@@ -1,5 +1,6 @@
 package com.tothefor.award.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.tothefor.award.bo.AwardPoolBO;
 import com.tothefor.award.constant.AwardConstants;
@@ -79,27 +80,32 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     }
 
     /**
-     * 更新奖池，业务编码、奖池编码与创建时间沿用原值；起止时间显式写入，支持单端或双端清空
+     * 按主键更新奖池，业务编码、奖池编码与创建时间沿用原值；起止时间显式写入，支持单端或双端清空
      *
-     * @param bo 奖池更新信息，id 必填
-     * @return 更新后的奖池
+     * @param bo 奖池更新信息，id、businessCode、poolCode 必填
+     * @return 影响行数
      */
     @Override
-    public AwardPoolVO updatePool(AwardPoolBO bo) {
+    public int updatePool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotNull(bo.getId(), BizErrors.E23000005);
+        Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
+        Condition.checkNotBlank(bo.getPoolCode(), BizErrors.E23000003.errorCode(), "奖池编码不能为空");
         if (Objects.nonNull(bo.getStatus())) {
             Condition.checkTrue(bo.getStatus() == 0 || bo.getStatus() == 1,
                     BizErrors.E23050015.errorCode(), "奖池状态只能为 0 或 1");
         }
         validateTimeRange(bo.getStartTime(), bo.getEndTime());
-        AwardPool exist = getEntityById(bo.getId());
-        checkBusinessCode(exist.getBusinessCode(), bo.getBusinessCode());
-        awardPoolMapper.updatePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId(),
-                bo.getPoolName(), bo.getStartTime(), bo.getEndTime(),
-                Objects.nonNull(bo.getStatus()) ? bo.getStatus() : exist.getStatus(),
-                LocalDateTime.now());
-        return MapstructUtils.convert(getEntityById(bo.getId()), AwardPoolVO.class);
+        LambdaUpdateWrapper<AwardPool> update = Wrappers.lambdaUpdate(AwardPool.class)
+                .set(AwardPool::getPoolName, bo.getPoolName())
+                .set(AwardPool::getStartTime, bo.getStartTime())
+                .set(AwardPool::getEndTime, bo.getEndTime())
+                .set(AwardPool::getUpdateTime, LocalDateTime.now())
+                .eq(AwardPool::getId, bo.getId());
+        if (Objects.nonNull(bo.getStatus())) {
+            update.set(AwardPool::getStatus, bo.getStatus());
+        }
+        return awardPoolMapper.update(null, update);
     }
 
     /**
@@ -190,23 +196,12 @@ public class AwardPoolServiceImpl implements AwardPoolService {
      * @return 删除成功返回 true
      */
     @Override
-    public boolean deletePool(String businessCode, Long poolId) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
+    public boolean deletePool(Long poolId) {
         AwardPool exist = getEntityById(poolId);
-        checkBusinessCode(exist.getBusinessCode(), businessCode);
         return transactionApi.execute(status -> {
             awardRuleMapper.deleteByPoolCode(exist.getBusinessCode(), exist.getPoolCode());
-            return awardPoolMapper.deletePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId()) > 0;
+            return awardPoolMapper.deleteById(exist.getId()) > 0;
         });
-    }
-
-    /**
-     * 校验入参业务编码与实体归属一致，避免跨业务误改
-     */
-    private void checkBusinessCode(String expected, String actual) {
-        if (StringUtils.hasText(actual)) {
-            Condition.checkTrue(expected.equals(actual.trim()), BizErrors.E23000007);
-        }
     }
 
     /**

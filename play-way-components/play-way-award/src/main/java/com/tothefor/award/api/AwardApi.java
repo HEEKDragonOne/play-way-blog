@@ -29,12 +29,12 @@ public interface AwardApi {
     AwardPoolVO createPool(AwardPoolBO bo);
 
     /**
-     * 更新奖池
+     * 按主键更新奖池配置
      *
-     * @param bo 奖池更新信息，id 必填
-     * @return 更新后的奖池
+     * @param bo 奖池更新信息，id、businessCode、poolCode 必填
+     * @return 影响行数
      */
-    AwardPoolVO updatePool(AwardPoolBO bo);
+    int updatePool(AwardPoolBO bo);
 
     /**
      * 按 id 查询奖池
@@ -64,13 +64,12 @@ public interface AwardApi {
     int updateStatus(Long id, Integer status);
 
     /**
-     * 删除奖池，并级联清理该奖池下的全部规则；历史发奖记录保留
+     * 按主键删除奖池，并级联清理该奖池下的全部规则；历史发奖记录保留
      *
-     * @param businessCode 业务编码
-     * @param poolId       奖池 id
+     * @param poolId 奖池 id
      * @return 删除成功返回 true
      */
-    boolean deletePool(String businessCode, Long poolId);
+    boolean deletePool(Long poolId);
 
     /**
      * 给奖池添加奖品规则，校验概率总和不超过 100%，可同时配置数量限制与保底抽奖次数

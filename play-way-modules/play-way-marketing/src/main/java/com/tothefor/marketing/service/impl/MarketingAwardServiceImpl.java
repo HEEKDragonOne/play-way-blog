@@ -45,7 +45,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     }
 
     @Override
-    public AwardPoolVO updatePool(AwardPoolBO bo) {
+    public int updatePool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         return awardApi.updatePool(bo);
     }
@@ -57,7 +57,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
 
     @Override
     public boolean deletePool(Long poolId) {
-        return awardApi.deletePool(MarketingConstants.DEFAULT_BUSINESS_CODE, poolId);
+        return awardApi.deletePool(poolId);
     }
 
     @Override

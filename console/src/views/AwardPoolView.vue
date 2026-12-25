@@ -134,11 +134,11 @@ function handleSearch() {
 /* ==================== 奖池新建 / 编辑 ==================== */
 const poolModalVisible = ref(false)
 const poolSaving = ref(false)
-const poolEditing = reactive({ id: null, businessCode: null, poolName: '', timeRange: null, status: 1 })
+const poolEditing = reactive({ id: null, businessCode: null, poolCode: null, poolName: '', timeRange: null, status: 1 })
 const isPoolEdit = computed(() => Boolean(poolEditing.id))
 
 function resetPoolForm() {
-  Object.assign(poolEditing, { id: null, businessCode: null, poolName: '', timeRange: null, status: 1 })
+  Object.assign(poolEditing, { id: null, businessCode: null, poolCode: null, poolName: '', timeRange: null, status: 1 })
 }
 
 function openCreatePool() {
@@ -152,6 +152,7 @@ function openEditPool(row) {
   Object.assign(poolEditing, {
     id: row.id,
     businessCode: row.businessCode || null,
+    poolCode: row.poolCode || null,
     poolName: row.poolName || '',
     timeRange: startTime || endTime ? [startTime, endTime] : null,
     status: row.status ?? 1,
@@ -178,6 +179,7 @@ async function savePool() {
   }
   if (isPoolEdit.value) {
     payload.id = poolEditing.id
+    payload.poolCode = poolEditing.poolCode
   }
   poolSaving.value = true
   try {

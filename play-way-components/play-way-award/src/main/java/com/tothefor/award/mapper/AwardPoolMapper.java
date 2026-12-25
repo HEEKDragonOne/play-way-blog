@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.tothefor.award.entity.AwardPool;
 import org.apache.ibatis.annotations.Param;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -35,23 +34,4 @@ public interface AwardPoolMapper extends BaseMapper<AwardPool> {
     List<AwardPool> selectPoolsByCondition(@Param("businessCode") String businessCode,
                                            @Param("keyword") String keyword,
                                            @Param("status") Integer status);
-
-    /**
-     * 按业务编码 + 奖池编码 + 主键更新奖池配置，显式写入起止时间（可置空）
-     */
-    int updatePool(@Param("businessCode") String businessCode,
-                   @Param("poolCode") String poolCode,
-                   @Param("poolId") Long poolId,
-                   @Param("poolName") String poolName,
-                   @Param("startTime") LocalDateTime startTime,
-                   @Param("endTime") LocalDateTime endTime,
-                   @Param("status") Integer status,
-                   @Param("now") LocalDateTime now);
-
-    /**
-     * 按业务编码 + 奖池编码 + 主键删除奖池
-     */
-    int deletePool(@Param("businessCode") String businessCode,
-                   @Param("poolCode") String poolCode,
-                   @Param("poolId") Long poolId);
 }

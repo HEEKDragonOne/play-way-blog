@@ -72,11 +72,11 @@ public class MarketingAwardPoolController {
      * 编辑奖池，主键由 bo.id 指定。
      *
      * @param bo 奖池入参
-     * @return 更新后的奖池
+     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping
-    public AwardPoolVO update(@RequestBody AwardPoolBO bo) {
+    public int update(@RequestBody AwardPoolBO bo) {
         return marketingAwardService.updatePool(bo);
     }
 

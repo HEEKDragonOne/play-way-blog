@@ -29,21 +29,4 @@
         ORDER BY id DESC
     </select>
 
-    <update id="updatePool">
-        UPDATE pw_award_pool
-        SET pool_name = #{poolName},
-            start_time = #{startTime},
-            end_time = #{endTime},
-            status = #{status},
-            update_time = #{now}
-        <include refid="Pool_Code_Condition"/>
-          AND id = #{poolId}
-    </update>
-
-    <delete id="deletePool">
-        DELETE FROM pw_award_pool
-        <include refid="Pool_Code_Condition"/>
-          AND id = #{poolId}
-    </delete>
-
 </mapper>

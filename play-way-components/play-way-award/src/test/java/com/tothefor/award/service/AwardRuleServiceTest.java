@@ -222,12 +222,12 @@ class AwardRuleServiceTest {
         @DisplayName("删除奖池时级联清理该奖池下全部规则")
         void deletePoolCascadesRules() {
             when(awardPoolMapper.selectById(POOL_ID)).thenReturn(pool(POOL_CODE, 1));
-            when(awardPoolMapper.deletePool(BIZ, POOL_CODE, POOL_ID)).thenReturn(1);
+            when(awardPoolMapper.deleteById(POOL_ID)).thenReturn(1);
 
-            assertTrue(awardPoolServiceImpl.deletePool(BIZ, POOL_ID));
+            assertTrue(awardPoolServiceImpl.deletePool(POOL_ID));
 
             verify(awardRuleMapper).deleteByPoolCode(BIZ, POOL_CODE);
-            verify(awardPoolMapper).deletePool(BIZ, POOL_CODE, POOL_ID);
+            verify(awardPoolMapper).deleteById(POOL_ID);
         }
 
         @Test

@@ -41,12 +41,12 @@ public interface MarketingAwardService {
     AwardPoolVO createPool(AwardPoolBO bo);
 
     /**
-     * 更新当前项目下的奖池，业务编码与奖池编码不允许被覆盖，主键由 bo.id 指定。
+     * 按主键更新奖池，业务编码与奖池编码不允许被覆盖，主键由 bo.id 指定。
      *
      * @param bo 奖池入参
-     * @return 更新后的奖池
+     * @return 影响行数
      */
-    AwardPoolVO updatePool(AwardPoolBO bo);
+    int updatePool(AwardPoolBO bo);
 
     /**
      * 按主键启用或禁用奖池。

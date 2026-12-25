@@ -114,9 +114,9 @@ class MarketingAwardServiceTest {
         bo.setId(1L);
         bo.setBusinessCode("other");
         bo.setPoolCode("HACKED");
-        when(awardApi.updatePool(any(AwardPoolBO.class))).thenReturn(poolVO(BIZ));
+        when(awardApi.updatePool(any(AwardPoolBO.class))).thenReturn(1);
 
-        marketingAwardService.updatePool(bo);
+        assertEquals(1, marketingAwardService.updatePool(bo));
 
         ArgumentCaptor<AwardPoolBO> captor = ArgumentCaptor.forClass(AwardPoolBO.class);
         verify(awardApi).updatePool(captor.capture());
@@ -126,12 +126,12 @@ class MarketingAwardServiceTest {
     }
 
     @Test
-    @DisplayName("删除当前项目奖池直接按默认业务编码委派")
+    @DisplayName("删除奖池直接按主键委派，不附加业务编码")
     void deleteOwnedPool() {
-        when(awardApi.deletePool(BIZ, 1L)).thenReturn(true);
+        when(awardApi.deletePool(1L)).thenReturn(true);
 
         assertTrue(marketingAwardService.deletePool(1L));
-        verify(awardApi).deletePool(BIZ, 1L);
+        verify(awardApi).deletePool(1L);
         verify(awardApi, never()).getPoolById(anyLong());
     }
 

@@ -37,7 +37,7 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public AwardPoolVO updatePool(AwardPoolBO bo) {
+    public int updatePool(AwardPoolBO bo) {
         return awardPoolService.updatePool(bo);
     }
 
@@ -57,8 +57,8 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public boolean deletePool(String businessCode, Long poolId) {
-        return awardPoolService.deletePool(businessCode, poolId);
+    public boolean deletePool(Long poolId) {
+        return awardPoolService.deletePool(poolId);
     }
 
     @Override
