@@ -46,7 +46,6 @@
             status = #{status},
             update_time = #{now}
         <include refid="Rule_Code_Condition"/>
-          AND id = #{ruleId}
     </update>
 
     <update id="decreaseStock">
@@ -54,24 +53,13 @@
         SET remain_stock = remain_stock - #{count},
             update_time = NOW()
         <include refid="Rule_Code_Condition"/>
-          AND id = #{ruleId}
           AND remain_stock != -1
           AND remain_stock <![CDATA[>=]]> #{count}
-    </update>
-
-    <update id="returnStock">
-        UPDATE pw_award_rule
-        SET remain_stock = remain_stock + #{count},
-            update_time = NOW()
-        <include refid="Rule_Code_Condition"/>
-          AND id = #{ruleId}
-          AND remain_stock != -1
     </update>
 
     <delete id="deleteByCode">
         DELETE FROM pw_award_rule
         <include refid="Rule_Code_Condition"/>
-          AND id = #{ruleId}
     </delete>
 
     <delete id="deleteByPoolCode">

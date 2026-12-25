@@ -142,24 +142,6 @@ function confirmResend(row) {
   })
 }
 
-function confirmRollback(row) {
-  dialog.warning({
-    title: '回滚发奖记录',
-    content: `确定回滚记录 #${row.id}「${row.prizeName || row.goodsCode}」吗？将置为发放失败并补回库存（仅待发放记录可回滚）。`,
-    positiveText: '回滚',
-    negativeText: '取消',
-    onPositiveClick: async () => {
-      try {
-        await blogApi.rollbackAwardRecord(row.id)
-        message.success('已回滚')
-        await loadData()
-      } catch (e) {
-        message.error(e.message || '回滚失败')
-      }
-    },
-  })
-}
-
 const columns = [
   { title: 'ID', key: 'id' },
   {
@@ -222,10 +204,7 @@ const columns = [
       default: () => row.sendStatus === 2
         ? [h(NButton, { size: 'tiny', quaternary: true, type: 'primary', onClick: () => confirmResend(row) },
             { default: () => '补发' })]
-        : row.sendStatus === 0
-          ? [h(NButton, { size: 'tiny', quaternary: true, type: 'error', onClick: () => confirmRollback(row) },
-              { default: () => '回滚' })]
-          : [h('span', { style: 'font-size:12px;color:var(--text-3);' }, '-')],
+        : [h('span', { style: 'font-size:12px;color:var(--text-3);' }, '-')],
     }),
   },
 ]
@@ -235,7 +214,7 @@ onMounted(loadData)
 
 <template>
   <div class="page">
-    <PageHeader title="发奖记录" description="按业务、来源与奖池/规则编码查看各组件触发的奖品发放记录，支持失败记录补发与待发放记录回滚" />
+    <PageHeader title="发奖记录" description="按业务、来源与奖池/规则编码查看各组件触发的奖品发放记录，支持失败记录补发" />
 
     <n-card :bordered="false" class="page-card">
       <div class="toolbar">

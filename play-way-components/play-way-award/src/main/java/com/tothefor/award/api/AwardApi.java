@@ -3,7 +3,6 @@ package com.tothefor.award.api;
 import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardPoolBO;
 import com.tothefor.award.bo.AwardRuleBO;
-import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.award.vo.AwardRuleOptionVO;
 import com.tothefor.award.vo.AwardRuleVO;
@@ -90,11 +89,10 @@ public interface AwardApi {
     /**
      * 删除用户配置的奖品规则，系统兜底规则不可删除
      *
-     * @param businessCode 业务编码
-     * @param ruleId       规则 id
+     * @param ruleId 规则 id
      * @return 是否删除成功
      */
-    boolean deleteRule(String businessCode, Long ruleId);
+    boolean deleteRule(Long ruleId);
 
     /**
      * 按业务编码与规则编码查询奖池规则（区分不同业务与奖池规则）
@@ -135,10 +133,13 @@ public interface AwardApi {
     /**
      * 按奖池发奖，抽中的奖品不可发时由谢谢参与兜底
      *
-     * @param bo 发奖参数，poolCode 指定奖池；sourceCode 可指定发起发奖的组件编码，未传默认 AWARD
+     * @param businessCode 业务编码
+     * @param poolCode     奖池编码
+     * @param userId       用户 ID
+     * @param sourceCode   来源编码：发起本次发奖的组件/调用方编码（如等级组件编码），为空时默认 AWARD
      * @return 发奖记录
      */
-    AwardRecordVO sendByPool(AwardSendBO bo);
+    AwardRecordVO sendByPool(String businessCode, String poolCode, String userId, String sourceCode);
 
     /**
      * 扣减规则库存，库存为 -1 时视为无限、直接成功
@@ -159,33 +160,23 @@ public interface AwardApi {
     List<AwardRecordVO> getUserPrizeRecords(String businessCode, String userId);
 
     /**
-     * 回滚发奖记录，恢复库存并更新记录状态为发放失败
-     *
-     * @param businessCode 业务编码
-     * @param recordId     发奖记录 id
-     * @param reason       回滚原因
-     * @return 回滚是否成功，记录不存在时抛异常
-     */
-    boolean rollbackSendPrize(String businessCode, Long recordId, String reason);
-
-    /**
      * 用户手动领取已中奖待发放的奖品（0 → 1）
      *
      * @param businessCode 业务编码
      * @param userId       用户 id
      * @param recordId     发奖记录 id
-     * @return 更新后的发奖记录
+     * @return 是否领取成功
      */
-    AwardRecordVO receivePrize(String businessCode, String userId, Long recordId);
+    boolean receivePrize(String businessCode, String userId, Long recordId);
 
     /**
      * 补发发放失败的记录（2 → 3），重新扣减库存
      *
      * @param businessCode 业务编码
      * @param recordId     发奖记录 id
-     * @return 更新后的发奖记录
+     * @return 是否补发成功
      */
-    AwardRecordVO resendPrize(String businessCode, Long recordId);
+    boolean resendPrize(String businessCode, Long recordId);
 
     /**
      * 按关键字远程搜索可作为升级奖励的奖池规则，仅返回启用奖池下的启用用户规则（排除系统兜底）

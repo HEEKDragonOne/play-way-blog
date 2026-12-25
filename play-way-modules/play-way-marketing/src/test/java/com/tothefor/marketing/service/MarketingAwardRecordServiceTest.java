@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * 验证后台发奖记录服务固定业务编码、查询归属隔离与补发/回滚委派。
+ * 验证后台发奖记录服务固定业务编码、查询归属隔离与补发委派。
  */
 @ExtendWith(MockitoExtension.class)
 class MarketingAwardRecordServiceTest {
@@ -79,17 +79,13 @@ class MarketingAwardRecordServiceTest {
     }
 
     @Test
-    @DisplayName("补发与回滚按默认业务编码直接委派，不做多余归属预查询")
-    void resendAndRollbackDelegateWithBusinessCode() {
-        when(awardApi.resendPrize(BIZ, 2L)).thenReturn(recordVO(BIZ, 3));
-        when(awardApi.rollbackSendPrize(BIZ, 2L, "后台手动回滚")).thenReturn(true);
-        when(awardApi.getRecordById(2L)).thenReturn(recordVO(BIZ, 2));
+    @DisplayName("补发按默认业务编码直接委派，不做多余归属预查询")
+    void resendDelegateWithBusinessCode() {
+        when(awardApi.resendPrize(BIZ, 2L)).thenReturn(true);
 
-        assertEquals(3, marketingAwardRecordService.resend(2L).getSendStatus());
-        assertEquals(2, marketingAwardRecordService.rollback(2L, "  ").getSendStatus());
+        assertTrue(marketingAwardRecordService.resend(2L));
 
         verify(awardApi).resendPrize(BIZ, 2L);
-        verify(awardApi).rollbackSendPrize(BIZ, 2L, "后台手动回滚");
         verify(awardApi, never()).resendPrize(anyString(), eq(1L));
     }
 }

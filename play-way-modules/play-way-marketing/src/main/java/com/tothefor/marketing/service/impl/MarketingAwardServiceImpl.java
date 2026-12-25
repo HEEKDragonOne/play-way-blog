@@ -83,7 +83,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
 
     @Override
     public void deleteRule(Long ruleId) {
-        awardApi.deleteRule(MarketingConstants.DEFAULT_BUSINESS_CODE, ruleId);
+        awardApi.deleteRule(ruleId);
     }
 
     @Override

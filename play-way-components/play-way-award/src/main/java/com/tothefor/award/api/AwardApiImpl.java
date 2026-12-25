@@ -3,7 +3,6 @@ package com.tothefor.award.api;
 import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardPoolBO;
 import com.tothefor.award.bo.AwardRuleBO;
-import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.core.entity.PageResult;
 import com.tothefor.award.service.AwardPoolService;
 import com.tothefor.award.service.AwardRuleService;
@@ -72,8 +71,8 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public boolean deleteRule(String businessCode, Long ruleId) {
-        return awardRuleService.deleteRule(businessCode, ruleId);
+    public boolean deleteRule(Long ruleId) {
+        return awardRuleService.deleteRule(ruleId);
     }
 
     @Override
@@ -97,8 +96,8 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public AwardRecordVO sendByPool(AwardSendBO bo) {
-        return awardRuleService.sendByPool(bo);
+    public AwardRecordVO sendByPool(String businessCode, String poolCode, String userId, String sourceCode) {
+        return awardRuleService.sendByPool(businessCode, poolCode, userId, sourceCode);
     }
 
     @Override
@@ -112,17 +111,12 @@ public class AwardApiImpl implements AwardApi {
     }
 
     @Override
-    public boolean rollbackSendPrize(String businessCode, Long recordId, String reason) {
-        return awardRuleService.rollbackSendPrize(businessCode, recordId, reason);
-    }
-
-    @Override
-    public AwardRecordVO receivePrize(String businessCode, String userId, Long recordId) {
+    public boolean receivePrize(String businessCode, String userId, Long recordId) {
         return awardRuleService.receivePrize(businessCode, userId, recordId);
     }
 
     @Override
-    public AwardRecordVO resendPrize(String businessCode, Long recordId) {
+    public boolean resendPrize(String businessCode, Long recordId) {
         return awardRuleService.resendPrize(businessCode, recordId);
     }
 

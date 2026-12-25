@@ -32,16 +32,7 @@ public interface MarketingAwardRecordService {
      * 补发发放失败的记录（2 → 3）
      *
      * @param recordId 发奖记录 id
-     * @return 补发后的发奖记录
+     * @return 是否补发成功
      */
-    AwardRecordVO resend(Long recordId);
-
-    /**
-     * 回滚发奖记录：置为发放失败并补回库存
-     *
-     * @param recordId 发奖记录 id
-     * @param reason   回滚原因，为空时使用默认原因
-     * @return 回滚后的发奖记录
-     */
-    AwardRecordVO rollback(Long recordId, String reason);
+    boolean resend(Long recordId);
 }

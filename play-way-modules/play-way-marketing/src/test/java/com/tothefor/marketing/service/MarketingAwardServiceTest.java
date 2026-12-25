@@ -198,7 +198,7 @@ class MarketingAwardServiceTest {
         verify(awardApi).updateRule(captor.capture());
         assertEquals("other", captor.getValue().getBusinessCode());
         assertEquals("HACKED", captor.getValue().getPoolCode());
-        verify(awardApi).deleteRule(BIZ, 10L);
+        verify(awardApi).deleteRule(10L);
     }
 
     @Test

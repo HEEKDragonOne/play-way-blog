@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.bo.AwardRuleBO;
-import com.tothefor.award.bo.AwardSendBO;
 import com.tothefor.award.constant.AwardConstants;
 import com.tothefor.award.entity.AwardRecord;
 import com.tothefor.award.entity.AwardRule;
@@ -43,12 +42,15 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * 奖池规则与发奖服务实现：统一按奖池概率发放，用户配置概率总和不超过 100%，
@@ -135,9 +137,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Condition.checkTrue(Objects.nonNull(goods.getStatus()) && goods.getStatus() == 1,
                 BizErrors.E23050004.errorCode(), "奖品定义已禁用: " + bo.getGoodsCode());
 
-        String lockKey = LockKeyUtils.build("awardrule", bo.getBusinessCode(), bo.getPoolCode());
-        Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
-        try {
+        return withPoolEditExclusive(bo.getBusinessCode(), bo.getPoolCode(), () -> {
             List<AwardRule> existing = getRules(bo.getBusinessCode(), bo.getPoolCode());
             Map<String, GoodsVO> goodsMap = loadGoodsMap(bo.getBusinessCode());
             for (AwardRule rule : existing) {
@@ -152,17 +152,9 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             int finalStock = Objects.nonNull(bo.getStock()) ? bo.getStock() : STOCK_UNLIMITED;
             Condition.checkTrue(finalStock == STOCK_UNLIMITED || finalStock >= 0,
                     BizErrors.E23050020.errorCode(), "库存必须为 -1（不限）或非负数");
-            String ruleCode = bo.getRuleCode();
-            if (!StringUtils.hasText(ruleCode)) {
-                ruleCode = BizCodeUtils.ruleCode();
-            } else {
-                ruleCode = ruleCode.trim();
-                Condition.checkTrue(Objects.isNull(awardRuleMapper.selectByRuleCode(bo.getBusinessCode(), ruleCode)),
-                        BizErrors.E23050020.errorCode(), "奖池规则编码已存在: " + ruleCode);
-            }
             LocalDateTime now = LocalDateTime.now();
             AwardRule entity = MapstructUtils.convert(bo, AwardRule.class);
-            entity.setRuleCode(ruleCode);
+            entity.setRuleCode(BizCodeUtils.ruleCode());
             entity.setProbability(probability);
             entity.setStock(finalStock);
             entity.setRemainStock(finalStock);
@@ -175,13 +167,9 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             entity.setStatus(Objects.nonNull(bo.getStatus()) ? bo.getStatus() : 1);
             entity.setCreateTime(now);
             entity.setUpdateTime(now);
-            return transactionApi.execute(status -> {
-                awardRuleMapper.insert(entity);
-                return MapstructUtils.convert(entity, AwardRuleVO.class);
-            });
-        } finally {
-            lockService.unlock(lockKey);
-        }
+            awardRuleMapper.insert(entity);
+            return MapstructUtils.convert(entity, AwardRuleVO.class);
+        });
     }
 
     /**
@@ -240,9 +228,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         int newStock = Objects.nonNull(bo.getStock()) ? bo.getStock() : Objects.requireNonNullElse(exist.getStock(), STOCK_UNLIMITED);
         int newRemainStock = resolveUpdatedRemainStock(exist, newStock);
 
-        String lockKey = LockKeyUtils.build("awardrule", exist.getBusinessCode(), exist.getPoolCode());
-        Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
-        try {
+        return withPoolEditExclusive(exist.getBusinessCode(), exist.getPoolCode(), () -> {
             List<AwardRule> rules = getRules(exist.getBusinessCode(), exist.getPoolCode());
             BigDecimal others = BigDecimal.ZERO;
             for (AwardRule rule : rules) {
@@ -253,13 +239,10 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             }
             Condition.checkTrue(others.add(newProbability).compareTo(HUNDRED) <= 0,
                     BizErrors.E23050020.errorCode(), "奖池内奖品概率总和不能超过100%");
-            transactionApi.execute(status -> {
-                awardRuleMapper.updateRule(exist.getBusinessCode(), exist.getPoolCode(), exist.getRuleCode(),
-                        exist.getId(), newProbability, newStock, newRemainStock,
-                        limitScope, limitPeriod, limitCount, guaranteeScope, guaranteeCount,
-                        newNeedReceive, newStatus, LocalDateTime.now());
-                return null;
-            });
+            awardRuleMapper.updateRule(exist.getBusinessCode(), exist.getPoolCode(), exist.getRuleCode(),
+                    newProbability, newStock, newRemainStock,
+                    limitScope, limitPeriod, limitCount, guaranteeScope, guaranteeCount,
+                    newNeedReceive, newStatus, LocalDateTime.now());
             List<AwardRule> refreshed = getRules(exist.getBusinessCode(), exist.getPoolCode());
             for (AwardRuleVO vo : toVOWithFallbackProbability(refreshed, goodsMap)) {
                 if (exist.getId().equals(vo.getId())) {
@@ -267,9 +250,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 }
             }
             throw new BizRuntimeException(BizErrors.E23050001);
-        } finally {
-            lockService.unlock(lockKey);
-        }
+        });
     }
 
     /**
@@ -292,17 +273,16 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     }
 
     @Override
-    public boolean deleteRule(String businessCode, Long ruleId) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
+    public boolean deleteRule(Long ruleId) {
         Condition.checkNotNull(ruleId, BizErrors.E23050006);
         AwardRule exist = awardRuleMapper.selectById(ruleId);
         Condition.checkNotNull(exist, BizErrors.E23050001);
-        checkBusinessCode(exist.getBusinessCode(), businessCode);
         Map<String, GoodsVO> goodsMap = loadGoodsMap(exist.getBusinessCode());
         Condition.checkTrue(!isFallback(exist, goodsMap),
                 BizErrors.E23050020.errorCode(), "系统默认谢谢参与规则不允许删除");
-        return awardRuleMapper.deleteByCode(exist.getBusinessCode(), exist.getPoolCode(),
-                exist.getRuleCode(), exist.getId()) > 0;
+        return withPoolEditExclusive(exist.getBusinessCode(), exist.getPoolCode(),
+                () -> awardRuleMapper.deleteByCode(exist.getBusinessCode(), exist.getPoolCode(),
+                        exist.getRuleCode()) > 0);
     }
 
     @Override
@@ -317,15 +297,14 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     }
 
     @Override
-    public AwardRecordVO sendByPool(AwardSendBO bo) {
-        Condition.checkNotNull(bo, BizErrors.E23000004);
-        Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
-        Condition.checkNotBlank(bo.getPoolCode(), BizErrors.E23000003);
-        Condition.checkNotBlank(bo.getUserId(), BizErrors.E23000009);
+    public AwardRecordVO sendByPool(String businessCode, String poolCode, String userId, String sourceCode) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
+        Condition.checkNotBlank(poolCode, BizErrors.E23000003);
+        Condition.checkNotBlank(userId, BizErrors.E23000009);
 
-        AwardPoolVO pool = awardPoolService.getByCode(bo.getBusinessCode(), bo.getPoolCode());
+        AwardPoolVO pool = awardPoolService.getByCode(businessCode, poolCode);
         Condition.checkTrue(Objects.nonNull(pool.getStatus()) && pool.getStatus() == 1,
-                BizErrors.E23050015.errorCode(), "奖池已禁用: " + bo.getPoolCode());
+                BizErrors.E23050015.errorCode(), "奖池已禁用: " + poolCode);
         LocalDateTime now = LocalDateTime.now();
         if (Objects.nonNull(pool.getStartTime()) && now.isBefore(pool.getStartTime())) {
             throw new BizRuntimeException(BizErrors.E23050011.errorCode(), "奖池尚未生效");
@@ -334,18 +313,18 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             throw new BizRuntimeException(BizErrors.E23050012.errorCode(), "奖池已过期");
         }
 
-        Map<String, GoodsVO> goodsMap = loadGoodsMap(bo.getBusinessCode());
+        Map<String, GoodsVO> goodsMap = loadGoodsMap(businessCode);
         // 锁 Key 带业务编码 + 奖池编码 + 用户编码，不同组件/奖池互不干扰
-        String lockKey = LockKeyUtils.build("sendaward", bo.getBusinessCode(), bo.getPoolCode(), bo.getUserId());
+        String lockKey = LockKeyUtils.build("sendaward", businessCode, poolCode, userId);
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
-        String sourceCode = resolveSourceCode(bo.getSourceCode());
+        String resolvedSourceCode = resolveSourceCode(sourceCode);
         try {
-            // 兜底规则补建放到发奖事务外并先提交，避免事务内拿锁、锁在事务提交前释放
-            ensureFallbackRule(bo.getBusinessCode(), bo.getPoolCode(),
-                    getRules(bo.getBusinessCode(), bo.getPoolCode()), goodsMap);
+            // 兜底规则补建
+            ensureFallbackRule(businessCode, poolCode,
+                    getRules(businessCode, poolCode), goodsMap);
             LocalDateTime sendTime = LocalDateTime.now();
-            return transactionApi.execute(status -> doSend(bo.getBusinessCode(), sourceCode,
-                    bo.getPoolCode(), bo.getUserId(), sendTime, goodsMap));
+            return transactionApi.execute(status -> doSend(businessCode, resolvedSourceCode,
+                    poolCode, userId, sendTime, goodsMap));
         } finally {
             lockService.unlock(lockKey);
         }
@@ -372,7 +351,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             return true;
         }
         int affected = awardRuleMapper.decreaseStock(rule.getBusinessCode(), rule.getPoolCode(),
-                rule.getRuleCode(), rule.getId(), count);
+                rule.getRuleCode(), count);
         if (affected == 0) {
             log.warn("扣减库存失败（库存不足）: businessCode={}, poolCode={}, ruleCode={}, count={}",
                     rule.getBusinessCode(), rule.getPoolCode(), rule.getRuleCode(), count);
@@ -388,62 +367,8 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return MapstructUtils.convert(awardRecordMapper.selectByUser(businessCode, userId), AwardRecordVO.class);
     }
 
-    /**
-     * 回滚发奖记录：仅允许对「已中奖待发放(0)」记录回滚，置为失败并补回库存；
-     * 已发放(1)/已补发(3)代表权益已下发不可回滚，谢谢参与兜底记录不允许回滚。
-     */
     @Override
-    public boolean rollbackSendPrize(String businessCode, Long recordId, String reason) {
-        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
-        Condition.checkNotNull(recordId, BizErrors.E23050008);
-        Condition.checkNotBlank(reason, BizErrors.E23050009);
-
-        AwardRecord record = awardRecordMapper.selectById(recordId);
-        Condition.checkNotNull(record, BizErrors.E23050013.errorCode(), "发奖记录不存在: " + recordId);
-        checkBusinessCode(record.getBusinessCode(), businessCode);
-        Map<String, GoodsVO> goodsMap = loadGoodsMap(record.getBusinessCode());
-        Condition.checkTrue(!isFallbackByCode(record.getGoodsCode(), goodsMap)
-                        && GoodsTypeEnum.THANKS != record.getPrizeType(),
-                BizErrors.E23050020.errorCode(), "谢谢参与记录不支持回滚");
-        if (AwardSendStatusEnum.FAILED.getValue() == statusValue(record.getSendStatus())) {
-            log.warn("发奖记录已为发放失败，跳过重复补回库存: recordId={}, reason={}", recordId, reason);
-            return true;
-        }
-        Condition.checkTrue(AwardSendStatusEnum.PENDING.getValue() == statusValue(record.getSendStatus()),
-                BizErrors.E23050020.errorCode(), "仅待发放的记录支持回滚，已发放权益不可回滚");
-
-        AwardRule rule = awardRuleMapper.selectByRuleCode(record.getBusinessCode(), record.getRuleCode());
-        int sendQuantity = resolveSendQuantity(record.getPrizeValue());
-        return transactionApi.execute(status -> {
-            int affected = awardRecordMapper.updateSendStatus(record.getBusinessCode(), record.getSourceCode(),
-                    record.getPoolCode(), record.getRuleCode(), recordId,
-                    AwardSendStatusEnum.PENDING.getValue(), AwardSendStatusEnum.FAILED.getValue(),
-                    null, LocalDateTime.now());
-            Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，回滚失败");
-
-            if (Objects.nonNull(rule)) {
-                int returned = awardRuleMapper.returnStock(rule.getBusinessCode(), rule.getPoolCode(),
-                        rule.getRuleCode(), rule.getId(), sendQuantity);
-                if (returned > 0) {
-                    log.info("发奖失败，已补回库存: businessCode={}, sourceCode={}, poolCode={}, ruleCode={}",
-                            record.getBusinessCode(), record.getSourceCode(), record.getPoolCode(), record.getRuleCode());
-                } else if (Objects.nonNull(rule.getRemainStock()) && rule.getRemainStock() == STOCK_UNLIMITED) {
-                    log.info("补回库存跳过：无限库存: ruleCode={}", record.getRuleCode());
-                } else {
-                    log.warn("补回库存跳过：库存状态异常: ruleCode={}, remainStock={}",
-                            record.getRuleCode(), rule.getRemainStock());
-                }
-            } else {
-                log.warn("补回库存跳过：规则已不存在: ruleCode={}", record.getRuleCode());
-            }
-            log.warn("发奖回滚: recordId={}, businessCode={}, sourceCode={}, reason={}",
-                    recordId, record.getBusinessCode(), record.getSourceCode(), reason);
-            return true;
-        });
-    }
-
-    @Override
-    public AwardRecordVO receivePrize(String businessCode, String userId, Long recordId) {
+    public boolean receivePrize(String businessCode, String userId, Long recordId) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotBlank(userId, BizErrors.E23000009);
         Condition.checkNotNull(recordId, BizErrors.E23050008);
@@ -463,23 +388,19 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             Condition.checkTrue(AwardSendStatusEnum.PENDING.getValue() == statusValue(latest.getSendStatus()),
                     BizErrors.E23050003.errorCode(), "该奖品无需领取或已领取");
             LocalDateTime now = LocalDateTime.now();
-            int affected = awardRecordMapper.updateSendStatus(latest.getBusinessCode(), latest.getSourceCode(),
-                    latest.getPoolCode(), latest.getRuleCode(), latest.getId(),
+            int affected = awardRecordMapper.updateSendStatus(latest.getId(),
                     AwardSendStatusEnum.PENDING.getValue(), AwardSendStatusEnum.SENT.getValue(), now, now);
             Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，领取失败");
-            latest.setSendStatus(AwardSendStatusEnum.SENT.getValue());
-            latest.setSendTime(now);
-            latest.setUpdateTime(now);
             log.info("用户领取奖品成功: recordId={}, businessCode={}, sourceCode={}, userId={}",
                     recordId, businessCode, latest.getSourceCode(), userId);
-            return MapstructUtils.convert(latest, AwardRecordVO.class);
+            return true;
         } finally {
             lockService.unlock(lockKey);
         }
     }
 
     @Override
-    public AwardRecordVO resendPrize(String businessCode, Long recordId) {
+    public boolean resendPrize(String businessCode, Long recordId) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotNull(recordId, BizErrors.E23050008);
         AwardRecord record = awardRecordMapper.selectById(recordId);
@@ -508,18 +429,14 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                     Condition.checkTrue(decreaseStock(rule, sendQuantity),
                             BizErrors.E23050002.errorCode(), "奖品库存不足，无法补发");
                 }
-                int affected = awardRecordMapper.updateSendStatus(latest.getBusinessCode(), latest.getSourceCode(),
-                        latest.getPoolCode(), latest.getRuleCode(), latest.getId(),
+                int affected = awardRecordMapper.updateSendStatus(latest.getId(),
                         AwardSendStatusEnum.FAILED.getValue(), AwardSendStatusEnum.RESENT.getValue(), now, now);
                 Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，补发失败");
                 return null;
             });
-            latest.setSendStatus(AwardSendStatusEnum.RESENT.getValue());
-            latest.setSendTime(now);
-            latest.setUpdateTime(now);
             log.info("发奖补发成功: recordId={}, businessCode={}, sourceCode={}, ruleCode={}",
                     recordId, businessCode, latest.getSourceCode(), latest.getRuleCode());
-            return MapstructUtils.convert(latest, AwardRecordVO.class);
+            return true;
         } finally {
             lockService.unlock(lockKey);
         }
@@ -682,16 +599,15 @@ public class AwardRuleServiceImpl implements AwardRuleService {
      * 加载业务下全部道具并建立编码到道具的映射，用于按道具类型识别谢谢参与兜底规则
      */
     private Map<String, GoodsVO> loadGoodsMap(String businessCode) {
-        Map<String, GoodsVO> map = new HashMap<>();
         List<GoodsVO> goodsList = goodsApi.listAllByBusinessCode(businessCode);
-        if (Objects.nonNull(goodsList)) {
-            for (GoodsVO goods : goodsList) {
-                if (Objects.nonNull(goods) && Objects.nonNull(goods.getGoodsCode())) {
-                    map.put(goods.getGoodsCode(), goods);
-                }
-            }
+        if (Objects.isNull(goodsList)) {
+            return Collections.emptyMap();
         }
-        return map;
+        return goodsList.stream()
+                .filter(Objects::nonNull)
+                .filter(goods -> Objects.nonNull(goods.getGoodsCode()))
+                .collect(Collectors.toMap(GoodsVO::getGoodsCode, Function.identity(),
+                        (existing, replacement) -> replacement));
     }
 
     /**
@@ -703,9 +619,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         if (Objects.nonNull(findFallbackRuleOrNull(rules, goodsMap))) {
             return rules;
         }
-        String lockKey = LockKeyUtils.build("awardrule", businessCode, poolCode);
-        Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
-        try {
+        return withPoolEditExclusive(businessCode, poolCode, () -> {
             if (Objects.nonNull(findFallbackRuleOrNull(getRules(businessCode, poolCode), goodsMap))) {
                 return rules;
             }
@@ -725,10 +639,8 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             awardRuleMapper.insert(rule);
             log.info("奖池缺少系统内置谢谢参与兜底规则，已自动补建: businessCode={}, poolCode={}",
                     businessCode, poolCode);
-        } finally {
-            lockService.unlock(lockKey);
-        }
-        return getRules(businessCode, poolCode);
+            return getRules(businessCode, poolCode);
+        });
     }
 
     /**
@@ -1009,6 +921,20 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     private boolean hasStock(AwardRule rule, int sendQuantity) {
         return Objects.nonNull(rule.getRemainStock())
                 && (rule.getRemainStock() == STOCK_UNLIMITED || rule.getRemainStock() >= sendQuantity);
+    }
+
+    /**
+     * 奖池修改排异：同一时间仅允许一个请求修改指定奖池的规则（增删改与兜底补建），
+     * 使概率总和等读-改-写校验无需再逐方法加锁与开事务。
+     */
+    private <T> T withPoolEditExclusive(String businessCode, String poolCode, Supplier<T> action) {
+        String lockKey = LockKeyUtils.build("awardrule", businessCode, poolCode);
+        Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
+        try {
+            return action.get();
+        } finally {
+            lockService.unlock(lockKey);
+        }
     }
 
     /**

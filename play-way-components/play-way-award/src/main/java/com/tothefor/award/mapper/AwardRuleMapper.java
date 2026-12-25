@@ -42,12 +42,11 @@ public interface AwardRuleMapper extends BaseMapper<AwardRule> {
     long countByGoodsCode(@Param("businessCode") String businessCode, @Param("goodsCode") String goodsCode);
 
     /**
-     * 按业务编码 + 奖池编码 + 规则编码 + 主键更新用户规则，显式写入限制/保底列（支持置空）
+     * 按业务编码 + 奖池编码 + 规则编码更新用户规则，显式写入限制/保底列（支持置空）
      */
     int updateRule(@Param("businessCode") String businessCode,
                    @Param("poolCode") String poolCode,
                    @Param("ruleCode") String ruleCode,
-                   @Param("ruleId") Long ruleId,
                    @Param("probability") BigDecimal probability,
                    @Param("stock") Integer stock,
                    @Param("remainStock") Integer remainStock,
@@ -68,27 +67,14 @@ public interface AwardRuleMapper extends BaseMapper<AwardRule> {
     int decreaseStock(@Param("businessCode") String businessCode,
                       @Param("poolCode") String poolCode,
                       @Param("ruleCode") String ruleCode,
-                      @Param("ruleId") Long ruleId,
                       @Param("count") int count);
 
     /**
-     * 原子补回剩余库存，用于发奖回滚，无限库存（-1）不补回；带业务/奖池/规则编码
-     *
-     * @return 受影响行数，为 0 表示补回失败或该规则无匹配记录
-     */
-    int returnStock(@Param("businessCode") String businessCode,
-                    @Param("poolCode") String poolCode,
-                    @Param("ruleCode") String ruleCode,
-                    @Param("ruleId") Long ruleId,
-                    @Param("count") int count);
-
-    /**
-     * 按业务编码 + 奖池编码 + 规则编码 + 主键删除单条规则
+     * 按业务编码 + 奖池编码 + 规则编码删除单条规则
      */
     int deleteByCode(@Param("businessCode") String businessCode,
                      @Param("poolCode") String poolCode,
-                     @Param("ruleCode") String ruleCode,
-                     @Param("ruleId") Long ruleId);
+                     @Param("ruleCode") String ruleCode);
 
     /**
      * 删除指定奖池下的全部规则（删除奖池时级联清理）

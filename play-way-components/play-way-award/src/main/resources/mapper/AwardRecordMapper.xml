@@ -90,11 +90,7 @@
         SET send_status = #{sendStatus},
             send_time = #{sendTime},
             update_time = #{now}
-        WHERE business_code = #{businessCode}
-          AND source_code = #{sourceCode}
-          AND pool_code = #{poolCode}
-          AND rule_code = #{ruleCode}
-          AND id = #{recordId}
+        WHERE id = #{recordId}
           AND send_status = #{expectedStatus}
     </update>
 

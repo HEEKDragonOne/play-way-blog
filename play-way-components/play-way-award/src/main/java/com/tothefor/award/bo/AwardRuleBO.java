@@ -29,9 +29,6 @@ public class AwardRuleBO implements Serializable {
     /** 所属奖池编码，引用 pw_award_pool.pool_code，必填 */
     private String poolCode;
 
-    /** 奖池规则编码，创建时为空则由后端生成（R 前缀十六进制） */
-    private String ruleCode;
-
     /** 奖品编码，引用 play-way-goods 的 pw_goods.goods_code */
     private String goodsCode;
 

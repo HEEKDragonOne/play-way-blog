@@ -377,6 +377,4 @@ export const blogApi = {
   listAwardRecords: (params) => request(`/marketing/award-records/list${buildQuery(params)}`),
   getAwardRecord: (recordId) => request(`/marketing/award-records/${recordId}`),
   resendAwardRecord: (recordId) => request(`/marketing/award-records/${recordId}/resend`, { method: 'POST' }),
-  rollbackAwardRecord: (recordId, reason) =>
-    request(`/marketing/award-records/${recordId}/rollback${buildQuery({ reason })}`, { method: 'POST' }),
 }

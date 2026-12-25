@@ -11,7 +11,7 @@ import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
- * 发奖记录实体，记录一次发奖的奖品快照、规则编码、奖池编码、用户与发送状态，用于追溯与回滚
+ * 发奖记录实体，记录一次发奖的奖品快照、规则编码、奖池编码、用户与发送状态，用于追溯
  *
  * @author DragonOne
  * @since 1.0.0

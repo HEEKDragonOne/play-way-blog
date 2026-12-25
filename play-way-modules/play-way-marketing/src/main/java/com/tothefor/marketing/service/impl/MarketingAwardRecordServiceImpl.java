@@ -10,7 +10,6 @@ import com.tothefor.marketing.constant.MarketingConstants;
 import com.tothefor.marketing.service.MarketingAwardRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
 import java.util.Objects;
 
@@ -23,9 +22,6 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordService {
-
-    /** 后台手动回滚默认原因 */
-    private static final String DEFAULT_ROLLBACK_REASON = "后台手动回滚";
 
     private final AwardApi awardApi;
 
@@ -42,15 +38,8 @@ public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordServ
     }
 
     @Override
-    public AwardRecordVO resend(Long recordId) {
+    public boolean resend(Long recordId) {
         return awardApi.resendPrize(MarketingConstants.DEFAULT_BUSINESS_CODE, recordId);
-    }
-
-    @Override
-    public AwardRecordVO rollback(Long recordId, String reason) {
-        String safeReason = StringUtils.hasText(reason) ? reason.trim() : DEFAULT_ROLLBACK_REASON;
-        awardApi.rollbackSendPrize(MarketingConstants.DEFAULT_BUSINESS_CODE, recordId, safeReason);
-        return awardApi.getRecordById(recordId);
     }
 
     /**

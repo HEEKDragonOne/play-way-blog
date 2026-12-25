@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -53,25 +52,12 @@ public class MarketingAwardRecordController {
      * 补发发放失败的记录（2 → 3）。
      *
      * @param recordId 发奖记录 id
-     * @return 补发后的发奖记录
+     * @return 是否补发成功
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping("/{recordId}/resend")
-    public AwardRecordVO resend(@PathVariable Long recordId) {
+    public boolean resend(@PathVariable Long recordId) {
         return marketingAwardRecordService.resend(recordId);
     }
 
-    /**
-     * 回滚待发放发奖记录，置为发放失败并补回库存；已发放记录与谢谢参与记录不支持回滚。
-     *
-     * @param recordId 发奖记录 id
-     * @param reason   回滚原因，可选
-     * @return 回滚后的发奖记录
-     */
-    @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
-    @PostMapping("/{recordId}/rollback")
-    public AwardRecordVO rollback(@PathVariable Long recordId,
-                                  @RequestParam(required = false) String reason) {
-        return marketingAwardRecordService.rollback(recordId, reason);
-    }
 }

@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 发奖记录 Mapper，所有统计与状态变更均以业务/来源/奖池/规则编码限定
+ * 发奖记录 Mapper，统计按业务/来源/奖池/规则编码限定，状态变更按主键 CAS
  *
  * @author DragonOne
  * @since 1.0.0
@@ -73,15 +73,11 @@ public interface AwardRecordMapper extends BaseMapper<AwardRecord> {
                                   @Param("query") AwardRecordQueryBO query);
 
     /**
-     * 按业务、来源、奖池、规则、记录编码与当前状态 CAS 更新发奖状态
+     * 按记录主键与原状态 CAS 更新发奖状态
      *
      * @return 受影响行数
      */
-    int updateSendStatus(@Param("businessCode") String businessCode,
-                         @Param("sourceCode") String sourceCode,
-                         @Param("poolCode") String poolCode,
-                         @Param("ruleCode") String ruleCode,
-                         @Param("recordId") Long recordId,
+    int updateSendStatus(@Param("recordId") Long recordId,
                          @Param("expectedStatus") Integer expectedStatus,
                          @Param("sendStatus") Integer sendStatus,
                          @Param("sendTime") LocalDateTime sendTime,

@@ -52,7 +52,6 @@ class AwardAutoMapperTest {
         AwardRuleBO bo = new AwardRuleBO();
         bo.setBusinessCode("tothefor");
         bo.setPoolCode("A00000001");
-        bo.setRuleCode("R00000001");
         bo.setGoodsCode("points_10");
         bo.setProbability(new BigDecimal("33.33"));
         bo.setStock(500);
@@ -64,7 +63,6 @@ class AwardAutoMapperTest {
         bo.setStatus(1);
 
         AwardRule entity = MapstructUtils.convert(bo, AwardRule.class);
-        assertEquals("R00000001", entity.getRuleCode());
         assertEquals("points_10", entity.getGoodsCode());
         assertEquals(new BigDecimal("33.33"), entity.getProbability());
         assertEquals(500, entity.getStock().intValue());
@@ -73,6 +71,7 @@ class AwardAutoMapperTest {
         assertEquals(2, entity.getLimitCount().intValue());
         assertEquals("ALL", entity.getGuaranteeScope());
         assertEquals(5, entity.getGuaranteeCount().intValue());
+        entity.setRuleCode("R00000001");
         entity.setRemainStock(-1);
 
         AwardRuleVO vo = MapstructUtils.convert(entity, AwardRuleVO.class);
