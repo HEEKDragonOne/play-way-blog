@@ -167,6 +167,12 @@
                 <artifactId>play-way-award</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <!-- 编程式事务通用模块 -->
+            <dependency>
+                <groupId>com.tothefor</groupId>
+                <artifactId>play-way-transaction</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- AgentScope JEV client（版本统一管理） -->
             <dependency>
                 <groupId>io.agentscope</groupId>

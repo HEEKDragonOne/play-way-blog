@@ -1,14 +1,9 @@
 package com.tothefor.grade.config;
 
 import org.mybatis.spring.annotation.MapperScan;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Play-Way 等级模块自动配置，扫描等级模块的 Mapper 与组件。
@@ -30,18 +25,4 @@ import org.springframework.transaction.support.TransactionTemplate;
 @ConditionalOnProperty(prefix = "playway.datasource", name = "url", matchIfMissing = true)
 @MapperScan("com.tothefor.grade.mapper")
 public class GradeAutoConfiguration {
-
-    /**
-     * 供等级服务在获取分布式锁之后再开启事务使用，避免持锁等待期间占用数据库连接。
-     *
-     * @param transactionManager 事务管理器
-     * @return 事务模板
-     */
-    @Bean
-    @ConditionalOnMissingBean(TransactionTemplate.class)
-    public TransactionTemplate gradeTransactionTemplate(PlatformTransactionManager transactionManager) {
-        TransactionTemplate template = new TransactionTemplate(transactionManager);
-        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRED);
-        return template;
-    }
 }

@@ -22,6 +22,10 @@
             <artifactId>play-way-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-transaction</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
         </dependency>

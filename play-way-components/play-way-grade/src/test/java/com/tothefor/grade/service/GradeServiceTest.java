@@ -12,8 +12,8 @@ import com.tothefor.grade.service.impl.GradeServiceImpl;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
 import com.tothefor.grade.vo.GradeResultVO;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.transaction.support.TransactionTemplate;
+import com.tothefor.transaction.api.TransactionApi;
+import org.springframework.transaction.support.TransactionCallback;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -63,8 +63,8 @@ class GradeServiceTest {
     @Mock
     private LockService lockService;
 
-    @SuppressWarnings("unchecked")
-    private final ObjectProvider<TransactionTemplate> transactionTemplateProvider = mock(ObjectProvider.class);
+    @Mock
+    private TransactionApi transactionApi;
 
     private GradeServiceImpl gradeService;
 
@@ -122,10 +122,13 @@ class GradeServiceTest {
     @BeforeEach
     void stubActiveActivity() {
         gradeService = new GradeServiceImpl(gradeActivityMapper, gradeLevelMapper, gradeUserMapper,
-                lockService, transactionTemplateProvider);
+                lockService, transactionApi);
         lenient().when(gradeActivityMapper.selectActiveByBusinessCode(anyString()))
                 .thenReturn(activeActivity());
-        lenient().when(transactionTemplateProvider.getIfAvailable()).thenReturn(null);
+        lenient().when(transactionApi.execute(any(TransactionCallback.class))).thenAnswer(invocation -> {
+            TransactionCallback<?> cb = invocation.getArgument(0);
+            return cb.doInTransaction(null);
+        });
     }
 
     private void lockAcquired() {

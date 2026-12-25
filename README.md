@@ -9,7 +9,7 @@
 > 前台博客 · 管理后台 · 口令文件柜 · 本地模型智能审核 · 敏感词防护 · 对象存储 · 一键部署
 >
 
-[简体中文](README.md) · [效果展示](#showcase) · [核心特色](#why) · [功能清单](#features) · [技术架构](#architecture) · [快速部署](#deploy) · [本地启动](#quickstart) · [目录结构](#structure)
+[简体中文](README.md) · [效果展示](#showcase) · [核心特色](#why) · [功能清单](#features) · [技术架构](#architecture) · [项目结构](#structure) · [快速部署](#deploy) · [本地启动](#quickstart)
 
 [![Java 17](https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/17/)
 [![Spring Boot 3.2.6](https://img.shields.io/badge/Spring%20Boot-3.2.6-green?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
@@ -37,6 +37,7 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
 ## 📑 目录
 
 - [🏗️ 技术架构](#architecture)
+- [📂 项目结构](#structure)
 - [🐳 快速部署](#deploy)
 - [🎬 效果展示](#showcase)
     - [明暗主题](#theme-show)
@@ -67,6 +68,40 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
 | 对象存储   | MinIO（默认），兼容 S3 协议的阿里云/腾讯云/华为云/AWS                                              |
 | 智能审核   | 本地 Laya 服务（28990）+ 微调模型 `play-way-v9`，离线运行（可替换为Jev）                             |
 | 部署     | Docker Compose + nginx 反向代理与静态资源托管                                              |
+
+<a id="structure"></a>
+
+## 📂 项目结构
+
+整体按「前端双工程 + 后端三层 Maven 多模块 + 部署编排」组织，前后端分离、通用组件与业务模块解耦：
+
+```text
+play-way/
+├── frontend/                          # 前台博客（Vue 3 + Vite），独立构建与端口
+├── console/                           # 管理后台（Vue 3 + Vite），独立构建与端口
+├── play-way-admin/                    # Spring Boot 启动入口与全局环境配置
+├── play-way-components/               # 通用能力组件层（12 个子模块，可独立复用，不含博客业务）
+│   ├── play-way-core/                 # 统一响应与异常体系、错误码、工具类、分布式锁、限流/防重切面、审计字段填充
+│   ├── play-way-satoken/              # Sa-Token Redis 持久层、权限实现、前后台会话隔离与认证异常处理
+│   ├── play-way-captcha/              # 图形验证码生成与 Redis 一次性校验
+│   ├── play-way-storage/              # AWS SDK v2 / S3 协议统一对象存储（MinIO / OSS / COS / OBS / AWS）
+│   ├── play-way-mail/                 # SMTP 邮件与模板服务，未配置时自动降级为日志兜底
+│   ├── play-way-sensitive/            # 基于 DFA 的黑/白名单敏感词检测与词库热重载
+│   ├── play-way-jev/                  # AgentScope JEV 客户端封装与带置信度的三态内容决策
+│   ├── play-way-transaction/          # 编程式事务统一入口
+│   ├── play-way-goods/                # 纯奖品定义与发奖/库存变更记录，不含库存与发奖逻辑
+│   ├── play-way-grade/                # 等级活动、等级项、用户等级配置与经验提交、升级判定、等级重置
+│   ├── play-way-award/                # 奖池、概率规则、谢谢参与兜底、库存原子扣减与发奖记录
+│   └── play-way-all/                  # 组件聚合模块，一键引入全部 12 个组件
+├── play-way-modules/                  # 业务模块层（3 个子模块）
+│   ├── play-way-blog/                 # 文章、分类、标签、友链、独立页面、站点设置、评论、文件柜、账号与认证等前后台接口
+│   ├── play-way-marketing/            # 商品/奖品、等级、奖池与发奖记录的后台管理与前台营销接口
+│   └── play-way-demo/                 # 演示占位模块（主启动类扫描包之一）
+├── docker-compose.yml                 # 六服务编排（nginx / backend / PostgreSQL / MinIO / Redis / Laya）
+├── .env                               # 部署环境变量（数据库、MinIO 密码等）
+├── pom.xml                            # 根 POM：统一依赖版本与模块聚合
+└── README.md
+```
 
 <a id="deploy"></a>
 

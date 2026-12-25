@@ -15,6 +15,7 @@ import com.tothefor.grade.mapper.GradeUserMapper;
 import com.tothefor.grade.service.impl.GradeServiceImpl;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
+import com.tothefor.transaction.api.TransactionApi;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,8 +28,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -63,15 +62,15 @@ class GradeManageServiceTest {
     @Mock
     private LockService lockService;
 
-    @SuppressWarnings("unchecked")
-    private final ObjectProvider<TransactionTemplate> transactionTemplateProvider = mock(ObjectProvider.class);
+    @Mock
+    private TransactionApi transactionApi;
 
     private GradeServiceImpl gradeService;
 
     @BeforeEach
     void setUp() {
         gradeService = new GradeServiceImpl(gradeActivityMapper, gradeLevelMapper, gradeUserMapper,
-                lockService, transactionTemplateProvider);
+                lockService, transactionApi);
     }
 
     private GradeActivity activity(Long id, String gradeCode) {

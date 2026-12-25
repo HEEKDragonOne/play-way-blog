@@ -95,6 +95,7 @@
           AND pool_code = #{poolCode}
           AND rule_code = #{ruleCode}
           AND id = #{recordId}
+          AND send_status = #{expectedStatus}
     </update>
 
 </mapper>

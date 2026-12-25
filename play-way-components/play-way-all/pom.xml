@@ -57,6 +57,10 @@
             <groupId>com.tothefor</groupId>
             <artifactId>play-way-award</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-transaction</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

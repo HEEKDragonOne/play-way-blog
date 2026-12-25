@@ -40,6 +40,10 @@ class AwardMapperXmlTest {
                         () -> ms.getId() + " 生成的 SQL 缺少 WHERE: " + sql);
                 assertFalse(sql.matches("(?i).*FROM\\s+\\S+\\s+AND\\s+.*"),
                         () -> ms.getId() + " 生成的 SQL 在 FROM 后直接出现 AND: " + sql);
+                if (ms.getId().endsWith("AwardRecordMapper.updateSendStatus")) {
+                    assertTrue(sql.contains("send_status = ?"),
+                            () -> "发奖状态更新必须带原状态 CAS 条件: " + sql);
+                }
             }
         }
     }
@@ -72,6 +76,7 @@ class AwardMapperXmlTest {
         params.put("guaranteeScope", null);
         params.put("guaranteeCount", null);
         params.put("needReceive", 0);
+        params.put("expectedStatus", 0);
         params.put("sendStatus", 0);
         params.put("sendTime", java.time.LocalDateTime.now());
         params.put("now", java.time.LocalDateTime.now());

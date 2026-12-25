@@ -20,11 +20,10 @@ import com.tothefor.grade.service.GradeService;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
 import com.tothefor.grade.vo.GradeResultVO;
+import com.tothefor.transaction.api.TransactionApi;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -32,7 +31,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 /**
  * 等级服务核心实现，负责活动与等级查询、经验累计升级与等级重置。
@@ -73,8 +71,8 @@ public class GradeServiceImpl implements GradeService {
     private final GradeUserMapper gradeUserMapper;
     /** 分布式锁服务 */
     private final LockService lockService;
-    /** 事务模板（由自动配置提供，获取锁之后再开启事务） */
-    private final ObjectProvider<TransactionTemplate> transactionTemplateProvider;
+    /** 编程式事务（获取锁之后再开启事务） */
+    private final TransactionApi transactionApi;
 
     /**
      * 构造用户等级维度的锁 Key，带业务编码、等级组件编码与用户 ID，
@@ -88,19 +86,6 @@ public class GradeServiceImpl implements GradeService {
     private static String gradeUserLockKey(String businessCode, String gradeCode, String userId) {
         return LockKeyUtils.build("grade", businessCode,
                 StringUtils.hasText(gradeCode) ? gradeCode.trim() : DEFAULT_GRADE_CODE, userId);
-    }
-
-    /**
-     * 在分布式锁获取成功之后再开启事务，避免等锁期间占用数据库连接。
-     *
-     * @param action 事务内业务逻辑
-     * @param <T>    返回结果类型
-     * @return 业务逻辑返回值
-     */
-    private <T> T inTransaction(Supplier<T> action) {
-        TransactionTemplate template = Objects.nonNull(transactionTemplateProvider)
-                ? transactionTemplateProvider.getIfAvailable() : null;
-        return Objects.nonNull(template) ? template.execute(status -> action.get()) : action.get();
     }
 
     @Override
@@ -213,7 +198,7 @@ public class GradeServiceImpl implements GradeService {
             throw new BizRuntimeException(BizErrors.E23000006);
         }
         try {
-            return inTransaction(() -> doSubmitScore(resolvedBusinessCode, resolvedGradeCode,
+            return transactionApi.execute(status -> doSubmitScore(resolvedBusinessCode, resolvedGradeCode,
                     userId, score, upgradeUnlimited, activity));
         } finally {
             lockService.unlock(lockKey);
@@ -318,7 +303,7 @@ public class GradeServiceImpl implements GradeService {
             throw new BizRuntimeException(BizErrors.E23000006);
         }
         try {
-            return inTransaction(() -> doResetGrade(resolvedBusinessCode, resolvedGradeCode, userId, activity));
+            return transactionApi.execute(status -> doResetGrade(resolvedBusinessCode, resolvedGradeCode, userId, activity));
         } finally {
             lockService.unlock(lockKey);
         }

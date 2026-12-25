@@ -32,13 +32,13 @@ import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.goods.api.GoodsApi;
 import com.tothefor.goods.enums.GoodsTypeEnum;
 import com.tothefor.goods.vo.GoodsVO;
+import com.tothefor.transaction.api.TransactionApi;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -91,8 +91,8 @@ public class AwardRuleServiceImpl implements AwardRuleService {
     private final AwardRuleStrategy awardRuleStrategy;
     /** 分布式锁服务，保证同一用户发奖与同一奖池配置串行 */
     private final LockService lockService;
-    /** 事务模板，在分布式锁内执行发奖与配置变更 */
-    private final TransactionTemplate transactionTemplate;
+    /** 编程式事务，在分布式锁内执行发奖与配置变更 */
+    private final TransactionApi transactionApi;
     /** 奖品定义查询服务 */
     private final GoodsApi goodsApi;
 
@@ -139,7 +139,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         String lockKey = LockKeyUtils.build("awardrule", bo.getBusinessCode(), bo.getPoolCode());
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
         try {
-            return transactionTemplate.execute(status -> {
+            return transactionApi.execute(status -> {
                 List<AwardRule> existing = getRules(bo.getBusinessCode(), bo.getPoolCode());
                 Map<String, GoodsVO> goodsMap = loadGoodsMap(bo.getBusinessCode());
                 for (AwardRule rule : existing) {
@@ -244,7 +244,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         String lockKey = LockKeyUtils.build("awardrule", exist.getBusinessCode(), exist.getPoolCode());
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
         try {
-            return transactionTemplate.execute(status -> {
+            return transactionApi.execute(status -> {
                 List<AwardRule> rules = getRules(exist.getBusinessCode(), exist.getPoolCode());
                 BigDecimal others = BigDecimal.ZERO;
                 for (AwardRule rule : rules) {
@@ -340,8 +340,11 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
         String sourceCode = resolveSourceCode(bo.getSourceCode());
         try {
+            // 兜底规则补建放到发奖事务外并先提交，避免事务内拿锁、锁在事务提交前释放
+            ensureFallbackRule(bo.getBusinessCode(), bo.getPoolCode(),
+                    getRules(bo.getBusinessCode(), bo.getPoolCode()), goodsMap);
             LocalDateTime sendTime = LocalDateTime.now();
-            return transactionTemplate.execute(status -> doSend(bo.getBusinessCode(), sourceCode,
+            return transactionApi.execute(status -> doSend(bo.getBusinessCode(), sourceCode,
                     bo.getPoolCode(), bo.getUserId(), sendTime, goodsMap));
         } finally {
             lockService.unlock(lockKey);
@@ -413,7 +416,8 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         AwardRule rule = awardRuleMapper.selectByRuleCode(record.getBusinessCode(), record.getRuleCode());
         int affected = awardRecordMapper.updateSendStatus(record.getBusinessCode(), record.getSourceCode(),
                 record.getPoolCode(), record.getRuleCode(), recordId,
-                AwardSendStatusEnum.FAILED.getValue(), null, LocalDateTime.now());
+                AwardSendStatusEnum.PENDING.getValue(), AwardSendStatusEnum.FAILED.getValue(),
+                null, LocalDateTime.now());
         Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，回滚失败");
 
         if (Objects.nonNull(rule)) {
@@ -452,23 +456,21 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 userId, String.valueOf(recordId));
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
         try {
-            return transactionTemplate.execute(status -> {
-                AwardRecord latest = awardRecordMapper.selectById(recordId);
-                Condition.checkNotNull(latest, BizErrors.E23050013);
-                Condition.checkTrue(AwardSendStatusEnum.PENDING.getValue() == statusValue(latest.getSendStatus()),
-                        BizErrors.E23050003.errorCode(), "该奖品无需领取或已领取");
-                LocalDateTime now = LocalDateTime.now();
-                int affected = awardRecordMapper.updateSendStatus(latest.getBusinessCode(), latest.getSourceCode(),
-                        latest.getPoolCode(), latest.getRuleCode(), latest.getId(),
-                        AwardSendStatusEnum.SENT.getValue(), now, now);
-                Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，领取失败");
-                latest.setSendStatus(AwardSendStatusEnum.SENT.getValue());
-                latest.setSendTime(now);
-                latest.setUpdateTime(now);
-                log.info("用户领取奖品成功: recordId={}, businessCode={}, sourceCode={}, userId={}",
-                        recordId, businessCode, latest.getSourceCode(), userId);
-                return MapstructUtils.convert(latest, AwardRecordVO.class);
-            });
+            AwardRecord latest = awardRecordMapper.selectById(recordId);
+            Condition.checkNotNull(latest, BizErrors.E23050013);
+            Condition.checkTrue(AwardSendStatusEnum.PENDING.getValue() == statusValue(latest.getSendStatus()),
+                    BizErrors.E23050003.errorCode(), "该奖品无需领取或已领取");
+            LocalDateTime now = LocalDateTime.now();
+            int affected = awardRecordMapper.updateSendStatus(latest.getBusinessCode(), latest.getSourceCode(),
+                    latest.getPoolCode(), latest.getRuleCode(), latest.getId(),
+                    AwardSendStatusEnum.PENDING.getValue(), AwardSendStatusEnum.SENT.getValue(), now, now);
+            Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，领取失败");
+            latest.setSendStatus(AwardSendStatusEnum.SENT.getValue());
+            latest.setSendTime(now);
+            latest.setUpdateTime(now);
+            log.info("用户领取奖品成功: recordId={}, businessCode={}, sourceCode={}, userId={}",
+                    recordId, businessCode, latest.getSourceCode(), userId);
+            return MapstructUtils.convert(latest, AwardRecordVO.class);
         } finally {
             lockService.unlock(lockKey);
         }
@@ -492,7 +494,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 String.valueOf(recordId));
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
         try {
-            return transactionTemplate.execute(status -> {
+            return transactionApi.execute(status -> {
                 AwardRecord latest = awardRecordMapper.selectById(recordId);
                 Condition.checkNotNull(latest, BizErrors.E23050013);
                 Condition.checkTrue(AwardSendStatusEnum.FAILED.getValue() == statusValue(latest.getSendStatus()),
@@ -505,7 +507,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 LocalDateTime now = LocalDateTime.now();
                 int affected = awardRecordMapper.updateSendStatus(latest.getBusinessCode(), latest.getSourceCode(),
                         latest.getPoolCode(), latest.getRuleCode(), latest.getId(),
-                        AwardSendStatusEnum.RESENT.getValue(), now, now);
+                        AwardSendStatusEnum.FAILED.getValue(), AwardSendStatusEnum.RESENT.getValue(), now, now);
                 Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，补发失败");
                 latest.setSendStatus(AwardSendStatusEnum.RESENT.getValue());
                 latest.setSendTime(now);
@@ -551,7 +553,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
      */
     private AwardRecordVO doSend(String businessCode, String sourceCode, String poolCode,
                                  String userId, LocalDateTime now, Map<String, GoodsVO> goodsMap) {
-        List<AwardRule> rules = ensureFallbackRule(businessCode, poolCode, getRules(businessCode, poolCode), goodsMap);
+        List<AwardRule> rules = getRules(businessCode, poolCode);
         List<AwardRuleVO> candidates = buildCandidates(rules, goodsMap, businessCode, poolCode, userId);
         AwardRuleVO selectedVO = awardRuleStrategy.select(candidates);
         Condition.checkNotNull(selectedVO, BizErrors.E23050017);
@@ -700,27 +702,25 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         String lockKey = LockKeyUtils.build("awardrule", businessCode, poolCode);
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
         try {
-            transactionTemplate.executeWithoutResult(status -> {
-                if (Objects.nonNull(findFallbackRuleOrNull(getRules(businessCode, poolCode), goodsMap))) {
-                    return;
-                }
-                LocalDateTime now = LocalDateTime.now();
-                AwardRule rule = new AwardRule();
-                rule.setBusinessCode(businessCode);
-                rule.setPoolCode(poolCode);
-                rule.setRuleCode(BizCodeUtils.ruleCode());
-                rule.setGoodsCode(AwardConstants.SYSTEM_THANKS_GOODS_CODE);
-                rule.setProbability(BigDecimal.ZERO.setScale(2));
-                rule.setStock(STOCK_UNLIMITED);
-                rule.setRemainStock(STOCK_UNLIMITED);
-                rule.setNeedReceive(0);
-                rule.setStatus(1);
-                rule.setCreateTime(now);
-                rule.setUpdateTime(now);
-                awardRuleMapper.insert(rule);
-                log.info("奖池缺少系统内置谢谢参与兜底规则，已自动补建: businessCode={}, poolCode={}",
-                        businessCode, poolCode);
-            });
+            if (Objects.nonNull(findFallbackRuleOrNull(getRules(businessCode, poolCode), goodsMap))) {
+                return rules;
+            }
+            LocalDateTime now = LocalDateTime.now();
+            AwardRule rule = new AwardRule();
+            rule.setBusinessCode(businessCode);
+            rule.setPoolCode(poolCode);
+            rule.setRuleCode(BizCodeUtils.ruleCode());
+            rule.setGoodsCode(AwardConstants.SYSTEM_THANKS_GOODS_CODE);
+            rule.setProbability(BigDecimal.ZERO.setScale(2));
+            rule.setStock(STOCK_UNLIMITED);
+            rule.setRemainStock(STOCK_UNLIMITED);
+            rule.setNeedReceive(0);
+            rule.setStatus(1);
+            rule.setCreateTime(now);
+            rule.setUpdateTime(now);
+            awardRuleMapper.insert(rule);
+            log.info("奖池缺少系统内置谢谢参与兜底规则，已自动补建: businessCode={}, poolCode={}",
+                    businessCode, poolCode);
         } finally {
             lockService.unlock(lockKey);
         }

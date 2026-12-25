@@ -73,7 +73,7 @@ public interface AwardRecordMapper extends BaseMapper<AwardRecord> {
                                   @Param("query") AwardRecordQueryBO query);
 
     /**
-     * 按业务、来源、奖池、规则、记录编码精确更新发奖状态
+     * 按业务、来源、奖池、规则、记录编码与当前状态 CAS 更新发奖状态
      *
      * @return 受影响行数
      */
@@ -82,6 +82,7 @@ public interface AwardRecordMapper extends BaseMapper<AwardRecord> {
                          @Param("poolCode") String poolCode,
                          @Param("ruleCode") String ruleCode,
                          @Param("recordId") Long recordId,
+                         @Param("expectedStatus") Integer expectedStatus,
                          @Param("sendStatus") Integer sendStatus,
                          @Param("sendTime") LocalDateTime sendTime,
                          @Param("now") LocalDateTime now);

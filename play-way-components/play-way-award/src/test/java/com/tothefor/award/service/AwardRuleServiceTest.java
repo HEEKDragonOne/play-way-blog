@@ -40,7 +40,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.support.TransactionCallback;
+import com.tothefor.transaction.api.TransactionApi;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -78,7 +79,7 @@ class AwardRuleServiceTest {
     @Mock private AwardPoolService awardPoolService;
     @Mock private AwardRuleStrategy awardRuleStrategy;
     @Mock private LockService lockService;
-    @Mock private TransactionTemplate transactionTemplate;
+    @Mock private TransactionApi transactionApi;
     @Mock private GoodsApi goodsApi;
 
     @InjectMocks private AwardRuleServiceImpl awardRuleService;
@@ -176,15 +177,10 @@ class AwardRuleServiceTest {
     }
 
     private void stubTx() {
-        lenient().when(transactionTemplate.execute(any())).thenAnswer(invocation -> {
-            org.springframework.transaction.support.TransactionCallback<?> cb = invocation.getArgument(0);
+        lenient().when(transactionApi.execute(any(TransactionCallback.class))).thenAnswer(invocation -> {
+            TransactionCallback<?> cb = invocation.getArgument(0);
             return cb.doInTransaction(null);
         });
-        lenient().doAnswer(invocation -> {
-            java.util.function.Consumer<org.springframework.transaction.TransactionStatus> action = invocation.getArgument(0);
-            action.accept(null);
-            return null;
-        }).when(transactionTemplate).executeWithoutResult(any());
     }
 
     private List<AwardRule> defaultRules() {
@@ -1022,16 +1018,16 @@ class AwardRuleServiceTest {
             record.setSendStatus(AwardSendStatusEnum.PENDING.getValue());
             when(awardRecordMapper.selectById(1L)).thenReturn(record);
             when(awardRecordMapper.updateSendStatus(eq(BIZ), eq(AwardConstants.SOURCE_CODE_AWARD),
-                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.FAILED.getValue()),
-                    isNull(), any())).thenReturn(1);
+                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.PENDING.getValue()),
+                    eq(AwardSendStatusEnum.FAILED.getValue()), isNull(), any())).thenReturn(1);
             when(awardRuleMapper.selectByRuleCode(BIZ, RULE_CODE))
                     .thenReturn(rule(RULE_ID, GOODS_CODE, "50.00", 100));
             when(awardRuleMapper.returnStock(BIZ, POOL_CODE, RULE_CODE, RULE_ID, 1)).thenReturn(1);
 
             assertTrue(awardRuleService.rollbackSendPrize(BIZ, 1L, "用户取消"));
             verify(awardRecordMapper).updateSendStatus(eq(BIZ), eq(AwardConstants.SOURCE_CODE_AWARD),
-                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.FAILED.getValue()),
-                    isNull(), any());
+                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.PENDING.getValue()),
+                    eq(AwardSendStatusEnum.FAILED.getValue()), isNull(), any());
             verify(awardRuleMapper).returnStock(BIZ, POOL_CODE, RULE_CODE, RULE_ID, 1);
         }
     }
@@ -1190,8 +1186,8 @@ class AwardRuleServiceTest {
             AwardRecord pending = record(1L, AwardSendStatusEnum.PENDING.getValue());
             when(awardRecordMapper.selectById(1L)).thenReturn(pending);
             when(awardRecordMapper.updateSendStatus(eq(BIZ), eq(AwardConstants.SOURCE_CODE_AWARD),
-                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.SENT.getValue()),
-                    any(), any())).thenReturn(1);
+                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.PENDING.getValue()),
+                    eq(AwardSendStatusEnum.SENT.getValue()), any(), any())).thenReturn(1);
 
             AwardRecordVO received = awardRuleService.receivePrize(BIZ, USER, 1L);
             assertEquals(AwardSendStatusEnum.SENT.getValue(), received.getSendStatus().intValue());
@@ -1218,8 +1214,8 @@ class AwardRuleServiceTest {
 
             when(awardRuleMapper.decreaseStock(BIZ, POOL_CODE, RULE_CODE, RULE_ID, 1)).thenReturn(1);
             when(awardRecordMapper.updateSendStatus(eq(BIZ), eq(AwardConstants.SOURCE_CODE_AWARD),
-                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.RESENT.getValue()),
-                    any(), any())).thenReturn(1);
+                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.FAILED.getValue()),
+                    eq(AwardSendStatusEnum.RESENT.getValue()), any(), any())).thenReturn(1);
             AwardRecordVO resent = awardRuleService.resendPrize(BIZ, 1L);
             assertEquals(AwardSendStatusEnum.RESENT.getValue(), resent.getSendStatus().intValue());
             assertNotNull(resent.getSendTime());
@@ -1234,6 +1230,19 @@ class AwardRuleServiceTest {
             AwardRecord failed = record(1L, AwardSendStatusEnum.FAILED.getValue());
             when(awardRecordMapper.selectById(1L)).thenReturn(failed);
             assertTrue(awardRuleService.rollbackSendPrize(BIZ, 1L, "重复回调"));
+            verify(awardRuleMapper, never()).returnStock(anyString(), anyString(), anyString(), anyLong(), anyInt());
+        }
+
+        @Test
+        @DisplayName("rollbackSendPrize - 状态 CAS 未命中时拒绝回滚且不补回库存")
+        void rollbackCasMissDoesNotReturnStock() {
+            AwardRecord pending = record(1L, AwardSendStatusEnum.PENDING.getValue());
+            when(awardRecordMapper.selectById(1L)).thenReturn(pending);
+            when(awardRecordMapper.updateSendStatus(eq(BIZ), eq(AwardConstants.SOURCE_CODE_AWARD),
+                    eq(POOL_CODE), eq(RULE_CODE), eq(1L), eq(AwardSendStatusEnum.PENDING.getValue()),
+                    eq(AwardSendStatusEnum.FAILED.getValue()), isNull(), any())).thenReturn(0);
+
+            assertThrows(BizRuntimeException.class, () -> awardRuleService.rollbackSendPrize(BIZ, 1L, "并发回滚"));
             verify(awardRuleMapper, never()).returnStock(anyString(), anyString(), anyString(), anyLong(), anyInt());
         }
 
