@@ -78,6 +78,9 @@ services:
       - ./deploy/postgres/data:/var/lib/postgresql/data
       - ./deploy/postgres/config/00_init.sql:/docker-entrypoint-initdb.d/00_init.sql:ro
       - ./deploy/postgres/config/blog.sql:/sql-src/blog.sql:ro
+      - ./play-way-components/play-way-goods/src/main/resources/db/goods.sql:/sql-src/goods.sql:ro
+      - ./play-way-components/play-way-award/src/main/resources/db/award.sql:/sql-src/award.sql:ro
+      - ./play-way-components/play-way-grade/src/main/resources/db/grade.sql:/sql-src/grade.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-root} -d ${POSTGRES_DB:-playway}"]
       interval: 10s
