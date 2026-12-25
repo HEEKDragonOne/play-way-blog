@@ -14,9 +14,9 @@ import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.util.BizCodeUtils;
 import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.MapstructUtils;
+import com.tothefor.transaction.api.TransactionApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
@@ -42,6 +42,8 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     private final AwardPoolMapper awardPoolMapper;
     /** 奖池规则 Mapper */
     private final AwardRuleMapper awardRuleMapper;
+    /** 编程式事务，仅包裹多步写操作 */
+    private final TransactionApi transactionApi;
 
     /**
      * 创建奖池：奖池编码统一由后端生成，写入系统默认的谢谢参与规则
@@ -50,7 +52,6 @@ public class AwardPoolServiceImpl implements AwardPoolService {
      * @return 创建后的奖池，默认启用
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public AwardPoolVO createPool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
@@ -67,10 +68,13 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         entity.setStatus(Objects.nonNull(bo.getStatus()) ? bo.getStatus() : 1);
         entity.setCreateTime(now);
         entity.setUpdateTime(now);
-        if (awardPoolMapper.insert(entity) <= 0) {
-            throw new BizRuntimeException(BizErrors.E23000010);
-        }
-        insertThanksRule(entity.getBusinessCode(), poolCode, now);
+        transactionApi.execute(status -> {
+            if (awardPoolMapper.insert(entity) <= 0) {
+                throw new BizRuntimeException(BizErrors.E23000010);
+            }
+            insertThanksRule(entity.getBusinessCode(), poolCode, now);
+            return null;
+        });
         return MapstructUtils.convert(entity, AwardPoolVO.class);
     }
 
@@ -186,13 +190,14 @@ public class AwardPoolServiceImpl implements AwardPoolService {
      * @return 删除成功返回 true
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public boolean deletePool(String businessCode, Long poolId) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         AwardPool exist = getEntityById(poolId);
         checkBusinessCode(exist.getBusinessCode(), businessCode);
-        awardRuleMapper.deleteByPoolCode(exist.getBusinessCode(), exist.getPoolCode());
-        return awardPoolMapper.deletePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId()) > 0;
+        return transactionApi.execute(status -> {
+            awardRuleMapper.deleteByPoolCode(exist.getBusinessCode(), exist.getPoolCode());
+            return awardPoolMapper.deletePool(exist.getBusinessCode(), exist.getPoolCode(), exist.getId()) > 0;
+        });
     }
 
     /**

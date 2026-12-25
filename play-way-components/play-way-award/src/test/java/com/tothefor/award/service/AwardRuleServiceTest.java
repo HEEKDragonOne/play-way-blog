@@ -91,6 +91,7 @@ class AwardRuleServiceTest {
                 .thenReturn(Arrays.asList(
                         goodsVO(100L, GOODS_CODE, GoodsTypeEnum.POINTS),
                         goodsVO(999L, THANKS_CODE, GoodsTypeEnum.THANKS)));
+        stubTx();
     }
 
     private AwardPool pool(String code, Integer status) {

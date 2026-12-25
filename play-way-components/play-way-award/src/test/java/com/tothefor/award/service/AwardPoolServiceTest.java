@@ -3,11 +3,14 @@ package com.tothefor.award.service;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.tothefor.award.bo.AwardPoolBO;
 import com.tothefor.award.entity.AwardPool;
+import com.tothefor.award.entity.AwardRule;
 import com.tothefor.award.mapper.AwardPoolMapper;
 import com.tothefor.award.mapper.AwardRuleMapper;
 import com.tothefor.award.service.impl.AwardPoolServiceImpl;
 import com.tothefor.core.BizRuntimeException;
+import com.tothefor.transaction.api.TransactionApi;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -17,19 +20,23 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionCallback;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 校验奖池状态直接更新逻辑。
+ * 校验奖池状态直接更新与事务边界。
  */
 @ExtendWith(MockitoExtension.class)
 class AwardPoolServiceTest {
@@ -45,6 +52,9 @@ class AwardPoolServiceTest {
 
     @Mock
     private AwardRuleMapper awardRuleMapper;
+
+    @Mock
+    private TransactionApi transactionApi;
 
     @InjectMocks
     private AwardPoolServiceImpl awardPoolService;
@@ -73,5 +83,66 @@ class AwardPoolServiceTest {
         assertThrows(BizRuntimeException.class, () -> awardPoolService.updateStatus(7L, 9));
         assertThrows(BizRuntimeException.class, () -> awardPoolService.updateStatus(null, 0));
         verify(awardPoolMapper, never()).update(any(), any());
+    }
+
+    private boolean[] stubTxFlag() {
+        boolean[] inTx = {false};
+        when(transactionApi.execute(any(TransactionCallback.class))).thenAnswer(invocation -> {
+            inTx[0] = true;
+            try {
+                TransactionCallback<?> callback = invocation.getArgument(0);
+                return callback.doInTransaction(null);
+            } finally {
+                inTx[0] = false;
+            }
+        });
+        return inTx;
+    }
+
+    @Test
+    @DisplayName("createPool 仅奖池与兜底规则写入在事务内，编码查重在事务外")
+    void createPoolTransactionOnlyCoversWrites() {
+        boolean[] inTx = stubTxFlag();
+        when(awardPoolMapper.selectByCode(eq("biz"), anyString())).thenAnswer(invocation -> {
+            assertFalse(inTx[0]);
+            return null;
+        });
+        when(awardPoolMapper.insert(any(AwardPool.class))).thenAnswer(invocation -> {
+            assertTrue(inTx[0]);
+            return 1;
+        });
+        when(awardRuleMapper.insert(any(AwardRule.class))).thenAnswer(invocation -> {
+            assertTrue(inTx[0]);
+            return 1;
+        });
+
+        AwardPoolBO bo = new AwardPoolBO();
+        bo.setBusinessCode("biz");
+        bo.setPoolName("测试奖池");
+        assertNotNull(awardPoolService.createPool(bo));
+    }
+
+    @Test
+    @DisplayName("deletePool 仅级联删除在事务内，归属校验与查询在事务外")
+    void deletePoolTransactionOnlyCoversWrites() {
+        boolean[] inTx = stubTxFlag();
+        when(awardPoolMapper.selectById(7L)).thenAnswer(invocation -> {
+            assertFalse(inTx[0]);
+            AwardPool pool = new AwardPool();
+            pool.setId(7L);
+            pool.setBusinessCode("biz");
+            pool.setPoolCode("A00000001");
+            return pool;
+        });
+        when(awardRuleMapper.deleteByPoolCode("biz", "A00000001")).thenAnswer(invocation -> {
+            assertTrue(inTx[0]);
+            return 1;
+        });
+        when(awardPoolMapper.deletePool("biz", "A00000001", 7L)).thenAnswer(invocation -> {
+            assertTrue(inTx[0]);
+            return 1;
+        });
+
+        assertTrue(awardPoolService.deletePool("biz", 7L));
     }
 }
