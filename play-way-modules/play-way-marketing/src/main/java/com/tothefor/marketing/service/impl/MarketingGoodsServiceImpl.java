@@ -37,7 +37,7 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
 
     @Override
     public GoodsVO getGoods(Long id) {
-        return requireOwnedGoods(id);
+        return goodsApi.getById(id);
     }
 
     @Override
@@ -60,25 +60,11 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
 
     @Override
     public void deleteGoods(Long id) {
-        GoodsVO goods = requireOwnedGoods(id);
-        long refCount = awardApi.countRulesByGoodsCode(MarketingConstants.DEFAULT_BUSINESS_CODE, goods.getGoodsCode());
+        GoodsVO goods = goodsApi.getById(id);
+        long refCount = awardApi.countRulesByGoodsCode(goods.getBusinessCode(), goods.getGoodsCode());
         Condition.checkTrue(refCount == 0,
                 BizErrors.E23050020.errorCode(), "该道具已被 " + refCount + " 条奖池规则引用，请先移除相关规则");
         goodsApi.deleteById(id);
-    }
-
-    /**
-     * 校验目标道具属于当前项目，避免跨业务读取或篡改。
-     *
-     * @param id 道具主键
-     * @return 道具信息
-     */
-    private GoodsVO requireOwnedGoods(Long id) {
-        Condition.checkNotNull(id, BizErrors.E23000005);
-        GoodsVO vo = goodsApi.getById(id);
-        Condition.checkTrue(MarketingConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
-                BizErrors.E23000007);
-        return vo;
     }
 
     @Override

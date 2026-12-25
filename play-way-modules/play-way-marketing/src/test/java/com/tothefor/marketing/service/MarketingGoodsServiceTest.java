@@ -24,7 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * 验证后台道具服务创建默认值回填、更新透传实际业务编码与归属隔离。
+ * 验证后台道具服务创建默认值回填与按实际业务编码透传。
  *
  * @author DragonOne
  * @since 1.0.0
@@ -145,26 +145,36 @@ class MarketingGoodsServiceTest {
     }
 
     @Test
-    @DisplayName("删除校验归属与奖池规则引用后仅按主键执行")
+    @DisplayName("按主键查询直接委派，不校验默认业务编码")
+    void testGetDelegatesById() {
+        GoodsVO other = goodsVO("other-business");
+        when(goodsApi.getById(7L)).thenReturn(other);
+
+        assertSame(other, marketingGoodsService.getGoods(7L));
+        verify(goodsApi).getById(7L);
+    }
+
+    @Test
+    @DisplayName("删除按道具实际业务编码校验规则引用后仅按主键执行")
     void testDeleteById() {
-        GoodsVO own = goodsVO("tothefor");
-        own.setGoodsCode("points_10");
-        when(goodsApi.getById(7L)).thenReturn(own);
-        when(awardApi.countRulesByGoodsCode("tothefor", "points_10")).thenReturn(0L);
+        GoodsVO other = goodsVO("other-business");
+        other.setGoodsCode("points_10");
+        when(goodsApi.getById(7L)).thenReturn(other);
+        when(awardApi.countRulesByGoodsCode("other-business", "points_10")).thenReturn(0L);
 
         marketingGoodsService.deleteGoods(7L);
 
-        verify(awardApi).countRulesByGoodsCode("tothefor", "points_10");
+        verify(awardApi).countRulesByGoodsCode("other-business", "points_10");
         verify(goodsApi).deleteById(7L);
     }
 
     @Test
     @DisplayName("道具被奖池规则引用时拒绝删除")
     void testDeleteRejectsReferencedGoods() {
-        GoodsVO own = goodsVO("tothefor");
-        own.setGoodsCode("points_10");
-        when(goodsApi.getById(7L)).thenReturn(own);
-        when(awardApi.countRulesByGoodsCode("tothefor", "points_10")).thenReturn(2L);
+        GoodsVO other = goodsVO("other-business");
+        other.setGoodsCode("points_10");
+        when(goodsApi.getById(7L)).thenReturn(other);
+        when(awardApi.countRulesByGoodsCode("other-business", "points_10")).thenReturn(2L);
 
         assertThrows(BizRuntimeException.class, () -> marketingGoodsService.deleteGoods(7L));
         verify(goodsApi, never()).deleteById(anyLong());
