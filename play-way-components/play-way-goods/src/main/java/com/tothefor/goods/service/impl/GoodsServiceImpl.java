@@ -13,7 +13,6 @@ import com.tothefor.goods.mapper.GoodsMapper;
 import com.tothefor.goods.service.GoodsService;
 import com.tothefor.goods.vo.GoodsVO;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -30,9 +29,6 @@ import java.util.Objects;
 @Service
 @RequiredArgsConstructor
 public class GoodsServiceImpl implements GoodsService {
-
-    /** 奖品编码冲突时的最大重试次数 */
-    private static final int MAX_CODE_RETRY = 5;
 
     /** 每次中奖默认发放数量 */
     private static final long DEFAULT_GOODS_VALUE = 1L;
@@ -55,26 +51,22 @@ public class GoodsServiceImpl implements GoodsService {
         Condition.checkNotBlank(bo.getGoodsName(), BizErrors.E23000003.errorCode(), "奖品名称不能为空");
         validateGoodsFields(bo);
 
-        for (int attempt = 0; attempt < MAX_CODE_RETRY; attempt++) {
-            Goods entity = MapstructUtils.convert(bo, Goods.class);
-            entity.setGoodsCode(BizCodeUtils.goodsCode());
-            entity.setGoodsValue(Objects.nonNull(bo.getGoodsValue()) ? bo.getGoodsValue() : DEFAULT_GOODS_VALUE);
-            entity.setStatus(Objects.nonNull(bo.getStatus()) ? bo.getStatus() : 1);
-            LocalDateTime now = LocalDateTime.now();
-            entity.setCreateTime(now);
-            entity.setUpdateTime(now);
-            try {
-                if (goodsMapper.insert(entity) <= 0) {
-                    throw new BizRuntimeException(BizErrors.E23000010);
-                }
-                return MapstructUtils.convert(entity, GoodsVO.class);
-            } catch (DuplicateKeyException e) {
-                if (attempt == MAX_CODE_RETRY - 1) {
-                    throw new BizRuntimeException(BizErrors.E23110003);
-                }
-            }
+        String goodsCode = BizCodeUtils.goodsCode();
+        if (Objects.nonNull(goodsMapper.selectByCode(bo.getBusinessCode(), goodsCode))) {
+            throw new BizRuntimeException(BizErrors.E23000003.errorCode(), "奖品编码已存在");
         }
-        throw new BizRuntimeException(BizErrors.E23000010);
+
+        Goods entity = MapstructUtils.convert(bo, Goods.class);
+        entity.setGoodsCode(goodsCode);
+        entity.setGoodsValue(Objects.nonNull(bo.getGoodsValue()) ? bo.getGoodsValue() : DEFAULT_GOODS_VALUE);
+        entity.setStatus(Objects.nonNull(bo.getStatus()) ? bo.getStatus() : 1);
+        LocalDateTime now = LocalDateTime.now();
+        entity.setCreateTime(now);
+        entity.setUpdateTime(now);
+        if (goodsMapper.insert(entity) <= 0) {
+            throw new BizRuntimeException(BizErrors.E23000010);
+        }
+        return MapstructUtils.convert(entity, GoodsVO.class);
     }
 
     /**

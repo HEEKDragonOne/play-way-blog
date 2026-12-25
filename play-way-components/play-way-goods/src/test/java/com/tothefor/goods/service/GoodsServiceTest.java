@@ -22,7 +22,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.dao.DuplicateKeyException;
 
 import java.util.List;
 import java.util.Objects;
@@ -241,16 +240,16 @@ class GoodsServiceTest {
         }
 
         @Test
-        @DisplayName("编码撞唯一键 → 自动重试生成新编码")
-        void testRetryOnDuplicateCode() {
-            when(goodsMapper.insert(any(Goods.class)))
-                    .thenThrow(new DuplicateKeyException("duplicate"))
-                    .thenReturn(1);
+        @DisplayName("按 businessCode 与生成的 goodsCode 查询已存在 → 拒绝创建")
+        void testDuplicateCodeRejected() {
+            when(goodsMapper.selectByCode(eq(BIZ), anyString())).thenReturn(new Goods());
 
-            GoodsVO created = goodsService.createGoods(goodsBO());
+            BizRuntimeException ex = assertThrows(BizRuntimeException.class,
+                    () -> goodsService.createGoods(goodsBO()));
 
-            assertNotNull(created);
-            verify(goodsMapper, times(2)).insert(any(Goods.class));
+            assertTrue(ex.getMessage().contains("奖品编码已存在"));
+            verify(goodsMapper).selectByCode(eq(BIZ), anyString());
+            verify(goodsMapper, never()).insert(any(Goods.class));
         }
     }
 
