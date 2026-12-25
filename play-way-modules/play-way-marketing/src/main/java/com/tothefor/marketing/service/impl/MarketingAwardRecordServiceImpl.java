@@ -13,12 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Objects;
 
-/**
- * 后台发奖记录管理服务实现，统一绑定默认业务编码并做归属隔离。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 后台发奖记录管理服务实现 */
 @Service
 @RequiredArgsConstructor
 public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordService {
@@ -42,9 +37,7 @@ public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordServ
         return awardApi.resendPrize(MarketingConstants.DEFAULT_BUSINESS_CODE, recordId);
     }
 
-    /**
-     * 校验发奖记录属于当前项目，避免跨业务操作
-     */
+    /** 校验发奖记录属于当前项目 */
     private AwardRecordVO requireOwned(Long recordId) {
         Condition.checkNotNull(recordId, BizErrors.E23050008);
         AwardRecordVO vo = awardApi.getRecordById(recordId);

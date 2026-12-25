@@ -9,37 +9,30 @@ import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * 奖品定义实体，对应数据库表 pw_goods，只描述奖品是什么，不含库存与发奖规则。
- * 概率、库存与数量限制由发奖组件的 AwardRule 负责。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖品定义实体 */
 @Data
 @TableName("pw_goods")
 public class Goods implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
     /** 自增主键 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 业务编码（奖品归属的业务/项目），必填，不能为空 */
+    /** 业务编码 */
     private String businessCode;
 
-    /** 奖品编码，同一业务内唯一 */
+    /** 奖品编码 */
     private String goodsCode;
 
     /** 奖品名称 */
     private String goodsName;
 
-    /** 奖品类型，持久化值为枚举名：POINTS/COUPON/PHYSICAL/VIRTUAL/THANKS */
+    /** 奖品类型 */
     private GoodsTypeEnum goodsType;
 
-    /** 每次中奖发放数量（正整数，默认 1） */
+    /** 每次中奖发放数量 */
     private Long goodsValue;
 
     /** 奖品图标 URL */

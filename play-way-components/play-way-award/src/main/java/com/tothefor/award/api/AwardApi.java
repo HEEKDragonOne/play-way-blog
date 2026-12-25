@@ -11,19 +11,13 @@ import com.tothefor.core.entity.PageResult;
 
 import java.util.List;
 
-/**
- * 奖池发奖对外接口：统一按奖池概率发放，不提供指定奖品发放
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池发奖对外接口 */
 public interface AwardApi {
 
     /**
      * 创建奖池，poolCode 为空时由后端生成，并自动加入系统默认的谢谢参与兜底规则
      *
      * @param bo 奖池信息
-     * @return 创建后的奖池，默认启用
      */
     AwardPoolVO createPool(AwardPoolBO bo);
 
@@ -31,7 +25,6 @@ public interface AwardApi {
      * 按主键更新奖池配置
      *
      * @param bo 奖池更新信息，id、businessCode、poolCode 必填
-     * @return 影响行数
      */
     int updatePool(AwardPoolBO bo);
 
@@ -39,7 +32,6 @@ public interface AwardApi {
      * 按 id 查询奖池
      *
      * @param poolId 奖池 id
-     * @return 奖池，不存在时抛异常
      */
     AwardPoolVO getPoolById(Long poolId);
 
@@ -49,7 +41,6 @@ public interface AwardApi {
      * @param businessCode 业务编码
      * @param keyword      名称或编码关键字，可为空
      * @param status       状态：1-启用，0-禁用，null-全部
-     * @return 奖池列表
      */
     List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status);
 
@@ -58,15 +49,13 @@ public interface AwardApi {
      *
      * @param id     奖池主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 影响行数
      */
     int updateStatus(Long id, Integer status);
 
     /**
-     * 按主键删除奖池，并级联清理该奖池下的全部规则；历史发奖记录保留
+     * 按主键删除奖池，并级联清理该奖池下的全部规则，返回是否成功
      *
      * @param poolId 奖池 id
-     * @return 删除成功返回 true
      */
     boolean deletePool(Long poolId);
 
@@ -74,7 +63,6 @@ public interface AwardApi {
      * 给奖池添加奖品规则，校验概率总和不超过 100%，可同时配置数量限制与保底抽奖次数
      *
      * @param bo 奖品规则信息，引用奖品定义 goodsCode
-     * @return 添加后的规则
      */
     AwardRuleVO addRule(AwardRuleBO bo);
 
@@ -82,24 +70,21 @@ public interface AwardApi {
      * 更新用户配置的奖品规则
      *
      * @param bo 规则更新信息，id 必填
-     * @return 更新后的规则（带动态兜底概率）
      */
     AwardRuleVO updateRule(AwardRuleBO bo);
 
     /**
-     * 删除用户配置的奖品规则，系统兜底规则不可删除
+     * 删除用户配置的奖品规则，系统兜底规则不可删除，返回是否成功
      *
      * @param ruleId 规则 id
-     * @return 是否删除成功
      */
     boolean deleteRule(Long ruleId);
 
     /**
-     * 按业务编码与规则编码查询奖池规则（区分不同业务与奖池规则）
+     * 按业务编码与规则编码查询奖池规则
      *
      * @param businessCode 业务编码
      * @param ruleCode     奖池规则编码
-     * @return 规则，不存在时返回 null
      */
     AwardRuleVO getRuleByCode(String businessCode, String ruleCode);
 
@@ -108,16 +93,14 @@ public interface AwardApi {
      *
      * @param businessCode 业务编码
      * @param goodsCode    奖品编码
-     * @return 引用数量
      */
     long countRulesByGoodsCode(String businessCode, String goodsCode);
 
     /**
-     * 查询奖池下的全部规则（含谢谢参与兜底项，概率总和恒为 100%）
+     * 查询奖池下的全部规则
      *
      * @param businessCode 业务编码
-     * @param poolCode    奖池编码
-     * @return 规则列表
+     * @param poolCode     奖池编码
      */
     List<AwardRuleVO> listRulesByPoolCode(String businessCode, String poolCode);
 
@@ -125,8 +108,7 @@ public interface AwardApi {
      * 从奖池按概率随机抽取一个规则，不扣库存、不发奖
      *
      * @param businessCode 业务编码
-     * @param poolCode    奖池编码
-     * @return 抽中的规则
+     * @param poolCode     奖池编码
      */
     AwardRuleVO randomRuleByPoolCode(String businessCode, String poolCode);
 
@@ -136,17 +118,15 @@ public interface AwardApi {
      * @param businessCode 业务编码
      * @param poolCode     奖池编码
      * @param userId       用户 ID
-     * @param sourceCode   来源编码：发起本次发奖的组件/调用方编码（如等级组件编码），为空时默认 AWARD
-     * @return 发奖记录
+     * @param sourceCode   来源编码：发起本次发奖的组件/调用方编码，为空时默认 AWARD
      */
     AwardRecordVO sendByPool(String businessCode, String poolCode, String userId, String sourceCode);
 
     /**
-     * 扣减规则库存，库存为 -1 时视为无限、直接成功
+     * 扣减规则库存，库存为 -1 时视为无限、直接成功，返回是否成功
      *
      * @param ruleId 规则 id
      * @param count  扣减数量，必须大于 0
-     * @return 扣减是否成功，库存不足时返回 false
      */
     boolean decreaseStock(Long ruleId, int count);
 
@@ -154,37 +134,33 @@ public interface AwardApi {
      * 查询用户的发奖记录
      *
      * @param businessCode 业务编码
-     * @param userId      用户 id
-     * @return 发奖记录列表
+     * @param userId       用户 id
      */
     List<AwardRecordVO> getUserPrizeRecords(String businessCode, String userId);
 
     /**
-     * 用户手动领取已中奖待发放的奖品（0 → 1）
+     * 用户手动领取已中奖待发放的奖品，返回是否成功
      *
      * @param businessCode 业务编码
      * @param userId       用户 id
      * @param recordId     发奖记录 id
-     * @return 是否领取成功
      */
     boolean receivePrize(String businessCode, String userId, Long recordId);
 
     /**
-     * 补发发放失败的记录（2 → 3），重新扣减库存
+     * 补发发放失败的记录，重新扣减库存，返回是否成功
      *
      * @param businessCode 业务编码
      * @param recordId     发奖记录 id
-     * @return 是否补发成功
      */
     boolean resendPrize(String businessCode, Long recordId);
 
     /**
-     * 按关键字远程搜索可作为升级奖励的奖池规则，仅返回启用奖池下的启用用户规则（排除系统兜底）
+     * 按关键字远程搜索可作为升级奖励的奖池规则，仅返回启用奖池下的启用用户规则
      *
      * @param businessCode 业务编码
      * @param keyword      奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
-     * @param limit        最多返回条数，小于 1 时用默认值（10），超过上限时按上限截断
-     * @return 规则候选项列表
+     * @param limit        最多返回条数，小于 1 时用默认值，超过上限时按上限截断
      */
     List<AwardRuleOptionVO> searchRuleOptions(String businessCode, String keyword, int limit);
 
@@ -192,7 +168,6 @@ public interface AwardApi {
      * 管理端分页查询发奖记录
      *
      * @param query 查询条件，businessCode 必填
-     * @return 发奖记录分页结果
      */
     PageResult<AwardRecordVO> pageRecords(AwardRecordQueryBO query);
 
@@ -200,7 +175,6 @@ public interface AwardApi {
      * 按 id 查询发奖记录
      *
      * @param recordId 发奖记录 id
-     * @return 发奖记录，不存在时抛异常
      */
     AwardRecordVO getRecordById(Long recordId);
 }

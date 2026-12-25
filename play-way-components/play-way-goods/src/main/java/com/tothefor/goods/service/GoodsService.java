@@ -5,78 +5,66 @@ import com.tothefor.goods.vo.GoodsVO;
 
 import java.util.List;
 
-/**
- * 奖品定义服务接口，定义奖品定义的创建、更新、查询与启用/禁用能力。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖品定义服务接口 */
 public interface GoodsService {
 
     /**
-     * 创建奖品定义。
+     * 创建奖品定义
      *
      * @param bo 奖品定义信息，businessCode 必填，goodsCode 由后端生成
-     * @return 创建后的奖品定义
      */
     GoodsVO createGoods(GoodsBO bo);
 
     /**
-     * 按表主键 pw_goods.id 查询奖品定义。
+     * 按表主键 pw_goods.id 查询奖品定义
      *
-     * @param goodsId 奖品定义主键（pw_goods.id），不是奖品编码，不能为空
-     * @return 奖品定义，不存在时抛异常
+     * @param goodsId 奖品定义主键
      */
     GoodsVO getById(Long goodsId);
 
     /**
-     * 按业务编码与 id 全量更新奖品定义（PUT 语义），可空字段传 null 即置空。
+     * 按业务编码与 id 全量更新奖品定义，可空字段传 null 即置空
      *
      * @param bo 奖品更新信息，businessCode 指定所属业务，id 指定要更新的奖品主键
-     * @return 影响行数
      */
     int updateGoods(GoodsBO bo);
 
     /**
-     * 按业务编码与奖品编码查询奖品定义（含已禁用），仅匹配当前业务；编码为 goods_code，不是表主键 id。
+     * 按业务编码与奖品编码查询奖品定义
      *
-     * @param businessCode 业务编码，必填
-     * @param goodsCode  奖品编码（goods_code），不是奖品主键
-     * @return 奖品定义，不存在时返回 null
+     * @param businessCode 业务编码
+     * @param goodsCode    奖品编码
      */
     GoodsVO getByCode(String businessCode, String goodsCode);
 
     /**
-     * 查询指定业务下的全部奖品定义（含已禁用），供后台管理使用。
+     * 查询指定业务下的全部奖品定义
      *
-     * @param businessCode 业务编码，必填，不能为空
-     * @return 奖品定义列表，无数据时返回空列表
+     * @param businessCode 业务编码
      */
     List<GoodsVO> listAllByBusinessCode(String businessCode);
 
     /**
-     * 按业务编码、名称/编码/描述关键字与状态筛选奖品定义，供后台管理使用。
+     * 按业务编码、名称/编码/描述关键字与状态筛选奖品定义
      *
-     * @param businessCode 业务编码，必填
+     * @param businessCode 业务编码
      * @param keyword      名称/编码/描述关键字，可为空
      * @param status       状态：1-启用，0-禁用，null-全部
-     * @return 奖品定义列表
      */
     List<GoodsVO> listGoodsByCondition(String businessCode, String keyword, Integer status);
 
     /**
-     * 按主键直接更新奖品状态与更新时间。
+     * 按主键直接更新奖品状态与更新时间
      *
      * @param id     奖品定义主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 影响行数
      */
     int updateStatus(Long id, Integer status);
 
     /**
-     * 按主键删除奖品定义。
+     * 按主键删除奖品定义
      *
-     * @param goodsId 奖品定义主键（pw_goods.id）
+     * @param goodsId 奖品定义主键
      */
     void deleteById(Long goodsId);
 }

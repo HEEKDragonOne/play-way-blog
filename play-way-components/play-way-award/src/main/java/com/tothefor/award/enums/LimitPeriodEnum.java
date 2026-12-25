@@ -5,12 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import java.util.Objects;
-/**
- * 发奖限制周期枚举，与限制维度组合统计发放数量，周期边界按服务器本地时区、周从周一起算
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 发奖限制周期枚举 */
 public enum LimitPeriodEnum {
 
     /** 总计：不按周期重置 */
@@ -19,10 +14,10 @@ public enum LimitPeriodEnum {
     /** 每天 */
     DAY("DAY", "每天"),
 
-    /** 每周，周一 00:00 起 */
+    /** 每周 */
     WEEK("WEEK", "每周"),
 
-    /** 每月，1 号 00:00 起 */
+    /** 每月 */
     MONTH("MONTH", "每月");
 
     /** 限制周期编码 */
@@ -35,29 +30,20 @@ public enum LimitPeriodEnum {
         this.desc = desc;
     }
 
-    /**
-     * 获取限制周期编码
-     *
-     * @return 限制周期编码，TOTAL/DAY/WEEK/MONTH 之一
-     */
+    /** 获取限制周期编码 */
     public String getCode() {
         return code;
     }
 
-    /**
-     * 获取限制周期描述
-     *
-     * @return 限制周期描述
-     */
+    /** 获取限制周期描述 */
     public String getDesc() {
         return desc;
     }
 
     /**
-     * 按编码解析限制周期，忽略大小写与首尾空格
+     * 按编码解析限制周期
      *
      * @param code 周期编码
-     * @return 匹配的枚举，编码非法或为 null 时返回 null
      */
     public static LimitPeriodEnum of(String code) {
         if (!Objects.nonNull(code)) {
@@ -75,17 +61,15 @@ public enum LimitPeriodEnum {
      * 判断编码是否为合法的限制周期
      *
      * @param code 周期编码
-     * @return 合法返回 true，否则返回 false
      */
     public static boolean isValid(String code) {
         return Objects.nonNull(of(code));
     }
 
     /**
-     * 计算给定时刻所在周期的起始时间（含）
+     * 计算给定时刻所在周期的起始时间
      *
      * @param now 参考时刻
-     * @return 周期起始时间，TOTAL 不限时间时返回 null
      */
     public LocalDateTime startTime(LocalDateTime now) {
         LocalDate today = now.toLocalDate();
@@ -103,10 +87,9 @@ public enum LimitPeriodEnum {
     }
 
     /**
-     * 计算给定时刻所在周期的结束时间（不含）
+     * 计算给定时刻所在周期的结束时间
      *
      * @param now 参考时刻
-     * @return 周期结束时间（开区间），TOTAL 不限时间时返回 null
      */
     public LocalDateTime endTime(LocalDateTime now) {
         LocalDateTime start = startTime(now);

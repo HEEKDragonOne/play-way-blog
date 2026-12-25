@@ -7,26 +7,20 @@ import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * 等级组件活动创建与更新入参对象
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 等级组件活动创建与更新入参对象 */
 @Data
 @AutoMapper(target = GradeActivity.class)
 public class GradeActivityBO implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
-    /** 更新时必填；创建时忽略 */
+    /** 更新时必填 */
     private Long id;
 
     /** 业务编码 */
     private String businessCode;
 
-    /** 等级组件编码，创建时为空则由后端生成（L 前缀十六进制） */
+    /** 等级组件编码 */
     private String gradeCode;
 
     /** 活动名称 */

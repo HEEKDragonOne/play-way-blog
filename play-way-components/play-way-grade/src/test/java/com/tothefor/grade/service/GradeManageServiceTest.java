@@ -37,9 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * 等级组件管理配置单元测试，覆盖活动与等级项的创建、更新、启停、删除与校验。
- */
+/** 等级组件管理配置单元测试 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class GradeManageServiceTest {

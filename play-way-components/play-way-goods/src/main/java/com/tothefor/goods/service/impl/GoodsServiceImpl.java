@@ -20,12 +20,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * 奖品定义服务实现，负责奖品定义的创建、更新、查询与启用/禁用。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖品定义服务实现 */
 @Service
 @RequiredArgsConstructor
 public class GoodsServiceImpl implements GoodsService {
@@ -33,17 +28,8 @@ public class GoodsServiceImpl implements GoodsService {
     /** 每次中奖默认发放数量 */
     private static final long DEFAULT_GOODS_VALUE = 1L;
 
-    /**
-     * 奖品定义数据访问接口
-     */
     private final GoodsMapper goodsMapper;
 
-    /**
-     * 创建奖品定义：校验业务编码、名称与类型，由后端生成 goodsCode，默认启用。
-     *
-     * @param bo 奖品定义信息，businessCode 必填，goodsCode 由后端生成
-     * @return 创建后的奖品定义，含自增 id
-     */
     @Override
     public GoodsVO createGoods(GoodsBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
@@ -69,12 +55,6 @@ public class GoodsServiceImpl implements GoodsService {
         return MapstructUtils.convert(entity, GoodsVO.class);
     }
 
-    /**
-     * 按表主键 pw_goods.id 查询奖品定义。
-     *
-     * @param goodsId 奖品定义主键（pw_goods.id），不是奖品编码，不能为空
-     * @return 奖品定义，不存在时抛异常
-     */
     @Override
     public GoodsVO getById(Long goodsId) {
         Condition.checkNotNull(goodsId, BizErrors.E23000005);
@@ -85,13 +65,6 @@ public class GoodsServiceImpl implements GoodsService {
         return MapstructUtils.convert(goods, GoodsVO.class);
     }
 
-    /**
-     * 按业务编码与主键全量更新奖品定义（PUT 语义）：可空字段传 null 即清空，不改 goodsCode 与创建时间。
-     * 必填字段（名称、类型）必须显式传入；发放数量为空时恢复默认 1；状态未传时保持原值。
-     *
-     * @param bo 奖品更新信息，businessCode 指定所属业务，id 指定要更新的奖品主键
-     * @return 影响行数
-     */
     @Override
     public int updateGoods(GoodsBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
@@ -118,13 +91,6 @@ public class GoodsServiceImpl implements GoodsService {
         return goodsMapper.update(null, update);
     }
 
-    /**
-     * 按业务编码与奖品编码查询奖品定义（含已禁用），编码为 goods_code，不是表主键 id。
-     *
-     * @param businessCode 业务编码，必填，不能为空
-     * @param goodsCode  奖品编码（goods_code），不是奖品主键，不能为空
-     * @return 奖品定义，不存在时返回 null
-     */
     @Override
     public GoodsVO getByCode(String businessCode, String goodsCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
@@ -133,12 +99,6 @@ public class GoodsServiceImpl implements GoodsService {
         return MapstructUtils.convert(goods, GoodsVO.class);
     }
 
-    /**
-     * 查询指定业务下的全部奖品定义（含已禁用），供后台管理使用。
-     *
-     * @param businessCode 业务编码，必填，不能为空
-     * @return 奖品定义列表，无数据时返回空列表
-     */
     @Override
     public List<GoodsVO> listAllByBusinessCode(String businessCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
@@ -152,13 +112,6 @@ public class GoodsServiceImpl implements GoodsService {
         return MapstructUtils.convert(goodsMapper.selectGoodsByCondition(businessCode, safeKeyword, status), GoodsVO.class);
     }
 
-    /**
-     * 按主键直接更新奖品状态与更新时间。
-     *
-     * @param id     奖品定义主键
-     * @param status 目标状态：1-启用，0-禁用
-     * @return 影响行数
-     */
     @Override
     public int updateStatus(Long id, Integer status) {
         Condition.checkNotNull(id, BizErrors.E23000005);
@@ -170,11 +123,6 @@ public class GoodsServiceImpl implements GoodsService {
                 .eq(Goods::getId, id));
     }
 
-    /**
-     * 按主键删除奖品定义。
-     *
-     * @param goodsId 奖品定义主键（pw_goods.id）
-     */
     @Override
     public void deleteById(Long goodsId) {
         Condition.checkNotNull(goodsId, BizErrors.E23000005);
@@ -184,7 +132,7 @@ public class GoodsServiceImpl implements GoodsService {
     }
 
     /**
-     * 校验奖品类型、发放数量与状态字段的合法性。
+     * 校验奖品类型、发放数量与状态字段的合法性
      *
      * @param bo 奖品入参
      */

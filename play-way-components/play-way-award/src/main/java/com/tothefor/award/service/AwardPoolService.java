@@ -5,19 +5,13 @@ import com.tothefor.award.vo.AwardPoolVO;
 
 import java.util.List;
 
-/**
- * 奖池服务
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池服务 */
 public interface AwardPoolService {
 
     /**
      * 创建奖池，编码为空时自动生成，并默认写入一条谢谢参与兜底规则
      *
      * @param bo 奖池信息
-     * @return 创建后的奖池
      */
     AwardPoolVO createPool(AwardPoolBO bo);
 
@@ -25,7 +19,6 @@ public interface AwardPoolService {
      * 按主键更新奖池，业务编码、奖池编码与创建时间沿用原值
      *
      * @param bo 奖池更新信息，id、businessCode、poolCode 必填
-     * @return 影响行数
      */
     int updatePool(AwardPoolBO bo);
 
@@ -33,7 +26,6 @@ public interface AwardPoolService {
      * 按 id 查询奖池
      *
      * @param poolId 奖池 id
-     * @return 奖池，不存在时抛异常
      */
     AwardPoolVO getById(Long poolId);
 
@@ -41,8 +33,7 @@ public interface AwardPoolService {
      * 按业务编码与奖池编码查询奖池
      *
      * @param businessCode 业务编码
-     * @param poolCode    奖池编码
-     * @return 奖池，不存在时抛异常
+     * @param poolCode     奖池编码
      */
     AwardPoolVO getByCode(String businessCode, String poolCode);
 
@@ -52,7 +43,6 @@ public interface AwardPoolService {
      * @param businessCode 业务编码
      * @param keyword      名称或编码关键字，可为空
      * @param status       状态：1-启用，0-禁用，null-全部
-     * @return 奖池列表
      */
     List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status);
 
@@ -61,15 +51,13 @@ public interface AwardPoolService {
      *
      * @param id     奖池主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 影响行数
      */
     int updateStatus(Long id, Integer status);
 
     /**
-     * 按主键删除奖池，并级联清理该奖池下的全部规则；历史发奖记录保留
+     * 按主键删除奖池，并级联清理该奖池下的全部规则，返回是否成功
      *
      * @param poolId 奖池 id
-     * @return 删除成功返回 true
      */
     boolean deletePool(Long poolId);
 }

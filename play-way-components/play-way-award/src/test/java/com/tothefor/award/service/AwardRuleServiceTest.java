@@ -53,9 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * 覆盖奖池创建（自动谢谢参与规则）、概率约束、按概率发奖、限制兜底与库存逻辑
- */
+/** 覆盖奖池创建、概率约束、按概率发奖、限制兜底与库存逻辑 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class AwardRuleServiceTest {

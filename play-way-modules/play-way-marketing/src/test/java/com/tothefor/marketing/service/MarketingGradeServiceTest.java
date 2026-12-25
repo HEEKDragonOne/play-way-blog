@@ -25,9 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * 验证后台等级组件服务创建默认值回填、更新透传实际业务编码与归属隔离。
- */
+/** 验证后台等级组件服务创建默认值回填、更新透传实际业务编码与归属隔离 */
 @ExtendWith(MockitoExtension.class)
 class MarketingGradeServiceTest {
 

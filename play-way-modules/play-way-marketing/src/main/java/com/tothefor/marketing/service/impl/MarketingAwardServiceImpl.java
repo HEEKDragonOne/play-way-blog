@@ -15,12 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * 后台奖池与规则管理服务实现，创建时缺省业务编码回填默认值，更新与操作按实际业务编码执行。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 后台奖池与规则管理服务实现 */
 @Service
 @RequiredArgsConstructor
 public class MarketingAwardServiceImpl implements MarketingAwardService {
@@ -93,10 +88,9 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     }
 
     /**
-     * 查询奖池并校验其属于当前项目，用于需要 poolCode 的下游调用。
+     * 查询奖池并校验其属于当前项目
      *
      * @param poolId 奖池主键
-     * @return 奖池信息
      */
     private AwardPoolVO requireOwnedPool(Long poolId) {
         Condition.checkNotNull(poolId, BizErrors.E23000005);

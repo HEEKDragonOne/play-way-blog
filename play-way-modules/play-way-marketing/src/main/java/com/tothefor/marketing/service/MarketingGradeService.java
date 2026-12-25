@@ -8,12 +8,7 @@ import com.tothefor.grade.vo.GradeLevelVO;
 
 import java.util.List;
 
-/**
- * 后台等级组件管理服务：统一以默认业务编码调用等级组件，屏蔽业务编码细节并做归属隔离。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 后台等级组件管理服务 */
 public interface MarketingGradeService {
 
     /**
@@ -21,78 +16,69 @@ public interface MarketingGradeService {
      *
      * @param keyword 关键字，可为空
      * @param status  状态：1-启用，0-禁用，null-全部
-     * @return 等级活动列表
      */
     List<GradeActivityVO> listActivities(String keyword, Integer status);
 
     /**
-     * 按主键查询当前项目下的等级活动。
+     * 按主键查询当前项目下的等级活动
      *
      * @param activityId 活动主键
-     * @return 等级活动
      */
     GradeActivityVO getActivity(Long activityId);
 
     /**
-     * 新建等级活动，业务编码由后端固定，组件编码自动生成。
+     * 新建等级活动，业务编码由后端固定，组件编码自动生成
      *
      * @param bo 活动入参
-     * @return 创建后的等级活动
      */
     GradeActivityVO createActivity(GradeActivityBO bo);
 
     /**
-     * 更新当前项目下的等级活动，业务编码与组件编码不允许被覆盖，主键由 bo.id 指定。
+     * 更新当前项目下的等级活动，业务编码与组件编码不允许被覆盖
      *
      * @param bo 活动入参
-     * @return 更新后的等级活动
      */
     GradeActivityVO updateActivity(GradeActivityBO bo);
 
     /**
-     * 按主键启用或禁用等级活动。
+     * 按主键启用或禁用等级活动
      *
      * @param activityId 活动主键
      * @param status     目标状态：1-启用，0-禁用
-     * @return 影响行数
      */
     int changeActivityStatus(Long activityId, Integer status);
 
     /**
-     * 删除当前项目下的等级活动，并级联清理等级项与用户等级记录。
+     * 删除当前项目下的等级活动，并级联清理等级项与用户等级记录，返回是否成功
      *
      * @param activityId 活动主键
-     * @return 删除成功返回 true
      */
     boolean deleteActivity(Long activityId);
 
     /**
-     * 查询等级活动下的全部等级项。
+     * 查询等级活动下的全部等级项
      *
      * @param activityId 活动主键
-     * @return 等级项列表
      */
     List<GradeLevelVO> listLevels(Long activityId);
 
     /**
-     * 给等级活动添加等级项。
+     * 给等级活动添加等级项
      *
      * @param activityId 活动主键
      * @param bo         等级项入参
-     * @return 添加后的等级项
      */
     GradeLevelVO addLevel(Long activityId, GradeLevelBO bo);
 
     /**
-     * 更新当前项目下的等级项，业务编码、组件编码与等级 ID 不允许被覆盖，主键由 bo.id 指定。
+     * 更新当前项目下的等级项，业务编码、组件编码与等级 ID 不允许被覆盖
      *
      * @param bo 等级项入参
-     * @return 更新后的等级项
      */
     GradeLevelVO updateLevel(GradeLevelBO bo);
 
     /**
-     * 删除当前项目下的等级项。
+     * 删除当前项目下的等级项
      *
      * @param levelId 等级项主键
      */
@@ -103,7 +89,6 @@ public interface MarketingGradeService {
      *
      * @param keyword 奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
      * @param limit   最多返回条数，默认 10
-     * @return 规则候选项列表
      */
     List<AwardRuleOptionVO> searchAwardRules(String keyword, int limit);
 }

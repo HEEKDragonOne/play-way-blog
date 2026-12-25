@@ -18,12 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * 后台道具管理接口：查询与更新按传入的实际业务编码执行，列表或创建时业务编码为空才回填默认值。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 后台道具管理接口 */
 @RestController
 @RequestMapping("/api/admin/marketing/goods")
 @RequiredArgsConstructor
@@ -32,12 +27,11 @@ public class MarketingGoodsController {
     private final MarketingGoodsService marketingGoodsService;
 
     /**
-     * 查询道具列表（含已禁用），支持按业务编码、名称/编码/描述关键字与状态由后端筛选。
+     * 查询道具列表
      *
      * @param businessCode 业务编码，可选，为空时默认 MarketingConstants.DEFAULT_BUSINESS_CODE
      * @param keyword      关键字，可选
      * @param status       状态：1-启用，0-禁用，可选
-     * @return 道具列表
      */
     @GetMapping("/list")
     public List<GoodsVO> list(@RequestParam(required = false) String businessCode,
@@ -48,10 +42,9 @@ public class MarketingGoodsController {
     }
 
     /**
-     * 按主键查询道具。
+     * 按主键查询道具
      *
      * @param id 道具主键
-     * @return 道具信息
      */
     @GetMapping("/{id}")
     public GoodsVO get(@PathVariable Long id) {
@@ -59,10 +52,9 @@ public class MarketingGoodsController {
     }
 
     /**
-     * 新增道具。
+     * 新增道具
      *
      * @param bo 道具入参
-     * @return 创建后的道具
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping
@@ -71,10 +63,9 @@ public class MarketingGoodsController {
     }
 
     /**
-     * 编辑道具，主键由 bo.id 指定。
+     * 编辑道具
      *
      * @param bo 道具入参
-     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping
@@ -83,11 +74,10 @@ public class MarketingGoodsController {
     }
 
     /**
-     * 启用或禁用道具。
+     * 启用或禁用道具
      *
      * @param id     道具主键
      * @param status 目标状态：1-启用，0-禁用
-     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping("/{id}/status/{status}")
@@ -96,7 +86,7 @@ public class MarketingGoodsController {
     }
 
     /**
-     * 删除道具。
+     * 删除道具
      *
      * @param id 道具主键
      */

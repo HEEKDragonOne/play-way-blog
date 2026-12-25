@@ -5,12 +5,7 @@ import lombok.Getter;
 
 import java.util.Objects;
 
-/**
- * 道具流水变动类型枚举，数据库持久化值为枚举名（ACQUIRE / CONSUME）。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 道具流水变动类型枚举 */
 @Getter
 public enum GoodsChangeTypeEnum implements IEnum<String> {
 
@@ -33,10 +28,9 @@ public enum GoodsChangeTypeEnum implements IEnum<String> {
     }
 
     /**
-     * 根据数据库持久化值查找枚举，不抛异常。
+     * 根据数据库持久化值查找枚举
      *
      * @param name 枚举名，如 ACQUIRE、CONSUME
-     * @return 匹配的枚举项，或 null
      */
     public static GoodsChangeTypeEnum ofName(String name) {
         if (Objects.isNull(name)) {

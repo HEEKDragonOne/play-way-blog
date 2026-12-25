@@ -37,9 +37,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 校验奖池状态直接更新与事务边界。
- */
+/** 校验奖池状态直接更新与事务边界 */
 @ExtendWith(MockitoExtension.class)
 class AwardPoolServiceTest {
 

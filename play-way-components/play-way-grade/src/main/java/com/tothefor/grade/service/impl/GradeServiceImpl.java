@@ -32,56 +32,32 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
-/**
- * 等级服务核心实现，负责活动与等级查询、经验累计升级与等级重置。
- *
- * <p>
- * 数据模型：同一业务下可并行配置多个等级组件，活动、等级项、用户等级均以
- * business_code + grade_code 定位，运行时由调用方传入 gradeCode 区分组件；
- * 未传 gradeCode 时按 business_code 取确定性第一个启用活动，兼容旧调用。
- * 奖品发放及发奖记录由 award 模块统一负责，等级项可通过 award_rule_code 关联奖池规则。
- * </p>
- *
- * <p>
- * 并发控制：先获取分布式锁再开启事务（锁范围大于事务范围），避免等锁期间占用数据库连接；
- * 锁 Key 与原子 SQL 均带 business_code / grade_code / user_id，保证多组件互不干扰。
- * </p>
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 等级服务核心实现 */
 @Service
 @RequiredArgsConstructor
 public class GradeServiceImpl implements GradeService {
 
-    /** 分布式锁等待时间（秒） */
+    /** 分布式锁等待时间 */
     private static final long LOCK_WAIT_SECONDS = 3L;
 
-    /** 分布式锁持有时间（秒） */
+    /** 分布式锁持有时间 */
     private static final long LOCK_LEASE_SECONDS = 30L;
 
     /** 未指定组件编码时的锁 Key 占位符 */
     private static final String DEFAULT_GRADE_CODE = "DEFAULT";
 
-    /** 等级活动 Mapper */
     private final GradeActivityMapper gradeActivityMapper;
-    /** 等级项 Mapper */
     private final GradeLevelMapper gradeLevelMapper;
-    /** 用户等级 Mapper */
     private final GradeUserMapper gradeUserMapper;
-    /** 分布式锁服务 */
     private final LockService lockService;
-    /** 编程式事务（获取锁之后再开启事务） */
     private final TransactionApi transactionApi;
 
     /**
-     * 构造用户等级维度的锁 Key，带业务编码、等级组件编码与用户 ID，
-     * 保证同一业务下不同组件的用户等级操作互不串行。
+     * 构造用户等级维度的锁 Key
      *
      * @param businessCode 业务编码
      * @param gradeCode    等级组件编码，为空时用 DEFAULT 占位
      * @param userId       用户 ID
-     * @return 锁 Key
      */
     private static String gradeUserLockKey(String businessCode, String gradeCode, String userId) {
         return LockKeyUtils.build("grade", businessCode,
@@ -99,11 +75,10 @@ public class GradeServiceImpl implements GradeService {
     }
 
     /**
-     * 查询启用中且在有效期内的等级活动实体。
+     * 查询启用中且在有效期内的等级活动实体
      *
-     * @param businessCode 业务编码，不能为空
+     * @param businessCode 业务编码
      * @param gradeCode    等级组件编码，为空时按业务编码取第一个启用活动
-     * @return 等级活动实体，不存在时抛出异常
      */
     private GradeActivity getActiveActivityEntity(String businessCode, String gradeCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
@@ -117,11 +92,10 @@ public class GradeServiceImpl implements GradeService {
     }
 
     /**
-     * 查询等级组件下等级项配置，空配置直接拒绝，避免后续组装结果时越界。
+     * 查询等级组件下等级项配置
      *
      * @param businessCode 业务编码
      * @param gradeCode    等级组件编码
-     * @return 非空等级项列表
      */
     private List<GradeLevel> requireLevels(String businessCode, String gradeCode) {
         List<GradeLevel> levels = gradeLevelMapper.selectByBusinessCodeAndGradeCode(businessCode, gradeCode);
@@ -205,9 +179,7 @@ public class GradeServiceImpl implements GradeService {
         }
     }
 
-    /**
-     * 锁内执行经验累加与升级判定，尽量复用内存中的用户等级状态减少查询次数。
-     */
+    /** 锁内执行经验累加与升级判定，尽量复用内存中的用户等级状态减少查询次数 */
     private GradeResultVO doSubmitScore(String businessCode, String gradeCode, String userId, long score,
                                         boolean upgradeUnlimited, GradeActivity activity) {
         List<GradeLevel> levels = requireLevels(businessCode, gradeCode);
@@ -241,13 +213,12 @@ public class GradeServiceImpl implements GradeService {
     }
 
     /**
-     * 尝试升级，在已有锁与事务内执行。
+     * 尝试升级
      *
      * @param user             用户等级实体
      * @param levels           等级项实体列表
      * @param upgradeUnlimited true-可连续跨多级升级，false-单次最多升一级
      * @param now              当前时间
-     * @return true 表示本次确实升了一级
      */
     private boolean tryUpgrade(GradeUser user, List<GradeLevel> levels, boolean upgradeUnlimited, LocalDateTime now) {
         int currentLevel = user.getCurrentLevelId();
@@ -309,9 +280,7 @@ public class GradeServiceImpl implements GradeService {
         }
     }
 
-    /**
-     * 锁内执行等级重置，使用原子 SQL 只更新允许变更的列。
-     */
+    /** 锁内执行等级重置，使用原子 SQL 只更新允许变更的列 */
     private GradeResultVO doResetGrade(String businessCode, String gradeCode, String userId, GradeActivity activity) {
         List<GradeLevel> levels = requireLevels(businessCode, gradeCode);
         GradeUser user = gradeUserMapper.selectByBusinessAndUser(businessCode, gradeCode, userId);
@@ -340,12 +309,11 @@ public class GradeServiceImpl implements GradeService {
     }
 
     /**
-     * 组装用户等级查询结果，当前等级与下一等级配置转换为出参对象。
+     * 组装用户等级查询结果
      *
      * @param levels   非空等级项实体列表
      * @param user     用户等级实体，未初始化时传 null
      * @param activity 等级活动实体
-     * @return 用户等级查询结果
      */
     private GradeResultVO doBuildGradeResult(List<GradeLevel> levels, GradeUser user, GradeActivity activity) {
         Condition.checkNotEmpty(levels, BizErrors.E23090002);
@@ -558,9 +526,7 @@ public class GradeServiceImpl implements GradeService {
         gradeLevelMapper.deleteLevel(exist.getBusinessCode(), exist.getGradeCode(), exist.getLevelId(), exist.getId());
     }
 
-    /**
-     * 校验入参业务编码与实体归属一致，避免跨业务误改
-     */
+    /** 校验入参业务编码与实体归属一致 */
     private void checkBusinessCode(String expected, String actual) {
         if (StringUtils.hasText(actual)) {
             Condition.checkTrue(expected.equals(actual.trim()), BizErrors.E23000007);

@@ -24,29 +24,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * 道具获取/消耗记录服务实现，所有统计均基于单张 pw_goods_record 表，以奖品编码关联道具。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 道具获取/消耗记录服务实现 */
 @Service
 @RequiredArgsConstructor
 public class GoodsRecordServiceImpl implements GoodsRecordService {
 
-    /**
-     * 查询记录时的默认最大条数
-     */
+    /** 查询记录时的默认最大条数 */
     private static final int DEFAULT_LIMIT = 100;
 
-    /**
-     * 查询记录时的最大允许条数，防止大表全量拉取
-     */
+    /** 查询记录时的最大允许条数，防止大表全量拉取 */
     private static final int MAX_LIMIT = 500;
 
-    /**
-     * 来源/去向字符串最大长度，与数据库字段保持一致
-     */
+    /** 来源/去向字符串最大长度，与数据库字段保持一致 */
     private static final int MAX_SOURCE_LENGTH = 128;
 
     private final GoodsMapper goodsMapper;

@@ -7,17 +7,11 @@ import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * 奖池出参对象
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池出参对象 */
 @Data
 @AutoMapper(target = AwardPool.class)
 public class AwardPoolVO implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
     /** 奖池 id */

@@ -15,19 +15,12 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/**
- * 奖池发奖模块对外统一入口实现，将各操作委派给对应的 Service
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池发奖模块对外统一入口实现 */
 @Service
 @RequiredArgsConstructor
 public class AwardApiImpl implements AwardApi {
 
-    /** 奖池服务 */
     private final AwardPoolService awardPoolService;
-    /** 奖池规则与发奖服务 */
     private final AwardRuleService awardRuleService;
 
     @Override

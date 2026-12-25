@@ -4,16 +4,10 @@ import lombok.Data;
 
 import java.io.Serializable;
 
-/**
- * 奖池规则候选项出参对象，用于等级奖励规则等下拉远程搜索
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池规则候选项出参对象 */
 @Data
 public class AwardRuleOptionVO implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
     /** 奖池规则编码 */
@@ -28,6 +22,6 @@ public class AwardRuleOptionVO implements Serializable {
     /** 引用的道具编码 */
     private String goodsCode;
 
-    /** 引用的道具名称，道具不存在时回退为道具编码 */
+    /** 引用的道具名称 */
     private String goodsName;
 }

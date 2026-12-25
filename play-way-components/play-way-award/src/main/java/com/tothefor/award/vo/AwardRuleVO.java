@@ -8,17 +8,11 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/**
- * 奖池奖品规则出参对象
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池奖品规则出参对象 */
 @Data
 @AutoMapper(target = AwardRule.class)
 public class AwardRuleVO implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
     /** 规则 id */
@@ -33,40 +27,40 @@ public class AwardRuleVO implements Serializable {
     /** 奖池规则编码 */
     private String ruleCode;
 
-    /** 引用的奖品编码（play-way-goods.pw_goods.goods_code） */
+    /** 引用的奖品编码 */
     private String goodsCode;
 
-    /** 引用的道具类型（如 POINTS、COUPON、THANKS），由服务端按道具定义填充 */
+    /** 引用的道具类型 */
     private String goodsType;
 
-    /** 是否为系统默认「谢谢参与」兜底规则（始终启用、不可修改或删除） */
+    /** 是否为系统默认「谢谢参与」兜底规则 */
     private Boolean fallback;
 
-    /** 中奖概率百分比（0~100）；谢谢参与规则展示时按 100 - 用户规则概率之和动态计算 */
+    /** 中奖概率百分比 */
     private BigDecimal probability;
 
-    /** 初始总库存，-1 表示不限 */
+    /** 初始总库存 */
     private Integer stock;
 
-    /** 剩余库存，-1 表示不限 */
+    /** 剩余库存 */
     private Integer remainStock;
 
-    /** 数量限制维度：USER-每用户，RULE-该规则，GOODS-该奖品定义；null 表示不限制 */
+    /** 数量限制维度：USER-每用户，RULE-该规则，GOODS-该奖品定义 */
     private String limitScope;
 
-    /** 数量限制周期：TOTAL-累计，DAY-每天，WEEK-每周，MONTH-每月；null 表示不限制 */
+    /** 数量限制周期：TOTAL-累计，DAY-每天，WEEK-每周，MONTH-每月 */
     private String limitPeriod;
 
-    /** 数量限制值，null 表示不限制 */
+    /** 数量限制值 */
     private Integer limitCount;
 
-    /** 保底抽奖次数统计范围：ALL-全部参与用户累计，USER-每个用户累计；null 表示无保底 */
+    /** 保底抽奖次数统计范围：ALL-全部参与用户累计，USER-每个用户累计 */
     private String guaranteeScope;
 
-    /** 保底抽奖次数，达到后本规则才按概率参与抽取；null 表示无保底 */
+    /** 保底抽奖次数 */
     private Integer guaranteeCount;
 
-    /** 是否需要中奖用户手动领取：0-中奖即发，1-仅记待发、领取时再发放；系统兜底固定为 0 */
+    /** 是否需要中奖用户手动领取：0-中奖即发，1-仅记待发、领取时再发放 */
     private Integer needReceive;
 
     /** 状态：1-启用，0-禁用 */

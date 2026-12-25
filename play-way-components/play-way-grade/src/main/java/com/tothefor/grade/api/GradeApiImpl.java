@@ -11,16 +11,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/**
- * 等级 API 默认实现，仅将调用委派给等级服务。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 等级 API 默认实现 */
 @Service
 public class GradeApiImpl implements GradeApi {
 
-    /** 等级服务 */
     @Resource
     private GradeService gradeService;
 

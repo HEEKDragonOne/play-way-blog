@@ -17,12 +17,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/**
- * 后台道具管理服务实现，创建时缺省业务编码回填默认值，更新与操作按实际业务编码执行。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 后台道具管理服务实现 */
 @Service
 @RequiredArgsConstructor
 public class MarketingGoodsServiceImpl implements MarketingGoodsService {

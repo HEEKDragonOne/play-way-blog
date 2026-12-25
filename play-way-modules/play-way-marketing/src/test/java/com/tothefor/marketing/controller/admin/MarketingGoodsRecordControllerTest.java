@@ -16,9 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * 验证后台道具记录列表接口业务编码参数默认值与透传。
- */
+/** 验证后台道具记录列表接口业务编码参数默认值与透传 */
 @ExtendWith(MockitoExtension.class)
 class MarketingGoodsRecordControllerTest {
 

@@ -20,12 +20,7 @@ import org.springframework.util.StringUtils;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * 后台等级组件管理服务实现，创建时缺省业务编码回填默认值，更新与操作按实际业务编码执行。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 后台等级组件管理服务实现 */
 @Service
 @RequiredArgsConstructor
 public class MarketingGradeServiceImpl implements MarketingGradeService {
@@ -102,9 +97,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
         return awardApi.searchRuleOptions(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, limit);
     }
 
-    /**
-     * 校验升级奖励规则存在、属于当前业务且不是系统兜底规则
-     */
+    /** 校验升级奖励规则存在、属于当前业务且不是系统兜底规则 */
     private void validateAwardRuleCode(String ruleCode) {
         if (!StringUtils.hasText(ruleCode)) {
             return;
@@ -119,10 +112,9 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     }
 
     /**
-     * 校验目标等级活动属于当前项目，用于需要 gradeCode 的下游调用。
+     * 校验目标等级活动属于当前项目
      *
      * @param activityId 活动主键
-     * @return 等级活动
      */
     private GradeActivityVO requireOwnedActivity(Long activityId) {
         Condition.checkNotNull(activityId, BizErrors.E23000005);
@@ -134,10 +126,9 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     }
 
     /**
-     * 校验目标等级项属于当前项目，用于更新时取 gradeCode 与对比奖励规则。
+     * 校验目标等级项属于当前项目
      *
      * @param levelId 等级项主键
-     * @return 等级项
      */
     private GradeLevelVO requireOwnedLevel(Long levelId) {
         Condition.checkNotNull(levelId, BizErrors.E23090008);

@@ -7,23 +7,17 @@ import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * 等级活动出参对象，只对外暴露活动配置字段，隔离数据库实体。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 等级活动出参对象 */
 @Data
 @AutoMapper(target = GradeActivity.class)
 public class GradeActivityVO implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
     /** 自增主键 */
     private Long id;
 
-    /** 业务编码，唯一 */
+    /** 业务编码 */
     private String businessCode;
 
     /** 等级组件编码 */

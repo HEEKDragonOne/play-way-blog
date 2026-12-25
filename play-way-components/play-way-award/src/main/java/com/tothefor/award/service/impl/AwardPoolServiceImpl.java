@@ -25,13 +25,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * 奖池服务实现，BO 入参、VO 出参，Entity 仅在本类与 Mapper 间流转；
- * 所有读写均带 business_code + pool_code，创建奖池时自动加入系统默认的谢谢参与规则
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池服务实现 */
 @Service
 @RequiredArgsConstructor
 public class AwardPoolServiceImpl implements AwardPoolService {
@@ -39,19 +33,10 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     /** 无限库存哨兵值 */
     private static final int STOCK_UNLIMITED = -1;
 
-    /** 奖池 Mapper */
     private final AwardPoolMapper awardPoolMapper;
-    /** 奖池规则 Mapper */
     private final AwardRuleMapper awardRuleMapper;
-    /** 编程式事务，仅包裹多步写操作 */
     private final TransactionApi transactionApi;
 
-    /**
-     * 创建奖池：奖池编码统一由后端生成，写入系统默认的谢谢参与规则
-     *
-     * @param bo 奖池信息，businessCode 必填，poolCode 入参忽略
-     * @return 创建后的奖池，默认启用
-     */
     @Override
     public AwardPoolVO createPool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
@@ -79,12 +64,6 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         return MapstructUtils.convert(entity, AwardPoolVO.class);
     }
 
-    /**
-     * 按主键更新奖池，业务编码、奖池编码与创建时间沿用原值；起止时间显式写入，支持单端或双端清空
-     *
-     * @param bo 奖池更新信息，id、businessCode、poolCode 必填
-     * @return 影响行数
-     */
     @Override
     public int updatePool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
@@ -108,24 +87,11 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         return awardPoolMapper.update(null, update);
     }
 
-    /**
-     * 按 id 查询奖池
-     *
-     * @param poolId 奖池 id，不能为空
-     * @return 奖池，不存在时抛异常
-     */
     @Override
     public AwardPoolVO getById(Long poolId) {
         return MapstructUtils.convert(getEntityById(poolId), AwardPoolVO.class);
     }
 
-    /**
-     * 按业务编码与奖池编码查询奖池
-     *
-     * @param businessCode 业务编码
-     * @param poolCode    奖池编码
-     * @return 奖池，不存在时抛异常
-     */
     @Override
     public AwardPoolVO getByCode(String businessCode, String poolCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
@@ -137,9 +103,6 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         return MapstructUtils.convert(pool, AwardPoolVO.class);
     }
 
-    /**
-     * 按业务编码、关键字与状态筛选奖池，供后台管理使用
-     */
     @Override
     public List<AwardPoolVO> listPoolsByCondition(String businessCode, String keyword, Integer status) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
@@ -148,13 +111,6 @@ public class AwardPoolServiceImpl implements AwardPoolService {
                 AwardPoolVO.class);
     }
 
-    /**
-     * 按主键直接更新奖池状态与更新时间
-     *
-     * @param id     奖池主键
-     * @param status 目标状态：1-启用，0-禁用
-     * @return 影响行数
-     */
     @Override
     public int updateStatus(Long id, Integer status) {
         Condition.checkNotNull(id, BizErrors.E23000005);
@@ -167,8 +123,7 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     }
 
     /**
-     * 写入系统内置「谢谢参与」兜底规则：使用保留编码，不依赖 pw_goods 中的任何道具配置，
-     * 始终启用、不限库存，概率按 100 - 用户规则概率之和动态计算。
+     * 写入系统内置「谢谢参与」兜底规则：使用保留编码，不依赖 pw_goods 中的任何道具配置
      *
      * @param businessCode 业务编码
      * @param poolCode     奖池编码
@@ -189,12 +144,6 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         awardRuleMapper.insert(rule);
     }
 
-    /**
-     * 删除奖池，并级联清理该奖池下的全部规则；历史发奖记录保留以便追溯
-     *
-     * @param poolId 奖池 id，不能为空
-     * @return 删除成功返回 true
-     */
     @Override
     public boolean deletePool(Long poolId) {
         AwardPool exist = getEntityById(poolId);
@@ -204,9 +153,7 @@ public class AwardPoolServiceImpl implements AwardPoolService {
         });
     }
 
-    /**
-     * 校验奖池有效期：两端都有值时开始时间必须早于结束时间
-     */
+    /** 校验奖池有效期：两端都有值时开始时间必须早于结束时间 */
     private void validateTimeRange(LocalDateTime startTime, LocalDateTime endTime) {
         if (Objects.nonNull(startTime) && Objects.nonNull(endTime) && !startTime.isBefore(endTime)) {
             throw new BizRuntimeException(BizErrors.E23000003.errorCode(), "结束时间必须晚于开始时间");
@@ -214,10 +161,9 @@ public class AwardPoolServiceImpl implements AwardPoolService {
     }
 
     /**
-     * 按 id 取奖池实体，缺失时抛异常
+     * 按 id 取奖池实体
      *
      * @param poolId 奖池 id
-     * @return 奖池实体
      */
     private AwardPool getEntityById(Long poolId) {
         Condition.checkNotNull(poolId, BizErrors.E23000005);

@@ -23,12 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * 验证后台奖池与规则服务创建默认值回填、更新透传实际业务编码，不产生多余归属预查询。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 验证后台奖池与规则服务创建默认值回填、更新透传实际业务编码 */
 @ExtendWith(MockitoExtension.class)
 class MarketingAwardServiceTest {
 

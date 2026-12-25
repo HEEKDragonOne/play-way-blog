@@ -35,14 +35,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * 等级模块单元测试（lenient 模式，避免不必要 stubbing 报错）
- * <p>
- * 数据模型：两张业务表直接以 businessCode 关联，活动启用/时间窗仍由 pw_grade_activity 校验。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 等级模块单元测试 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class GradeServiceTest {

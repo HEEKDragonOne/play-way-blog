@@ -5,17 +5,10 @@ import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * 用户等级查询结果出参对象，聚合活动有效期、当前/下一/最高等级等上下文。
- * 该对象为查询结果聚合，无对应数据库实体。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 用户等级查询结果出参对象 */
 @Data
 public class GradeResultVO implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
     /** 等级组件编码 */
@@ -48,7 +41,7 @@ public class GradeResultVO implements Serializable {
     /** 当前等级详细配置 */
     private GradeLevelVO currentGrade;
 
-    /** 下一等级 ID，已到最高等级时为 null */
+    /** 下一等级 ID */
     private Integer nextGradeId;
 
     /** 下一等级编码 */

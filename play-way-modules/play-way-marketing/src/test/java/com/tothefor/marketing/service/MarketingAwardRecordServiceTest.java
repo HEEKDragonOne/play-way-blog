@@ -21,9 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-/**
- * 验证后台发奖记录服务固定业务编码、查询归属隔离与补发委派。
- */
+/** 验证后台发奖记录服务固定业务编码、查询归属隔离与补发委派 */
 @ExtendWith(MockitoExtension.class)
 class MarketingAwardRecordServiceTest {
 

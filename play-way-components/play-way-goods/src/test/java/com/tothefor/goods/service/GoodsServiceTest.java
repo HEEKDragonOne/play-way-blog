@@ -30,12 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * 覆盖 goods 模块 GoodsService 的奖品定义创建、编码生成与查询/状态变更逻辑
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 覆盖 goods 模块 GoodsService 的奖品定义创建、编码生成与查询/状态变更逻辑 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class GoodsServiceTest {
@@ -52,7 +47,7 @@ class GoodsServiceTest {
     @Mock
     private GoodsMapper goodsMapper;
 
-    /** 被测服务，由 Mockito 注入模拟依赖 */
+    /** 被测服务 */
     @InjectMocks
     private GoodsServiceImpl goodsService;
 
@@ -72,7 +67,7 @@ class GoodsServiceTest {
         return bo;
     }
 
-    /** 奖品创建场景：必填校验与创建结果 */
+    /** 奖品创建场景 */
     @Nested
     @DisplayName("创建奖品定义")
     class CreateTests {
@@ -117,7 +112,7 @@ class GoodsServiceTest {
         }
     }
 
-    /** 按主键与编码查询场景：id 与 goods_code 不可混用 */
+    /** 按主键与编码查询场景 */
     @Nested
     @DisplayName("查询奖品定义")
     class QueryTests {
@@ -177,7 +172,7 @@ class GoodsServiceTest {
         }
     }
 
-    /** 奖品编码生成场景：缺省编码的前缀规则 */
+    /** 奖品编码生成场景 */
     @Nested
     @DisplayName("编码生成")
     class CodeTests {
@@ -253,7 +248,7 @@ class GoodsServiceTest {
         }
     }
 
-    /** 全量更新与状态切换场景：可空字段可置空，且只写允许的列 */
+    /** 全量更新与状态切换场景 */
     @Nested
     @DisplayName("更新与状态切换")
     class UpdateTests {

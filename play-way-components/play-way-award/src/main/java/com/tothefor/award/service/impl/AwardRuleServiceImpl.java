@@ -52,49 +52,35 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-/**
- * 奖池规则与发奖服务实现：统一按奖池概率发放，用户配置概率总和不超过 100%，
- * 剩余概率自动归系统默认的谢谢参与规则；抽中的奖品不可用（库存不足/触达限制）时回退到谢谢参与。
- * 奖品通过 goodsCode 引用 goods 组件，数量限制与保底抽奖次数直接挂在规则上。
- * 所有查询与变更均带 business_code / pool_code / rule_code / source_code，确保不同业务与组件数据隔离。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 奖池规则与发奖服务实现 */
 @Service
 @RequiredArgsConstructor
 public class AwardRuleServiceImpl implements AwardRuleService {
 
-    /** 分布式锁等待时间（秒） */
+    /** 分布式锁等待时间 */
     private static final long LOCK_WAIT_SECONDS = 3L;
 
-    /** 分布式锁持有时间（秒） */
+    /** 分布式锁持有时间 */
     private static final long LOCK_LEASE_SECONDS = 30L;
 
     /** 日志 */
     private static final Logger log = LoggerFactory.getLogger(AwardRuleServiceImpl.class);
 
-    /** 概率上限（百分比） */
+    /** 概率上限 */
     private static final BigDecimal HUNDRED = new BigDecimal("100.00");
 
     /** 库存不限的哨兵值 */
     private static final int STOCK_UNLIMITED = -1;
-    /** 单次发奖默认发放数量（goods_value 未配置时兜底） */
+    /** 单次发奖默认发放数量 */
     private static final int DEFAULT_SEND_QUANTITY = 1;
 
-    /** 奖池规则 Mapper */
     private final AwardRuleMapper awardRuleMapper;
-    /** 发奖记录 Mapper */
     private final AwardRecordMapper awardRecordMapper;
-    /** 奖池服务 */
     private final AwardPoolService awardPoolService;
     /** 概率抽取策略 */
     private final AwardRuleStrategy awardRuleStrategy;
-    /** 分布式锁服务，保证同一用户发奖与同一奖池配置串行 */
     private final LockService lockService;
-    /** 编程式事务，在分布式锁内执行发奖与配置变更 */
     private final TransactionApi transactionApi;
-    /** 奖品定义查询服务 */
     private final GoodsApi goodsApi;
 
     @Override
@@ -172,14 +158,6 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         });
     }
 
-    /**
-     * 更新用户配置的奖品规则（概率、库存、状态、数量限制、保底抽奖次数、领取方式）。
-     * <p>限制与保底字段不传时保持原值；clearLimit/clearGuarantee 仅在未重新填写对应字段时生效，
-     * 避免「先清空再重填」时新值被静默丢弃。</p>
-     *
-     * @param bo 规则更新信息，id 必填
-     * @return 更新后的规则视图（含动态兜底概率）
-     */
     @Override
     public AwardRuleVO updateRule(AwardRuleBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
@@ -224,7 +202,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 : Objects.requireNonNullElse(exist.getNeedReceive(), 0);
         int newStatus = Objects.nonNull(bo.getStatus()) ? bo.getStatus() : Objects.requireNonNullElse(exist.getStatus(), 1);
 
-        // 库存编辑：总量变化时同步调整剩余库存，避免「可改但不生效」
+        // 总量变化时同步调整剩余库存
         int newStock = Objects.nonNull(bo.getStock()) ? bo.getStock() : Objects.requireNonNullElse(exist.getStock(), STOCK_UNLIMITED);
         int newRemainStock = resolveUpdatedRemainStock(exist, newStock);
 
@@ -253,9 +231,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         });
     }
 
-    /**
-     * 计算编辑库存后的剩余库存；禁止从不限库存回退为有限库存，避免已发放数量未知
-     */
+    /** 计算编辑库存后的剩余库存 */
     private int resolveUpdatedRemainStock(AwardRule exist, int newStock) {
         Condition.checkTrue(newStock == STOCK_UNLIMITED || newStock >= 0,
                 BizErrors.E23050020.errorCode(), "库存必须为 -1（不限）或非负数");
@@ -314,12 +290,10 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         }
 
         Map<String, GoodsVO> goodsMap = loadGoodsMap(businessCode);
-        // 锁 Key 带业务编码 + 奖池编码 + 用户编码，不同组件/奖池互不干扰
         String lockKey = LockKeyUtils.build("sendaward", businessCode, poolCode, userId);
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
         String resolvedSourceCode = resolveSourceCode(sourceCode);
         try {
-            // 兜底规则补建
             ensureFallbackRule(businessCode, poolCode,
                     getRules(businessCode, poolCode), goodsMap);
             LocalDateTime sendTime = LocalDateTime.now();
@@ -341,9 +315,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return decreaseStock(rule, count);
     }
 
-    /**
-     * 按已加载的规则实体扣减库存，带业务/奖池/规则编码，无限库存（-1）直接视为成功
-     */
+    /** 按已加载的规则实体扣减库存，带业务/奖池/规则编码，无限库存直接视为成功 */
     private boolean decreaseStock(AwardRule rule, int count) {
         if (Objects.nonNull(rule.getRemainStock()) && rule.getRemainStock() == STOCK_UNLIMITED) {
             log.debug("无限库存，跳过扣减: businessCode={}, poolCode={}, ruleCode={}",
@@ -469,9 +441,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return MapstructUtils.convert(record, AwardRecordVO.class);
     }
 
-    /**
-     * 在事务内执行一次奖池发奖
-     */
+    /** 在事务内执行一次奖池发奖 */
     private AwardRecordVO doSend(String businessCode, String sourceCode, String poolCode,
                                  String userId, LocalDateTime now, Map<String, GoodsVO> goodsMap) {
         List<AwardRule> rules = getRules(businessCode, poolCode);
@@ -533,12 +503,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return MapstructUtils.convert(record, AwardRecordVO.class);
     }
 
-    /**
-     * 构建发奖候选列表：启用、可用道具、有足够库存且已达到保底抽奖次数的用户规则 + 谢谢参与规则；
-     * 谢谢参与概率 = 100 - 候选用户规则概率之和，保证候选概率总和恒为 100%。
-     * 库存按 goods_value（每次发放数量）判断，避免 remain_stock=1 但发放数量=5 时误入候选。
-     * userId 为 null 时（如仅预览概率），USER 保底范围的用户规则不进入候选
-     */
+    /** 构建发奖候选列表：启用、可用道具、有足够库存且已达到保底抽奖次数的用户规则 + 谢谢参与规则 */
     private List<AwardRuleVO> buildCandidates(List<AwardRule> rules, Map<String, GoodsVO> goodsMap,
                                               String businessCode, String poolCode, String userId) {
         AwardRule fallback = findFallbackRule(rules, goodsMap);
@@ -586,18 +551,14 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return candidates;
     }
 
-    /**
-     * 查询奖池全部规则
-     */
+    /** 查询奖池全部规则 */
     private List<AwardRule> getRules(String businessCode, String poolCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         Condition.checkNotBlank(poolCode, BizErrors.E23000003);
         return awardRuleMapper.selectByPoolCode(businessCode, poolCode);
     }
 
-    /**
-     * 加载业务下全部道具并建立编码到道具的映射，用于按道具类型识别谢谢参与兜底规则
-     */
+    /** 加载业务下全部道具并建立编码到道具的映射 */
     private Map<String, GoodsVO> loadGoodsMap(String businessCode) {
         List<GoodsVO> goodsList = goodsApi.listAllByBusinessCode(businessCode);
         if (Objects.isNull(goodsList)) {
@@ -610,10 +571,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                         (existing, replacement) -> replacement));
     }
 
-    /**
-     * 确保奖池存在系统默认谢谢参与规则：历史数据或道具编码变更导致缺失时自动补建一条，
-     * 避免试抽与发奖因缺少兜底而中断；补建加锁并幂等校验，返回最终可用的规则列表。
-     */
+    /** 确保奖池存在系统默认谢谢参与规则：历史数据或道具编码变更导致缺失时自动补建一条 */
     private List<AwardRule> ensureFallbackRule(String businessCode, String poolCode,
                                                List<AwardRule> rules, Map<String, GoodsVO> goodsMap) {
         if (Objects.nonNull(findFallbackRuleOrNull(rules, goodsMap))) {
@@ -643,18 +601,14 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         });
     }
 
-    /**
-     * 校验入参业务编码与实体归属一致，避免跨业务误改
-     */
+    /** 校验入参业务编码与实体归属一致 */
     private void checkBusinessCode(String expected, String actual) {
         if (StringUtils.hasText(actual)) {
             Condition.checkTrue(expected.equals(actual.trim()), BizErrors.E23000007);
         }
     }
 
-    /**
-     * 查找奖池中的系统默认谢谢参与规则，不存在时返回 null
-     */
+    /** 查找奖池中的系统默认谢谢参与规则，不存在时返回 null */
     private AwardRule findFallbackRuleOrNull(List<AwardRule> rules, Map<String, GoodsVO> goodsMap) {
         if (Objects.nonNull(rules)) {
             for (AwardRule rule : rules) {
@@ -666,18 +620,14 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return null;
     }
 
-    /**
-     * 查找奖池中的系统默认谢谢参与规则
-     */
+    /** 查找奖池中的系统默认谢谢参与规则 */
     private AwardRule findFallbackRule(List<AwardRule> rules, Map<String, GoodsVO> goodsMap) {
         AwardRule fallback = findFallbackRuleOrNull(rules, goodsMap);
         Condition.checkNotNull(fallback, BizErrors.E23050017.errorCode(), "奖池缺少启用的谢谢参与规则");
         return fallback;
     }
 
-    /**
-     * 按 id 从规则列表中查找实体
-     */
+    /** 按 id 从规则列表中查找实体 */
     private AwardRule findRuleById(List<AwardRule> rules, Long id) {
         if (!Objects.nonNull(rules) || !Objects.nonNull(id)) {
             return null;
@@ -690,9 +640,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return null;
     }
 
-    /**
-     * 转换为 VO 并给谢谢参与规则填充动态剩余概率
-     */
+    /** 转换为 VO 并给谢谢参与规则填充动态剩余概率 */
     private List<AwardRuleVO> toVOWithFallbackProbability(List<AwardRule> rules, Map<String, GoodsVO> goodsMap) {
         BigDecimal fallbackProbability = HUNDRED.subtract(sumUserProbability(rules, goodsMap))
                 .setScale(2, RoundingMode.HALF_UP);
@@ -715,9 +663,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return vos;
     }
 
-    /**
-     * 统计奖池内所有启用用户规则的概率之和
-     */
+    /** 统计奖池内所有启用用户规则的概率之和 */
     private BigDecimal sumUserProbability(List<AwardRule> rules, Map<String, GoodsVO> goodsMap) {
         BigDecimal sum = BigDecimal.ZERO;
         if (!Objects.nonNull(rules)) {
@@ -732,9 +678,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return sum;
     }
 
-    /**
-     * 校验并返回规范化的概率（百分比，最多两位小数，大于 0 且不超过 100）
-     */
+    /** 校验并返回规范化的概率 */
     private BigDecimal normalizeProbability(BigDecimal probability) {
         Condition.checkNotNull(probability, BizErrors.E23050020.errorCode(), "中奖概率不能为空");
         Condition.checkTrue(probability.compareTo(BigDecimal.ZERO) > 0
@@ -745,9 +689,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return probability.setScale(2, RoundingMode.HALF_UP);
     }
 
-    /**
-     * 校验规则自带的数量限制配置：维度、周期、数量要么全空表示不限制，要么全有值且合法
-     */
+    /** 校验规则自带的数量限制配置：维度、周期、数量要么全空表示不限制，要么全有值且合法 */
     private void validateLimit(String limitScope, String limitPeriod, Integer limitCount) {
         boolean any = Objects.nonNull(limitScope) || Objects.nonNull(limitPeriod) || Objects.nonNull(limitCount);
         if (!any) {
@@ -764,9 +706,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 BizErrors.E23050020.errorCode(), "限制数量必须大于0");
     }
 
-    /**
-     * 校验规则自带的保底抽奖次数配置：范围与次数要么全空（无保底），要么全有值且合法
-     */
+    /** 校验规则自带的保底抽奖次数配置：范围与次数要么全空，要么全有值且合法 */
     private void validateGuarantee(String guaranteeScope, Integer guaranteeCount) {
         boolean any = Objects.nonNull(guaranteeScope) || Objects.nonNull(guaranteeCount);
         if (!any) {
@@ -780,9 +720,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 BizErrors.E23050020.errorCode(), "保底抽奖次数必须大于0");
     }
 
-    /**
-     * 校验并规范化领取方式：0-中奖即发，1-需手动领取；未传默认 0
-     */
+    /** 校验并规范化领取方式：0-中奖即发，1-需手动领取 */
     private int normalizeNeedReceive(Integer needReceive) {
         if (Objects.isNull(needReceive)) {
             return 0;
@@ -792,31 +730,23 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return needReceive;
     }
 
-    /**
-     * 安全读取发放状态值，null 返回 -1
-     */
+    /** 安全读取发放状态值，null 返回 -1 */
     private int statusValue(Integer status) {
         return Objects.nonNull(status) ? status : -1;
     }
 
-    /**
-     * 判断抽中规则是否需要用户手动领取；系统内置谢谢参与兜底规则固定为中奖即发
-     */
+    /** 判断抽中规则是否需要用户手动领取 */
     private boolean isNeedReceive(AwardRule rule, Map<String, GoodsVO> goodsMap) {
         return Objects.nonNull(rule) && !isFallback(rule, goodsMap)
                 && Objects.nonNull(rule.getNeedReceive()) && rule.getNeedReceive() == 1;
     }
 
-    /**
-     * 规范化枚举编码为大写，null 原样返回
-     */
+    /** 规范化枚举编码为大写，null 原样返回 */
     private String normalizeCode(String code) {
         return Objects.nonNull(code) ? code.trim().toUpperCase(Locale.ROOT) : null;
     }
 
-    /**
-     * 解析发奖来源编码，未传时默认直接奖池发奖；超长拒绝避免数据库写入失败
-     */
+    /** 解析发奖来源编码，未传时默认直接奖池发奖 */
     private String resolveSourceCode(String sourceCode) {
         if (!StringUtils.hasText(sourceCode)) {
             return AwardConstants.SOURCE_CODE_AWARD;
@@ -827,9 +757,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return trimmed;
     }
 
-    /**
-     * 判断规则是否已达到保底抽奖次数；未配置保底时直接返回 true
-     */
+    /** 判断规则是否已达到保底抽奖次数 */
     private boolean isGuaranteeReached(AwardRule rule, String businessCode, String poolCode, String userId,
                                        Long[] allDraws, Long[] userDraws) {
         GuaranteeScopeEnum scope = GuaranteeScopeEnum.of(rule.getGuaranteeScope());
@@ -859,10 +787,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return Objects.nonNull(probability) ? probability : BigDecimal.ZERO;
     }
 
-    /**
-     * 解析发奖对应的奖品定义：系统内置「谢谢参与」直接返回固定定义，不查询 pw_goods；
-     * 用户道具已禁用或删除时返回 null，由调用方转谢谢参与兜底
-     */
+    /** 解析发奖对应的奖品定义：系统内置「谢谢参与」直接返回固定定义，不查询 pw_goods */
     private GoodsVO resolveSendGoods(String businessCode, AwardRule rule, boolean fallback) {
         if (fallback) {
             return systemThanksGoods();
@@ -874,9 +799,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return goods;
     }
 
-    /**
-     * 构造系统内置「谢谢参与」兜底奖品定义
-     */
+    /** 构造系统内置「谢谢参与」兜底奖品定义 */
     private GoodsVO systemThanksGoods() {
         GoodsVO goods = new GoodsVO();
         goods.setGoodsCode(AwardConstants.SYSTEM_THANKS_GOODS_CODE);
@@ -894,15 +817,13 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return goodsValue > Integer.MAX_VALUE ? Integer.MAX_VALUE : goodsValue.intValue();
     }
 
-    /**
-     * 判断规则是否为系统默认的谢谢参与规则（按保留编码或道具类型识别）
-     */
+    /** 判断规则是否为系统默认的谢谢参与规则 */
     private boolean isFallback(AwardRule rule, Map<String, GoodsVO> goodsMap) {
         return Objects.nonNull(rule) && isFallbackByCode(rule.getGoodsCode(), goodsMap);
     }
 
     private boolean isFallbackByCode(String goodsCode, Map<String, GoodsVO> goodsMap) {
-        // 系统内置兜底规则使用保留编码，不依赖任何道具配置；小写兼容历史示例数据
+        // 小写兼容历史示例数据
         if (AwardConstants.SYSTEM_THANKS_GOODS_CODE.equalsIgnoreCase(
                 Objects.nonNull(goodsCode) ? goodsCode.trim() : null)) {
             return true;
@@ -915,18 +836,13 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return Objects.nonNull(rule.getStatus()) && rule.getStatus() == 1;
     }
 
-    /**
-     * 判断规则库存是否足够发放一次（按 goods_value 计算发放数量）
-     */
+    /** 判断规则库存是否足够发放一次 */
     private boolean hasStock(AwardRule rule, int sendQuantity) {
         return Objects.nonNull(rule.getRemainStock())
                 && (rule.getRemainStock() == STOCK_UNLIMITED || rule.getRemainStock() >= sendQuantity);
     }
 
-    /**
-     * 奖池修改排异：同一时间仅允许一个请求修改指定奖池的规则（增删改与兜底补建），
-     * 使概率总和等读-改-写校验无需再逐方法加锁与开事务。
-     */
+    /** 奖池修改排异：同一时间仅允许一个请求修改指定奖池的规则 */
     private <T> T withPoolEditExclusive(String businessCode, String poolCode, Supplier<T> action) {
         String lockKey = LockKeyUtils.build("awardrule", businessCode, poolCode);
         Condition.checkTrue(tryLock(lockKey), BizErrors.E23000006);
@@ -937,16 +853,12 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         }
     }
 
-    /**
-     * 尝试获取分布式锁
-     */
+    /** 尝试获取分布式锁 */
     private boolean tryLock(String lockKey) {
         return lockService.tryLock(lockKey, LOCK_WAIT_SECONDS, LOCK_LEASE_SECONDS, TimeUnit.SECONDS);
     }
 
-    /**
-     * 判断规则在当前用户、当前时间下是否已触达自身配置的数量限制
-     */
+    /** 判断规则在当前用户、当前时间下是否已触达自身配置的数量限制 */
     private boolean isLimitReached(String businessCode, String poolCode, AwardRule rule,
                                    String userId, LocalDateTime now) {
         LimitScopeEnum scope = LimitScopeEnum.of(rule.getLimitScope());

@@ -13,9 +13,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * 校验 Mapper XML 动态 SQL：防止公共 code 条件片段缺少 WHERE 导致运行期语法错误。
- */
+/** 校验 Mapper XML 动态 SQL */
 class GradeMapperXmlTest {
 
     @Test

@@ -30,12 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * 覆盖单表道具获取/消耗记录的登记、校验与发放统计聚合逻辑。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 覆盖单表道具获取/消耗记录的登记、校验与发放统计聚合逻辑 */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class GoodsRecordServiceTest {

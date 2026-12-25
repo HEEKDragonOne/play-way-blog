@@ -8,17 +8,11 @@ import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * 道具获取/消耗记录查询出参对象，隔离数据库实体字段变更。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 道具获取/消耗记录查询出参对象 */
 @Data
 @AutoMapper(target = GoodsRecord.class)
 public class GoodsRecordVO implements Serializable {
 
-    /** 序列化版本号 */
     private static final long serialVersionUID = 1L;
 
     /** 自增主键 */
@@ -33,13 +27,13 @@ public class GoodsRecordVO implements Serializable {
     /** 用户ID */
     private String userId;
 
-    /** 变动类型：ACQUIRE-获取（发放），CONSUME-消耗 */
+    /** 变动类型：ACQUIRE-获取 */
     private GoodsChangeTypeEnum changeType;
 
     /** 变动数量 */
     private Integer quantity;
 
-    /** 来源/去向，由调用方传入的原始字符串 */
+    /** 来源/去向 */
     private String source;
 
     /** 备注 */

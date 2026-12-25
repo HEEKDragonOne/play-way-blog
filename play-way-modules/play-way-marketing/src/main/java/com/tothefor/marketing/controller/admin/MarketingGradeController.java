@@ -20,12 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * 后台等级组件管理接口：更新按前端传入的实际业务编码执行，创建时业务编码为空才回填默认值，组件编码由后端自动生成。
- *
- * @author DragonOne
- * @since 1.0.0
- */
+/** 后台等级组件管理接口 */
 @RestController
 @RequestMapping("/api/admin/marketing/grades")
 @RequiredArgsConstructor
@@ -34,11 +29,10 @@ public class MarketingGradeController {
     private final MarketingGradeService marketingGradeService;
 
     /**
-     * 查询等级活动列表（含已禁用），支持按活动名称/组件编码关键字与状态由后端筛选。
+     * 查询等级活动列表
      *
      * @param keyword 关键字，可选
      * @param status  状态：1-启用，0-禁用，可选
-     * @return 等级活动列表
      */
     @GetMapping("/list")
     public List<GradeActivityVO> list(@RequestParam(required = false) String keyword,
@@ -47,10 +41,9 @@ public class MarketingGradeController {
     }
 
     /**
-     * 按主键查询等级活动。
+     * 按主键查询等级活动
      *
      * @param activityId 活动主键
-     * @return 等级活动
      */
     @GetMapping("/{activityId}")
     public GradeActivityVO get(@PathVariable Long activityId) {
@@ -58,10 +51,9 @@ public class MarketingGradeController {
     }
 
     /**
-     * 新建等级活动，自动生成等级组件编码。
+     * 新建等级活动，自动生成等级组件编码
      *
      * @param bo 活动入参
-     * @return 创建后的等级活动
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping
@@ -70,10 +62,9 @@ public class MarketingGradeController {
     }
 
     /**
-     * 编辑等级活动，主键由 bo.id 指定。
+     * 编辑等级活动
      *
      * @param bo 活动入参
-     * @return 更新后的等级活动
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping
@@ -82,11 +73,10 @@ public class MarketingGradeController {
     }
 
     /**
-     * 启用或禁用等级活动。
+     * 启用或禁用等级活动
      *
      * @param activityId 活动主键
      * @param status     目标状态：1-启用，0-禁用
-     * @return 影响行数
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping("/{activityId}/status/{status}")
@@ -95,10 +85,9 @@ public class MarketingGradeController {
     }
 
     /**
-     * 删除等级活动，并级联清理等级项与用户等级记录。
+     * 删除等级活动，并级联清理等级项与用户等级记录
      *
      * @param activityId 活动主键
-     * @return 删除成功返回 true
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @DeleteMapping("/{activityId}")
@@ -107,10 +96,9 @@ public class MarketingGradeController {
     }
 
     /**
-     * 查询等级活动下的全部等级项（按等级 ID 升序）。
+     * 查询等级活动下的全部等级项
      *
      * @param activityId 活动主键
-     * @return 等级项列表
      */
     @GetMapping("/{activityId}/levels")
     public List<GradeLevelVO> listLevels(@PathVariable Long activityId) {
@@ -118,11 +106,10 @@ public class MarketingGradeController {
     }
 
     /**
-     * 给等级活动添加等级项。
+     * 给等级活动添加等级项
      *
      * @param activityId 活动主键
      * @param bo         等级项入参
-     * @return 添加后的等级项
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping("/{activityId}/levels")
@@ -131,10 +118,9 @@ public class MarketingGradeController {
     }
 
     /**
-     * 更新等级项（名称、编码、所需经验与升级奖励规则），主键由 bo.id 指定。
+     * 更新等级项
      *
      * @param bo 等级项入参
-     * @return 更新后的等级项
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping("/levels")
@@ -143,7 +129,7 @@ public class MarketingGradeController {
     }
 
     /**
-     * 删除等级项。
+     * 删除等级项
      *
      * @param levelId 等级项主键
      */
@@ -154,11 +140,10 @@ public class MarketingGradeController {
     }
 
     /**
-     * 远程搜索可作为升级奖励的奖池规则（默认最多返回 10 条，仅查询启用奖池下的启用用户规则）
+     * 远程搜索可作为升级奖励的奖池规则
      *
      * @param keyword 奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
      * @param limit   最多返回条数，默认 10
-     * @return 规则候选项列表
      */
     @GetMapping("/award-rules")
     public List<AwardRuleOptionVO> searchAwardRules(@RequestParam(required = false) String keyword,
