@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.MapstructUtils;
+import com.tothefor.core.util.StringUtils;
 import com.tothefor.goods.bo.GoodsRecordBO;
 import com.tothefor.goods.entity.Goods;
 import com.tothefor.goods.entity.GoodsRecord;
@@ -33,13 +34,19 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class GoodsRecordServiceImpl implements GoodsRecordService {
 
-    /** 查询记录时的默认最大条数 */
+    /**
+     * 查询记录时的默认最大条数
+     */
     private static final int DEFAULT_LIMIT = 100;
 
-    /** 查询记录时的最大允许条数，防止大表全量拉取 */
+    /**
+     * 查询记录时的最大允许条数，防止大表全量拉取
+     */
     private static final int MAX_LIMIT = 500;
 
-    /** 来源/去向字符串最大长度，与数据库字段保持一致 */
+    /**
+     * 来源/去向字符串最大长度，与数据库字段保持一致
+     */
     private static final int MAX_SOURCE_LENGTH = 128;
 
     private final GoodsMapper goodsMapper;
@@ -69,7 +76,7 @@ public class GoodsRecordServiceImpl implements GoodsRecordService {
                                            String changeType, Integer limit) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
         GoodsChangeTypeEnum type = null;
-        if (Objects.nonNull(changeType) && !changeType.isBlank()) {
+        if (StringUtils.isNotBlank(changeType)) {
             type = GoodsChangeTypeEnum.ofName(changeType.trim());
             Condition.checkNotNull(type, BizErrors.E23000003.errorCode(), "变动类型值不合法，仅支持 ACQUIRE/CONSUME");
         }
