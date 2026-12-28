@@ -39,6 +39,7 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
 ## 📑 目录
 
 - [🏗️ 技术架构](#architecture)
+- [🏗️ 营销组件模块](#marketing-components)
 - [📂 项目结构](#structure)
 - [🐳 快速部署](#deploy)
 - [🎬 效果展示](#showcase)
@@ -115,13 +116,6 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
   <td>等级升级发奖</td>
   <td>✅ 已完成</td>
   <td><code>pw_grade_level.award_rule_code</code> 已预留升级奖励规则字段与后台选择器，升级时自动发奖链路待接入</td>
-</tr>
-<tr>
-  <td>每日登录组件</td>
-  <td><code>play-way-marketing</code></td>
-  <td>每日登录奖励</td>
-  <td>✅ 已完成</td>
-  <td>前台独立领取接口，分布式锁 + 当日去重，每天首次访问自动触发；抽中经验道具后累加经验并登记道具流水，前台弹出奖励提示</td>
 </tr>
 <tr>
   <td>任务组件</td>
