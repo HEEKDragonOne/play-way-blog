@@ -39,7 +39,7 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
 ## 📑 目录
 
 - [🏗️ 技术架构](#architecture)
-- [🏗️ 营销组件模块](#marketing-components)
+- [🧩 营销组件模块](#marketing-components)
 - [📂 项目结构](#structure)
 - [🐳 快速部署](#deploy)
 - [🎬 效果展示](#showcase)
