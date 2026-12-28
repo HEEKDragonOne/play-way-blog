@@ -4,7 +4,7 @@ import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.goods.bo.GoodsRecordBO;
 import com.tothefor.goods.vo.GoodsIssueStatsVO;
 import com.tothefor.goods.vo.GoodsRecordVO;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.MarketingGoodsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,7 +46,7 @@ public class MarketingGoodsRecordController {
                                     @RequestParam(required = false) String changeType,
                                     @RequestParam(required = false) Integer limit) {
         return marketingGoodsService.listRecords(
-                MarketingConstants.defaultBusinessCodeIfBlank(businessCode), goodsCode, userId, changeType, limit);
+                CoreConstants.defaultBusinessCodeIfBlank(businessCode), goodsCode, userId, changeType, limit);
     }
 
     /**

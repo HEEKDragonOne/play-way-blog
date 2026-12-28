@@ -10,7 +10,7 @@ import com.tothefor.goods.bo.GoodsRecordBO;
 import com.tothefor.goods.vo.GoodsIssueStatsVO;
 import com.tothefor.goods.vo.GoodsRecordVO;
 import com.tothefor.goods.vo.GoodsVO;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.MarketingGoodsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +38,7 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
     @Override
     public GoodsVO createGoods(GoodsBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
+        bo.setBusinessCode(CoreConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return goodsApi.createGoods(bo);
     }
 
@@ -64,7 +64,7 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
 
     @Override
     public List<GoodsIssueStatsVO> getIssueStats() {
-        return goodsApi.getIssueStats(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        return goodsApi.getIssueStats(CoreConstants.DEFAULT_BUSINESS_CODE);
     }
 
     @Override
@@ -76,7 +76,7 @@ public class MarketingGoodsServiceImpl implements MarketingGoodsService {
     @Override
     public int createRecord(GoodsRecordBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
+        bo.setBusinessCode(CoreConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return goodsApi.createRecord(bo);
     }
 }

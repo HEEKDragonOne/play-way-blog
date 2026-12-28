@@ -63,6 +63,9 @@ public class LoginUser implements Serializable {
     /** 用户昵称 */
     private String nickname;
 
+    /** 用户头像 */
+    private String avatar;
+
     /** 角色列表（简化为字符串，业务方按需替换） */
     private List<String> roles;
 

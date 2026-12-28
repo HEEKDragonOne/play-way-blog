@@ -18,6 +18,7 @@ import com.tothefor.blog.service.LoginSecurityService;
 import com.tothefor.blog.util.NicknameGuard;
 import com.tothefor.blog.pojo.vo.LoginVO;
 import com.tothefor.blog.pojo.vo.ResetPasswordVO;
+import com.tothefor.blog.pojo.vo.UserGradeVO;
 import com.tothefor.blog.pojo.vo.UserVO;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.config.SecurityProperties;
@@ -35,6 +36,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** 博客后台用户服务实现 */
@@ -53,6 +55,7 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
     private final SecurityProperties securityProperties;
     private final LoginSecurityService loginSecurityService;
     private final NicknameGuard nicknameGuard;
+    private final UserGradeResolver userGradeResolver;
 
     @Override
     public LoginVO login(LoginBO bo, String ip) {
@@ -101,6 +104,7 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
         loginUser.setUserId(user.getLtUuid());
         loginUser.setUsername(user.getUsername());
         loginUser.setNickname(user.getNickname());
+        loginUser.setAvatar(user.getAvatar());
         loginUser.setUserType(UserType.SYS_USER.getUserType());
         loginUser.setRolePermission(Set.of(StrUtil.emptyToDefault(user.getRole(), UserRoleConstants.MANAGER)));
         loginUser.setMenuPermission(Set.of("*:*:*"));
@@ -112,7 +116,9 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
         vo.setUserId(user.getLtUuid());
         vo.setUsername(user.getUsername());
         vo.setNickname(user.getNickname());
+        vo.setAvatar(user.getAvatar());
         vo.setRole(user.getRole());
+        vo.setGrade(userGradeResolver.resolve(String.valueOf(user.getLtUuid())));
         return vo;
     }
 
@@ -132,9 +138,11 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
         vo.setUserId(loginUser.getUserId());
         vo.setUsername(loginUser.getUsername());
         vo.setNickname(loginUser.getNickname());
+        vo.setAvatar(currentLoginUser().getAvatar());
         if (loginUser.getRolePermission() != null && !loginUser.getRolePermission().isEmpty()) {
             vo.setRole(loginUser.getRolePermission().iterator().next());
         }
+        vo.setGrade(userGradeResolver.resolve(String.valueOf(loginUser.getUserId())));
         return vo;
     }
 
@@ -171,6 +179,7 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
         if (loginUser != null) {
             loginUser.setUsername(username);
             loginUser.setNickname(bo.getNickname());
+            loginUser.setAvatar(bo.getAvatar());
             StpUtil.getTokenSession().set(LoginHelper.LOGIN_USER_KEY, loginUser);
         }
     }
@@ -202,9 +211,11 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
         // 登录安全状态一次批量读取，避免每个用户两次 Redis 往返
         Map<Long, Integer> failCounts = loginSecurityService.failCounts(ids);
         Map<Long, Long> lockRemains = loginSecurityService.lockRemainingSeconds(ids);
+        Map<String, UserGradeVO> grades = userGradeResolver.resolveBatch(
+                ids.stream().filter(Objects::nonNull).map(String::valueOf).toList());
         return users.stream()
                 .map(user -> toVO(user, failCounts.get(user.getLtUuid()),
-                        lockRemains.get(user.getLtUuid())))
+                        lockRemains.get(user.getLtUuid()), grades.get(String.valueOf(user.getLtUuid()))))
                 .toList();
     }
 
@@ -393,17 +404,19 @@ public class BlogUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser> i
     /** 实体转出参：密码摘要、私钥与公钥均不对外下发；登录安全状态取自 Redis */
     private UserVO toVO(BlogUser user) {
         return toVO(user, loginSecurityService.failCount(user.getLtUuid()),
-                loginSecurityService.lockRemainingSeconds(user.getLtUuid()));
+                loginSecurityService.lockRemainingSeconds(user.getLtUuid()),
+                userGradeResolver.resolve(String.valueOf(user.getLtUuid())));
     }
 
-    /** 使用批量读取的登录安全状态组装出参 */
-    private UserVO toVO(BlogUser user, Integer failCount, Long remainSeconds) {
+    /** 使用批量读取的登录安全与等级状态组装出参 */
+    private UserVO toVO(BlogUser user, Integer failCount, Long remainSeconds, UserGradeVO grade) {
         UserVO vo = MapstructUtils.convert(user, UserVO.class);
         vo.setManageable(!PROTECTED_ADMIN.equalsIgnoreCase(StrUtil.trim(user.getUsername())));
         vo.setLoginFailCount(failCount == null ? 0 : failCount);
         long remain = remainSeconds == null ? 0L : remainSeconds;
         vo.setLocked(remain > 0);
         vo.setLockRemainingSeconds(remain);
+        vo.setGrade(grade);
         return vo;
     }
 }

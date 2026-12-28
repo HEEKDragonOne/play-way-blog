@@ -258,6 +258,14 @@ export const blogApi = {
     return request(`${BASE_PATH}/auth/current`, { headers: authHeaders() })
   },
 
+  /** 领取当日登录奖励（当天已中奖时返回 null） */
+  claimDailyLogin() {
+    return request(`${BASE_PATH}/marketing/daily-login/claim`, {
+      method: 'POST',
+      headers: authHeaders(),
+    })
+  },
+
   /** 退出登录 */
   portalLogout() {
     return request(`${BASE_PATH}/auth/logout`, {

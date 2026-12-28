@@ -27,6 +27,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -212,6 +213,27 @@ class GradeServiceTest {
             assertEquals(0L, result.getTotalScore());
             assertFalse(result.isUpgraded());
             assertEquals(100L, result.getNextNeedScore());
+        }
+
+        @Test
+        @DisplayName("queryGrades - 批量查询含未初始化用户，且空列表不查库")
+        void testQueryGrades() {
+            assertTrue(gradeService.queryGrades(BIZ, GRADE, List.of()).isEmpty());
+            verify(gradeUserMapper, never()).selectByBusinessAndUserIds(anyString(), anyString(), anyList());
+
+            when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(threeLevels());
+            GradeUser existing = user(2, 180L);
+            existing.setUserId("u2");
+            when(gradeUserMapper.selectByBusinessAndUserIds(BIZ, GRADE, List.of(USER, "u2")))
+                    .thenReturn(List.of(existing));
+
+            Map<String, GradeResultVO> results = gradeService.queryGrades(BIZ, GRADE, List.of(USER, "u2"));
+            assertEquals(2, results.size());
+            assertEquals(1, results.get(USER).getCurrentGradeId());
+            assertEquals(0L, results.get(USER).getTotalScore());
+            assertEquals(2, results.get("u2").getCurrentGradeId());
+            assertEquals("白银", results.get("u2").getCurrentGradeName());
+            assertEquals(320L, results.get("u2").getNextNeedScore());
         }
     }
 

@@ -45,6 +45,22 @@
         </if>
     </select>
 
+    <select id="selectByBusinessAndUserIds" resultMap="GradeUserResult">
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_grade_user
+        WHERE business_code = #{businessCode}
+          AND user_id IN
+        <foreach collection="userIds" item="uid" open="(" separator="," close=")">
+            #{uid}
+        </foreach>
+        <if test="gradeCode != null">
+            AND grade_code = #{gradeCode}
+        </if>
+        <if test="gradeCode == null">
+            AND grade_code IS NULL
+        </if>
+    </select>
+
     <!-- 原子累加经验值，delta > 0 且业务/组件/用户编码匹配才生效 -->
     <update id="increaseScore">
         UPDATE pw_grade_user

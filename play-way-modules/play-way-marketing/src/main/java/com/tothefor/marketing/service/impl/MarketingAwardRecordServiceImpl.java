@@ -6,7 +6,7 @@ import com.tothefor.award.vo.AwardRecordVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.entity.PageResult;
 import com.tothefor.core.util.Condition;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.MarketingAwardRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordServ
     @Override
     public PageResult<AwardRecordVO> pageRecords(AwardRecordQueryBO query) {
         Condition.checkNotNull(query, BizErrors.E23000004);
-        query.setBusinessCode(MarketingConstants.DEFAULT_BUSINESS_CODE);
+        query.setBusinessCode(CoreConstants.DEFAULT_BUSINESS_CODE);
         return awardApi.pageRecords(query);
     }
 
@@ -34,7 +34,7 @@ public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordServ
 
     @Override
     public boolean resend(Long recordId) {
-        return awardApi.resendPrize(MarketingConstants.DEFAULT_BUSINESS_CODE, recordId);
+        return awardApi.resendPrize(CoreConstants.DEFAULT_BUSINESS_CODE, recordId);
     }
 
     /** 校验发奖记录属于当前项目 */
@@ -42,7 +42,7 @@ public class MarketingAwardRecordServiceImpl implements MarketingAwardRecordServ
         Condition.checkNotNull(recordId, BizErrors.E23050008);
         AwardRecordVO vo = awardApi.getRecordById(recordId);
         Condition.checkTrue(Objects.nonNull(vo)
-                        && MarketingConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
+                        && CoreConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
                 BizErrors.E23000007);
         return vo;
     }

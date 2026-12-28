@@ -35,10 +35,38 @@ export const useAuthStore = defineStore('auth', () => {
       account: data.username,
       role: data.role || 'user',
       userId: data.userId,
+      avatar: data.avatar || '',
+      grade: data.grade || null,
     }
+    persistUser(remember)
+  }
+
+  /** 从后端同步当前会话的头像与等级，避免旧登录态缺少新字段 */
+  async function refresh() {
+    if (!token.value) return
+    const data = await blogApi.currentUser()
+    user.value = {
+      name: data.nickname || data.username || '管理员',
+      account: data.username,
+      role: data.role || 'user',
+      userId: data.userId,
+      avatar: data.avatar || user.value?.avatar || '',
+      grade: data.grade || null,
+    }
+    persistUser(Boolean(localStorage.getItem(TOKEN_KEY)))
+  }
+
+  function updateAvatar(avatar) {
+    if (!user.value) return
+    user.value = { ...user.value, avatar: avatar || '' }
+    const storage = localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage
+    storage.setItem(USER_KEY, JSON.stringify(user.value))
+  }
+
+  function persistUser(remember) {
     const storage = remember ? localStorage : sessionStorage
     const other = remember ? sessionStorage : localStorage
-    storage.setItem(TOKEN_KEY, data.token)
+    storage.setItem(TOKEN_KEY, token.value)
     storage.setItem(USER_KEY, JSON.stringify(user.value))
     other.removeItem(TOKEN_KEY)
     other.removeItem(USER_KEY)
@@ -62,5 +90,5 @@ export const useAuthStore = defineStore('auth', () => {
     sessionStorage.removeItem(USER_KEY)
   }
 
-  return { token, user, isLoggedIn, login, logout, clearLocal }
+  return { token, user, isLoggedIn, login, refresh, updateAvatar, logout, clearLocal }
 })

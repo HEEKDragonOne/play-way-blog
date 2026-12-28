@@ -27,9 +27,13 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 等级服务核心实现
@@ -136,6 +140,26 @@ public class GradeServiceImpl implements GradeService {
         List<GradeLevel> levels = requireLevels(resolvedBusinessCode, resolvedGradeCode);
         GradeUser user = gradeUserMapper.selectByBusinessAndUser(resolvedBusinessCode, resolvedGradeCode, userId);
         return doBuildGradeResult(levels, user, activity);
+    }
+
+    @Override
+    public Map<String, GradeResultVO> queryGrades(String businessCode, String gradeCode, List<String> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return Map.of();
+        }
+        GradeActivity activity = getActiveActivityEntity(businessCode, gradeCode);
+        String resolvedBusinessCode = activity.getBusinessCode();
+        String resolvedGradeCode = activity.getGradeCode();
+        List<GradeLevel> levels = requireLevels(resolvedBusinessCode, resolvedGradeCode);
+        Map<String, GradeUser> userMap = gradeUserMapper.selectByBusinessAndUserIds(
+                resolvedBusinessCode, resolvedGradeCode, userIds.stream().distinct().toList()).stream()
+                .filter(Objects::nonNull)
+                .collect(Collectors.toMap(GradeUser::getUserId, Function.identity(), (a, b) -> b));
+        Map<String, GradeResultVO> result = new HashMap<>(userIds.size());
+        for (String userId : userIds) {
+            result.put(userId, doBuildGradeResult(levels, userMap.get(userId), activity));
+        }
+        return result;
     }
 
     @Override

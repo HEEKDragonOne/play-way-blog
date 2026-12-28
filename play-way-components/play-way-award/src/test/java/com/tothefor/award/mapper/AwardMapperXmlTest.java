@@ -68,6 +68,7 @@ class AwardMapperXmlTest {
         params.put("probability", "50.00");
         params.put("stock", 100);
         params.put("remainStock", 100);
+        params.put("sendQuantity", 1);
         params.put("limitScope", null);
         params.put("limitPeriod", null);
         params.put("limitCount", null);

@@ -7,6 +7,7 @@ import com.tothefor.grade.vo.GradeLevelVO;
 import com.tothefor.grade.vo.GradeResultVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 等级模块对外 API
@@ -40,6 +41,15 @@ public interface GradeApi {
      * @param userId       用户 ID
      */
     GradeResultVO queryGrade(String businessCode, String gradeCode, String userId);
+
+    /**
+     * 批量查询用户当前等级及完整上下文
+     *
+     * @param businessCode 业务编码
+     * @param gradeCode    等级组件编码
+     * @param userIds      用户 ID 列表
+     */
+    Map<String, GradeResultVO> queryGrades(String businessCode, String gradeCode, List<String> userIds);
 
 
     /**

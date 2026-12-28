@@ -32,4 +32,7 @@ public class PortalLoginVO {
 
     /** 用户名距离下次可修改的剩余冷却秒数（0 表示可立即修改） */
     private Long nicknameCooldownRemaining;
+
+    /** 用户等级与经验进度，等级组件不可用时为 null */
+    private UserGradeVO grade;
 }

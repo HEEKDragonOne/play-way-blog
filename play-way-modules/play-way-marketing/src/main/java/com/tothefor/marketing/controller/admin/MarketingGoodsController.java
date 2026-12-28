@@ -3,7 +3,7 @@ package com.tothefor.marketing.controller.admin;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.goods.bo.GoodsBO;
 import com.tothefor.goods.vo.GoodsVO;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.MarketingGoodsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,7 +29,7 @@ public class MarketingGoodsController {
     /**
      * 查询道具列表
      *
-     * @param businessCode 业务编码，可选，为空时默认 MarketingConstants.DEFAULT_BUSINESS_CODE
+     * @param businessCode 业务编码，可选，为空时默认 CoreConstants.DEFAULT_BUSINESS_CODE
      * @param keyword      关键字，可选
      * @param status       状态：1-启用，0-禁用，可选
      */
@@ -38,7 +38,7 @@ public class MarketingGoodsController {
                               @RequestParam(required = false) String keyword,
                               @RequestParam(required = false) Integer status) {
         return marketingGoodsService.listGoods(
-                MarketingConstants.defaultBusinessCodeIfBlank(businessCode), keyword, status);
+                CoreConstants.defaultBusinessCodeIfBlank(businessCode), keyword, status);
     }
 
     /**

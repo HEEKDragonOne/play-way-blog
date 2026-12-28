@@ -133,7 +133,7 @@ function validateForm() {
     return false
   }
   if (editing.goodsValue === null || editing.goodsValue === undefined || editing.goodsValue < 1) {
-    message.warning('发放数量必须为正整数')
+    message.warning('单份价值必须为正整数')
     return false
   }
   return true
@@ -210,7 +210,7 @@ function confirmDelete(row) {
 
 function formatValue(row) {
   if (row.goodsValue === null || row.goodsValue === undefined) return '-'
-  return `× ${row.goodsValue}`
+  return h('span', { style: 'font-weight:600;color:var(--brand);' }, String(row.goodsValue))
 }
 
 function formatTime(value) {
@@ -339,10 +339,7 @@ const columns = [
       h(NSpace, { align: 'center', size: 10 }, {
         default: () => [
           renderIcon(row.icon || row.iconUnclaimed),
-          h('div', null, [
-            h('div', { style: 'font-weight:600;' }, row.goodsName),
-            row.description ? cellText(row.description, 220) : null,
-          ]),
+          h('div', { style: 'font-weight:600;' }, row.goodsName),
         ],
       }),
   },
@@ -360,7 +357,7 @@ const columns = [
     },
   },
   {
-    title: '发放数量',
+    title: '单份价值',
     key: 'goodsValue',
     render: (row) => formatValue(row),
   },
@@ -552,7 +549,7 @@ onMounted(async () => {
           <n-form-item label="道具类型" required>
             <n-select v-model:value="editing.goodsType" :options="PRIZE_TYPES" />
           </n-form-item>
-          <n-form-item label="每次发放数量" required>
+          <n-form-item label="单份价值" required>
             <n-input-number
               v-model:value="editing.goodsValue"
               :min="1"

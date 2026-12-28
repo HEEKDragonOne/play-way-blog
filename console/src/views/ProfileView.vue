@@ -1,7 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import {
-  NAvatar,
   NButton,
   NCard,
   NDivider,
@@ -15,9 +14,13 @@ import {
 import { CopyOutline } from '@vicons/ionicons5'
 import PageHeader from '@/components/PageHeader.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
-import { blogApi, resolveImageUrl } from '@/api/blog'
+import UserAvatar from '@/components/UserAvatar.vue'
+import UserGradeProgress from '@/components/UserGradeProgress.vue'
+import { useAuthStore } from '@/stores/auth'
+import { blogApi } from '@/api/blog'
 
 const message = useMessage()
+const auth = useAuthStore()
 const loading = ref(false)
 const saving = ref(false)
 const profile = ref(null)
@@ -66,6 +69,7 @@ async function loadProfile() {
   try {
     const data = await blogApi.getProfile()
     profile.value = data
+    auth.updateAvatar(data.avatar)
     Object.assign(form, {
       username: data.username || '',
       nickname: data.nickname || '',
@@ -115,8 +119,9 @@ async function persistAvatar(url) {
     email: form.email || null,
     phone: form.phone || null,
   })
-  // 同步头像预览与个人信息头部
+  // 同步头像预览、个人信息头部与顶栏
   if (profile.value) profile.value.avatar = url
+  auth.updateAvatar(url)
 }
 
 async function copy(text, label) {
@@ -140,13 +145,14 @@ async function copy(text, label) {
 
     <n-card size="small" :loading="loading">
       <div class="profile-head">
-        <n-avatar round :size="64" :src="profile?.avatar ? resolveImageUrl(profile.avatar) : undefined">
-          {{ profile?.username?.slice(0, 1).toUpperCase() }}
-        </n-avatar>
+        <UserAvatar :src="profile?.avatar" :name="profile?.username" :size="64" />
         <div class="profile-head-info">
           <div class="profile-name">{{ profile?.nickname || profile?.username || '—' }}</div>
           <div class="profile-sub">
             <span>@{{ profile?.username || '—' }}</span>
+            <n-tag v-if="profile?.grade" size="small" bordered="false" type="info">
+              {{ profile.grade.levelCode }} · {{ profile.grade.levelName }}
+            </n-tag>
             <n-tag v-if="profile?.role" size="small" bordered="false">{{ profile.role }}</n-tag>
             <n-tag size="small" bordered="false" :type="profile?.status === 1 ? 'success' : 'error'">
               {{ profile?.status === 1 ? '启用' : '禁用' }}
@@ -159,6 +165,10 @@ async function copy(text, label) {
             </n-button>
           </div>
         </div>
+      </div>
+
+      <div v-if="profile?.grade" class="grade-section">
+        <UserGradeProgress :grade="profile.grade" />
       </div>
 
       <div class="profile-divider">可修改资料</div>
@@ -237,6 +247,9 @@ async function copy(text, label) {
 }
 .profile-page :deep(.profile-id .n-button) {
   color: var(--text-3);
+}
+.profile-page :deep(.grade-section) {
+  margin-top: 16px;
 }
 .profile-page :deep(.profile-divider) {
   margin: 20px 0 12px;

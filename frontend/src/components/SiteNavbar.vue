@@ -55,13 +55,23 @@
               ></i>
             </a>
           </li>
-          <li class="nav-item portal-auth-item">
+          <li ref="userMenuRef" class="nav-item portal-auth-item">
             <template v-if="auth.isLogin">
               <a class="nav-link portal-user-trigger" href="javascript:;" @click.prevent="toggleUserMenu">
                 <i class="iconfont icon-user-fill"></i>
                 <span class="portal-user-name">{{ auth.displayName }}</span>
               </a>
               <div v-if="userMenuOpen" class="portal-user-menu">
+                <div v-if="auth.user?.grade" class="portal-grade-summary">
+                  <div class="portal-grade-line">
+                    <span class="portal-grade-badge">{{ auth.user.grade.levelCode || `L${auth.user.grade.levelId}` }}</span>
+                    <span>{{ auth.user.grade.levelName }}</span>
+                  </div>
+                  <div class="portal-grade-track">
+                    <div class="portal-grade-fill" :style="{ width: `${auth.user.grade.progressPercent || 0}%` }"></div>
+                  </div>
+                  <div class="portal-grade-exp">经验 {{ Number(auth.user.grade.totalScore || 0).toLocaleString('zh-CN') }}</div>
+                </div>
                 <router-link to="/profile" @click="closeUserMenu">个人中心</router-link>
                 <router-link to="/set-password" @click="closeUserMenu">修改密码</router-link>
                 <a href="javascript:;" @click.prevent="doLogout">退出登录</a>
@@ -153,7 +163,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useWindowScroll } from '@vueuse/core'
+import { onClickOutside, useWindowScroll } from '@vueuse/core'
 import { useMessage } from 'naive-ui'
 import { menu, site, search, darkMode } from '@/config/site'
 import { useThemeStore } from '@/stores/theme'
@@ -172,6 +182,11 @@ const menuOpen = ref(false)
 const forcedSolid = ref(false)
 const isMobile = ref(false)
 const userMenuOpen = ref(false)
+const userMenuRef = ref(null)
+
+onClickOutside(userMenuRef, () => {
+  userMenuOpen.value = false
+})
 
 const scrolled = computed(() => y.value > 50)
 
@@ -286,5 +301,23 @@ onBeforeUnmount(() => {
 .portal-user-menu a:hover {
   background: var(--link-hover-bg-color, rgba(0, 0, 0, 0.04));
 }
+.portal-grade-summary { padding: 8px 16px 10px; border-bottom: 1px solid var(--line-color, #e5e7eb); }
+.portal-grade-line { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; white-space: nowrap; }
+.portal-grade-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  color: #fff;
+  background: var(--primary-color, #409eff);
+}
+.portal-grade-track {
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: var(--line-color, #e5e7eb);
+  overflow: hidden;
+}
+.portal-grade-fill { height: 100%; background: var(--primary-color, #409eff); }
+.portal-grade-exp { margin-top: 5px; font-size: 0.72rem; opacity: 0.6; }
 </style>
 

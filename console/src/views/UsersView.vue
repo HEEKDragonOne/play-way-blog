@@ -2,7 +2,6 @@
 import { computed, h, onMounted, reactive, ref } from 'vue'
 import {
   NAlert,
-  NAvatar,
   NButton,
   NCard,
   NDataTable,
@@ -25,7 +24,9 @@ import {
 } from '@vicons/ionicons5'
 import PageHeader from '@/components/PageHeader.vue'
 import ImageUpload from '@/components/ImageUpload.vue'
-import { blogApi, resolveImageUrl } from '@/api/blog'
+import UserAvatar from '@/components/UserAvatar.vue'
+import UserGradeProgress from '@/components/UserGradeProgress.vue'
+import { blogApi } from '@/api/blog'
 import { useAuthStore } from '@/stores/auth'
 
 const message = useMessage()
@@ -153,6 +154,9 @@ async function saveUser() {
     }
     if (isEdit.value) {
       await blogApi.updateUser(editing.ltUuid, payload)
+      if (String(auth.user?.userId) === String(editing.ltUuid)) {
+        auth.refresh().catch(() => {})
+      }
       message.success('用户已更新')
     } else {
       await blogApi.createUser(payload)
@@ -257,30 +261,6 @@ function onActionClick(action) {
   }
 }
 
-/**
- * 列表头像：首字母垫底 + 原生 img 覆盖，与编辑弹框 ImageUpload 使用同一套 resolveImageUrl。
- * 之前这里只给 NAvatar 传 src，在部分场景下图片加载失败会静默回退成首字母，看起来像“没有头像”。
- * 现在用固定尺寸容器把两者叠在一起：图片加载成功即覆盖首字母，失败则露出首字母，不会空白。
- */
-function renderUserAvatar(row) {
-  const initial = (row.username || 'U').slice(0, 1).toUpperCase()
-  const src = row.avatar ? resolveImageUrl(row.avatar) : ''
-  const children = [
-    h(NAvatar, { round: true, size: 36 }, { default: () => initial }),
-  ]
-  if (src) {
-    children.push(h('img', {
-      src,
-      alt: '',
-      style: 'position:absolute;inset:0;width:36px;height:36px;border-radius:50%;object-fit:cover',
-      onerror: (e) => { if (e?.target) e.target.style.display = 'none' },
-    }))
-  }
-  return h('div', {
-    style: 'position:relative;width:36px;height:36px;flex:none;border-radius:50%;overflow:hidden',
-  }, children)
-}
-
 const columns = [
   {
     title: '用户',
@@ -288,7 +268,7 @@ const columns = [
     minWidth: 200,
     render: (row) =>
       h('div', { style: 'display:flex;align-items:center;gap:10px' }, [
-        renderUserAvatar(row),
+        h(UserAvatar, { src: row.avatar, name: row.username, size: 36 }),
         h('div', null, [
           h('div', { class: 'table-title' }, row.username),
           h('div', { class: 'table-subtitle' }, row.nickname || '—'),
@@ -306,6 +286,14 @@ const columns = [
         default: () => ROLE_LABELS[row.role] || row.role || ROLE_LABELS[ROLE_USER],
       })
     },
+  },
+  {
+    title: '等级',
+    key: 'grade',
+    minWidth: 170,
+    render: (row) => row.grade
+      ? h(UserGradeProgress, { grade: row.grade, compact: true })
+      : h('span', { class: 'table-subtitle' }, '—'),
   },
   { title: '联系方式', key: 'contact', minWidth: 200, render: (row) => h('div', { class: 'table-subtitle' }, [row.email || '—', row.phone ? ` · ${row.phone}` : '']) },
   {

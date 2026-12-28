@@ -4,7 +4,7 @@
 <mapper namespace="com.tothefor.award.mapper.AwardRuleMapper">
 
     <sql id="Base_Column_List">
-        id, business_code, pool_code, rule_code, goods_code, probability, stock, remain_stock,
+        id, business_code, pool_code, rule_code, goods_code, probability, stock, remain_stock, send_quantity,
         limit_scope, limit_period, limit_count, guarantee_scope, guarantee_count,
         need_receive, status, create_time, update_time
     </sql>
@@ -50,6 +50,7 @@
             limit_count = #{limitCount},
             guarantee_scope = #{guaranteeScope},
             guarantee_count = #{guaranteeCount},
+            send_quantity = #{sendQuantity},
             need_receive = #{needReceive},
             status = #{status},
             update_time = #{now}

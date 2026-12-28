@@ -1,5 +1,5 @@
 -- Play-Way 奖池发奖模块数据库脚本
--- 奖池、奖池奖品规则（含概率/库存/数量限制）与发奖记录；用户奖品定义由 play-way-goods 提供，通过 goods_code 关联
+-- 奖池、奖池奖品规则（含概率/库存/每次发放份数/数量限制）与发奖记录；用户奖品定义由 play-way-goods 提供，通过 goods_code 关联
 -- 「谢谢参与」为系统内置兜底，使用保留编码 THANKS，不依赖 pw_goods 中的道具配置，每个奖池自动写入一条
 
 -- 奖池表（只负责奖池本身，不区分指定/随机发放）
@@ -29,7 +29,7 @@ COMMENT ON COLUMN pw_award_pool.status IS '状态：1-启用，0-禁用';
 COMMENT ON COLUMN pw_award_pool.create_time IS '创建时间';
 COMMENT ON COLUMN pw_award_pool.update_time IS '更新时间';
 
--- 奖池奖品规则表（配置每个奖品的概率、库存、数量限制，用户奖品定义通过 goods_code 从 pw_goods 获取）
+-- 奖池奖品规则表（配置每个奖品的概率、库存、每次发放份数、数量限制，用户奖品定义通过 goods_code 从 pw_goods 获取）
 -- 系统内置「谢谢参与」兜底规则使用保留 goods_code='THANKS'，不对应 pw_goods 记录，无需配置且不可修改/删除
 -- 用户配置规则概率之和不得超过 100%；创建奖池时自动加入的谢谢参与规则概率存 0，
 -- 展示与抽取时按 100 - 用户规则概率之和动态计算（用户规则之和为 100% 时谢谢参与概率为 0，不会被抽中）。
@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS pw_award_rule (
     probability     NUMERIC(5,2) NOT NULL DEFAULT 0,
     stock           INTEGER      DEFAULT -1,
     remain_stock    INTEGER      DEFAULT -1,
+    send_quantity   INTEGER      NOT NULL DEFAULT 1,
     limit_scope     VARCHAR(16)  DEFAULT NULL,
     limit_period    VARCHAR(16)  DEFAULT NULL,
     limit_count     INTEGER      DEFAULT NULL,
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS pw_award_rule (
     CONSTRAINT chk_pw_award_rule_probability CHECK (probability >= 0 AND probability <= 100),
     CONSTRAINT chk_pw_award_rule_stock CHECK (stock = -1 OR stock >= 0),
     CONSTRAINT chk_pw_award_rule_remain_stock CHECK (remain_stock = -1 OR remain_stock >= 0),
+    CONSTRAINT chk_pw_award_rule_send_quantity CHECK (send_quantity > 0),
     CONSTRAINT chk_pw_award_rule_limit_scope CHECK (limit_scope IS NULL OR limit_scope IN ('USER', 'RULE', 'GOODS')),
     CONSTRAINT chk_pw_award_rule_limit_period CHECK (limit_period IS NULL OR limit_period IN ('TOTAL', 'DAY', 'WEEK', 'MONTH')),
     CONSTRAINT chk_pw_award_rule_limit_count CHECK (limit_count IS NULL OR limit_count > 0),
@@ -81,7 +83,7 @@ CREATE INDEX IF NOT EXISTS idx_pw_award_rule_business_code ON pw_award_rule (bus
 CREATE INDEX IF NOT EXISTS idx_pw_award_rule_pool_code ON pw_award_rule (business_code, pool_code);
 CREATE INDEX IF NOT EXISTS idx_pw_award_rule_pool_status_stock ON pw_award_rule (business_code, pool_code, status, remain_stock);
 CREATE INDEX IF NOT EXISTS idx_pw_award_rule_business_goods_status ON pw_award_rule (business_code, goods_code, status);
-COMMENT ON TABLE  pw_award_rule IS '奖池奖品规则表（概率、库存、数量限制、保底抽奖次数、领取方式）';
+COMMENT ON TABLE  pw_award_rule IS '奖池奖品规则表（概率、库存、每次发放份数、数量限制、保底抽奖次数、领取方式）';
 COMMENT ON COLUMN pw_award_rule.id IS '主键ID';
 COMMENT ON COLUMN pw_award_rule.business_code IS '业务编码';
 COMMENT ON COLUMN pw_award_rule.pool_code IS '奖池编码（引用 pw_award_pool.pool_code）';
@@ -90,6 +92,7 @@ COMMENT ON COLUMN pw_award_rule.goods_code IS '奖品编码：用户规则引用
 COMMENT ON COLUMN pw_award_rule.probability IS '中奖概率百分比（0~100），用户规则之和不超过100；谢谢参与规则存0并按剩余概率动态计算';
 COMMENT ON COLUMN pw_award_rule.stock IS '总库存，-1表示无限';
 COMMENT ON COLUMN pw_award_rule.remain_stock IS '剩余库存，-1表示无限';
+COMMENT ON COLUMN pw_award_rule.send_quantity IS '每次抽中该规则时发放的份数（正整数，默认 1）；库存按份数扣减，pw_goods.goods_value 仅表示单份价值';
 COMMENT ON COLUMN pw_award_rule.limit_scope IS '数量限制维度：USER-每用户，RULE-该规则，GOODS-该奖品定义；NULL表示不限制';
 COMMENT ON COLUMN pw_award_rule.limit_period IS '数量限制周期：TOTAL-累计，DAY-每天，WEEK-每周，MONTH-每月；NULL表示不限制';
 COMMENT ON COLUMN pw_award_rule.limit_count IS '数量限制值（必须大于0）；NULL表示不限制';
@@ -138,11 +141,16 @@ COMMENT ON COLUMN pw_award_record.goods_code IS '奖品编码（用户奖品引�
 COMMENT ON COLUMN pw_award_record.user_id IS '用户ID';
 COMMENT ON COLUMN pw_award_record.prize_name IS '奖品名称（冗余）';
 COMMENT ON COLUMN pw_award_record.prize_type IS '奖品类型（冗余，持久化枚举名）：POINTS/COUPON/PHYSICAL/VIRTUAL/THANKS';
-COMMENT ON COLUMN pw_award_record.prize_value IS '本次发放数量（冗余，来自 pw_goods.goods_value，默认 1）';
+COMMENT ON COLUMN pw_award_record.prize_value IS '本次发放份数（冗余，来自 pw_award_rule.send_quantity，默认 1）';
 COMMENT ON COLUMN pw_award_record.send_status IS '发放状态：0-已中奖（待发放），1-已发放，2-发放失败，3-已补发';
 COMMENT ON COLUMN pw_award_record.send_time IS '发奖时间';
 COMMENT ON COLUMN pw_award_record.create_time IS '创建时间';
 COMMENT ON COLUMN pw_award_record.update_time IS '更新时间';
+
+-- 初始配置数据：每日登录奖励奖池及其规则（用户规则 + 系统内置谢谢参与兜底）
+INSERT INTO pw_award_pool (id, business_code, pool_code, pool_name, start_time, end_time, status, create_time, update_time) VALUES (7, 'tothefor', 'ACFAC4746', '每日登录奖励', NULL, NULL, 1, '2026-12-28 14:28:01', '2026-12-28 14:28:01') ON CONFLICT DO NOTHING;
+INSERT INTO pw_award_rule (id, business_code, pool_code, rule_code, goods_code, probability, stock, remain_stock, send_quantity, limit_scope, limit_period, limit_count, guarantee_scope, guarantee_count, need_receive, status, create_time, update_time) VALUES (3, 'tothefor', 'ACFAC4746', 'R64006FC4', 'THANKS', 0.00, -1, -1, 1, NULL, NULL, NULL, NULL, NULL, 0, 1, '2026-12-28 14:28:01', '2026-12-28 14:28:01') ON CONFLICT DO NOTHING;
+INSERT INTO pw_award_rule (id, business_code, pool_code, rule_code, goods_code, probability, stock, remain_stock, send_quantity, limit_scope, limit_period, limit_count, guarantee_scope, guarantee_count, need_receive, status, create_time, update_time) VALUES (4, 'tothefor', 'ACFAC4746', 'REB135013', 'G11C716F8', 100.00, -1, -1, 10, 'USER', 'DAY', 1, NULL, NULL, 0, 1, '2026-12-28 14:29:36', '2026-12-28 14:29:36') ON CONFLICT DO NOTHING;
 
 -- 同步 IDENTITY 序列到当前最大 id（显式插入 id 后推进序列）
 DO $$

@@ -6,7 +6,7 @@ import com.tothefor.award.bo.AwardRuleBO;
 import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.core.BizRuntimeException;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.impl.MarketingAwardServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +33,7 @@ class MarketingAwardServiceTest {
     @InjectMocks
     private MarketingAwardServiceImpl marketingAwardService;
 
-    private static final String BIZ = MarketingConstants.DEFAULT_BUSINESS_CODE;
+    private static final String BIZ = CoreConstants.DEFAULT_BUSINESS_CODE;
 
     @BeforeEach
     void verifyConstant() {
@@ -66,7 +66,7 @@ class MarketingAwardServiceTest {
         when(awardApi.listPoolsByCondition(BIZ, null, null)).thenReturn(List.of(poolVO(BIZ)));
 
         assertEquals(1, marketingAwardService.listPools(null, null).size());
-        verify(awardApi).listPoolsByCondition("tothefor", null, null);
+        verify(awardApi).listPoolsByCondition(BIZ, null, null);
     }
 
     @Test

@@ -82,6 +82,9 @@ COMMENT ON COLUMN pw_grade_user.current_level_id IS '当前等级ID';
 COMMENT ON COLUMN pw_grade_user.total_score IS '累计经验值';
 COMMENT ON COLUMN pw_grade_user.last_score_time IS '最近一次提交经验值时间';
 
+-- 初始配置数据：用户等级组件活动
+INSERT INTO pw_grade_activity (id, business_code, grade_code, activity_name, start_time, end_time, status, create_time, update_time) VALUES (3, 'tothefor', 'LAC25B671', '用户等级组件', NULL, NULL, 1, '2026-12-28 13:19:42', '2026-12-28 13:19:42') ON CONFLICT DO NOTHING;
+
 -- 同步 IDENTITY 序列到当前最大 id（显式插入 id 后推进序列）
 DO $$
 DECLARE

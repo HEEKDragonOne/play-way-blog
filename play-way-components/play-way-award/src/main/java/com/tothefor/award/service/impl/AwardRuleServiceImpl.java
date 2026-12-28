@@ -29,6 +29,8 @@ import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.LockKeyUtils;
 import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.goods.api.GoodsApi;
+import com.tothefor.goods.bo.GoodsRecordBO;
+import com.tothefor.goods.enums.GoodsChangeTypeEnum;
 import com.tothefor.goods.enums.GoodsTypeEnum;
 import com.tothefor.goods.vo.GoodsVO;
 import com.tothefor.transaction.api.TransactionApi;
@@ -71,7 +73,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
 
     /** 库存不限的哨兵值 */
     private static final int STOCK_UNLIMITED = -1;
-    /** 单次发奖默认发放数量 */
+    /** 默认每次发放份数 */
     private static final int DEFAULT_SEND_QUANTITY = 1;
 
     private final AwardRuleMapper awardRuleMapper;
@@ -115,6 +117,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         validateLimit(bo.getLimitScope(), bo.getLimitPeriod(), bo.getLimitCount());
         validateGuarantee(bo.getGuaranteeScope(), bo.getGuaranteeCount());
         int needReceive = normalizeNeedReceive(bo.getNeedReceive());
+        int sendQuantity = normalizeSendQuantity(bo.getSendQuantity());
         awardPoolService.getByCode(bo.getBusinessCode(), bo.getPoolCode());
         GoodsVO goods = goodsApi.getByCode(bo.getBusinessCode(), bo.getGoodsCode());
         Condition.checkNotNull(goods, BizErrors.E23050018);
@@ -144,6 +147,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             entity.setProbability(probability);
             entity.setStock(finalStock);
             entity.setRemainStock(finalStock);
+            entity.setSendQuantity(sendQuantity);
             entity.setLimitScope(normalizeCode(bo.getLimitScope()));
             entity.setLimitPeriod(normalizeCode(bo.getLimitPeriod()));
             entity.setLimitCount(bo.getLimitCount());
@@ -197,6 +201,9 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Integer guaranteeCount = clearGuarantee ? null
                 : (guaranteeSpecified ? bo.getGuaranteeCount() : exist.getGuaranteeCount());
 
+        int newSendQuantity = Objects.nonNull(bo.getSendQuantity())
+                ? normalizeSendQuantity(bo.getSendQuantity())
+                : Objects.requireNonNullElse(exist.getSendQuantity(), DEFAULT_SEND_QUANTITY);
         int newNeedReceive = Objects.nonNull(bo.getNeedReceive())
                 ? normalizeNeedReceive(bo.getNeedReceive())
                 : Objects.requireNonNullElse(exist.getNeedReceive(), 0);
@@ -220,7 +227,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             awardRuleMapper.updateRule(exist.getBusinessCode(), exist.getPoolCode(), exist.getRuleCode(),
                     newProbability, newStock, newRemainStock,
                     limitScope, limitPeriod, limitCount, guaranteeScope, guaranteeCount,
-                    newNeedReceive, newStatus, LocalDateTime.now());
+                    newSendQuantity, newNeedReceive, newStatus, LocalDateTime.now());
             List<AwardRule> refreshed = getRules(exist.getBusinessCode(), exist.getPoolCode());
             for (AwardRuleVO vo : toVOWithFallbackProbability(refreshed, goodsMap)) {
                 if (exist.getId().equals(vo.getId())) {
@@ -360,9 +367,14 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             Condition.checkTrue(AwardSendStatusEnum.PENDING.getValue() == statusValue(latest.getSendStatus()),
                     BizErrors.E23050003.errorCode(), "该奖品无需领取或已领取");
             LocalDateTime now = LocalDateTime.now();
-            int affected = awardRecordMapper.updateSendStatus(latest.getId(),
-                    AwardSendStatusEnum.PENDING.getValue(), AwardSendStatusEnum.SENT.getValue(), now, now);
-            Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，领取失败");
+            transactionApi.execute(status -> {
+                int affected = awardRecordMapper.updateSendStatus(latest.getId(),
+                        AwardSendStatusEnum.PENDING.getValue(), AwardSendStatusEnum.SENT.getValue(), now, now);
+                Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，领取失败");
+                registerGoodsAcquire(businessCode, latest.getSourceCode(), latest,
+                        resolveSendQuantity(latest.getPrizeValue()));
+                return null;
+            });
             log.info("用户领取奖品成功: recordId={}, businessCode={}, sourceCode={}, userId={}",
                     recordId, businessCode, latest.getSourceCode(), userId);
             return true;
@@ -404,6 +416,8 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                 int affected = awardRecordMapper.updateSendStatus(latest.getId(),
                         AwardSendStatusEnum.FAILED.getValue(), AwardSendStatusEnum.RESENT.getValue(), now, now);
                 Condition.checkTrue(affected > 0, BizErrors.E23050013.errorCode(), "发奖记录状态已变更，补发失败");
+                registerGoodsAcquire(businessCode, latest.getSourceCode(), latest,
+                        resolveSendQuantity(latest.getPrizeValue()));
                 return null;
             });
             log.info("发奖补发成功: recordId={}, businessCode={}, sourceCode={}, ruleCode={}",
@@ -452,7 +466,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Condition.checkNotNull(selected, BizErrors.E23050017);
         boolean usingFallback = isFallback(selected, goodsMap);
         GoodsVO goods = resolveSendGoods(businessCode, selected, usingFallback);
-        int sendQuantity = resolveSendQuantity(Objects.nonNull(goods) ? goods.getGoodsValue() : null);
+        int sendQuantity = resolveSendQuantity(selected.getSendQuantity());
 
         // 抽中的道具定义已禁用/删除或触达数量限制时，统一转谢谢参与兜底，避免发奖流程中断
         if (!usingFallback && (Objects.isNull(goods) || isLimitReached(businessCode, poolCode, selected, userId, now))) {
@@ -461,7 +475,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             selected = findFallbackRule(rules, goodsMap);
             usingFallback = true;
             goods = systemThanksGoods();
-            sendQuantity = resolveSendQuantity(goods.getGoodsValue());
+            sendQuantity = resolveSendQuantity(selected.getSendQuantity());
         }
         if (!decreaseStock(selected, sendQuantity)) {
             if (usingFallback) {
@@ -472,7 +486,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             selected = findFallbackRule(rules, goodsMap);
             usingFallback = true;
             goods = systemThanksGoods();
-            sendQuantity = resolveSendQuantity(goods.getGoodsValue());
+            sendQuantity = resolveSendQuantity(selected.getSendQuantity());
             if (!decreaseStock(selected, sendQuantity)) {
                 throw new BizRuntimeException(BizErrors.E23050002.errorCode(), "奖池谢谢参与兜底奖品库存不足");
             }
@@ -497,6 +511,9 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         record.setPrizeType(goods.getGoodsType());
         record.setPrizeValue((long) sendQuantity);
         awardRecordMapper.insert(record);
+        if (sendStatus == AwardSendStatusEnum.SENT.getValue()) {
+            registerGoodsAcquire(businessCode, sourceCode, record, sendQuantity);
+        }
 
         log.info("奖池发奖成功: recordId={}, businessCode={}, sourceCode={}, poolCode={}, ruleCode={}, fallback={}, needReceive={}, userId={}",
                 record.getId(), businessCode, sourceCode, poolCode, selected.getRuleCode(), usingFallback, needReceive, userId);
@@ -521,7 +538,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                     || GoodsTypeEnum.THANKS == goods.getGoodsType()) {
                 continue;
             }
-            int sendQuantity = resolveSendQuantity(goods.getGoodsValue());
+            int sendQuantity = resolveSendQuantity(rule.getSendQuantity());
             if (!hasStock(rule, sendQuantity)) {
                 continue;
             }
@@ -590,6 +607,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             rule.setProbability(BigDecimal.ZERO.setScale(2));
             rule.setStock(STOCK_UNLIMITED);
             rule.setRemainStock(STOCK_UNLIMITED);
+            rule.setSendQuantity(DEFAULT_SEND_QUANTITY);
             rule.setNeedReceive(0);
             rule.setStatus(1);
             rule.setCreateTime(now);
@@ -810,11 +828,36 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         return goods;
     }
 
-    private int resolveSendQuantity(Long goodsValue) {
-        if (Objects.isNull(goodsValue) || goodsValue <= 0) {
+    /** 校验并规范化每次抽中发放份数：未配置默认 1，必须为正整数 */
+    private int normalizeSendQuantity(Integer sendQuantity) {
+        if (Objects.isNull(sendQuantity)) {
             return DEFAULT_SEND_QUANTITY;
         }
-        return goodsValue > Integer.MAX_VALUE ? Integer.MAX_VALUE : goodsValue.intValue();
+        Condition.checkTrue(sendQuantity > 0, BizErrors.E23050020.errorCode(), "每次发放份数必须大于0");
+        return sendQuantity;
+    }
+
+    /** 解析发放份数，null 或非正数回退默认 1 */
+    private int resolveSendQuantity(Number sendQuantity) {
+        return Objects.nonNull(sendQuantity) && sendQuantity.longValue() > 0
+                ? (int) Math.min(sendQuantity.longValue(), Integer.MAX_VALUE)
+                : DEFAULT_SEND_QUANTITY;
+    }
+
+    /** 奖品实际发放时同步登记道具获取流水，便于道具记录与发放量统计 */
+    private void registerGoodsAcquire(String businessCode, String sourceCode, AwardRecord record, int quantity) {
+        if (Objects.isNull(record) || !StringUtils.hasText(record.getGoodsCode())
+                || GoodsTypeEnum.THANKS == record.getPrizeType() || quantity <= 0) {
+            return;
+        }
+        GoodsRecordBO bo = new GoodsRecordBO();
+        bo.setBusinessCode(businessCode);
+        bo.setGoodsCode(record.getGoodsCode());
+        bo.setUserId(record.getUserId());
+        bo.setChangeType(GoodsChangeTypeEnum.ACQUIRE);
+        bo.setQuantity(quantity);
+        bo.setSource(sourceCode);
+        goodsApi.createRecord(bo);
     }
 
     /** 判断规则是否为系统默认的谢谢参与规则 */

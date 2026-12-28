@@ -8,7 +8,7 @@ import com.tothefor.grade.bo.GradeActivityBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.impl.MarketingGradeServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,7 +38,7 @@ class MarketingGradeServiceTest {
     @InjectMocks
     private MarketingGradeServiceImpl marketingGradeService;
 
-    private static final String BIZ = MarketingConstants.DEFAULT_BUSINESS_CODE;
+    private static final String BIZ = CoreConstants.DEFAULT_BUSINESS_CODE;
     private static final String GRADE = "L00000001";
 
     @BeforeEach
@@ -73,7 +73,7 @@ class MarketingGradeServiceTest {
         when(gradeApi.listActivities(BIZ, null, null)).thenReturn(List.of(activityVO(BIZ)));
 
         assertEquals(1, marketingGradeService.listActivities(null, null).size());
-        verify(gradeApi).listActivities("tothefor", null, null);
+        verify(gradeApi).listActivities(BIZ, null, null);
     }
 
     @Test
@@ -215,6 +215,6 @@ class MarketingGradeServiceTest {
 
         assertEquals(1, result.size());
         assertEquals("R00000001", result.get(0).getRuleCode());
-        verify(awardApi).searchRuleOptions("tothefor", "积分", 10);
+        verify(awardApi).searchRuleOptions(BIZ, "积分", 10);
     }
 }

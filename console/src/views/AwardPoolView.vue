@@ -385,6 +385,7 @@ const ruleEditing = reactive({
   goodsCode: null,
   probability: null,
   stock: -1,
+  sendQuantity: 1,
   limitScope: null,
   limitPeriod: null,
   limitCount: null,
@@ -403,6 +404,7 @@ function resetRuleForm() {
     goodsCode: null,
     probability: null,
     stock: -1,
+    sendQuantity: 1,
     limitScope: null,
     limitPeriod: null,
     limitCount: null,
@@ -431,6 +433,7 @@ function openEditRule(row) {
     goodsCode: row.goodsCode,
     probability: Number(row.probability),
     stock: row.stock ?? -1,
+    sendQuantity: row.sendQuantity ?? 1,
     limitScope: row.limitScope || null,
     limitPeriod: row.limitPeriod || null,
     limitCount: row.limitCount ?? null,
@@ -471,6 +474,18 @@ watch(
   },
 )
 
+function onStockInput(value) {
+  const text = String(value ?? '').trim()
+  if (text === '' || text === '-1') {
+    ruleEditing.stock = -1
+    return
+  }
+  const num = Number(text)
+  if (Number.isInteger(num) && num >= 0) {
+    ruleEditing.stock = num
+  }
+}
+
 function validateRuleForm() {
   if (!ruleEditing.goodsCode) {
     message.warning('请选择奖品')
@@ -486,7 +501,12 @@ function validateRuleForm() {
     return false
   }
   if (ruleEditing.stock !== -1 && (ruleEditing.stock === null || ruleEditing.stock < 0)) {
-    message.warning('库存需为 -1（不限）或非负数')
+    message.warning('库存需为不限制或非负整数')
+    return false
+  }
+  const sendQuantity = Number(ruleEditing.sendQuantity)
+  if (!Number.isInteger(sendQuantity) || sendQuantity < 1) {
+    message.warning('每次发放数量必须为正整数')
     return false
   }
   const limitFields = [ruleEditing.limitScope, ruleEditing.limitPeriod, ruleEditing.limitCount]
@@ -510,6 +530,7 @@ async function saveRule() {
     businessCode: isRuleEdit.value ? ruleEditing.businessCode : activePool.value?.businessCode,
     probability: Number(ruleEditing.probability),
     stock: ruleEditing.stock,
+    sendQuantity: Number(ruleEditing.sendQuantity),
     status: ruleEditing.status,
     limitScope: ruleEditing.limitScope,
     limitPeriod: ruleEditing.limitPeriod,
@@ -618,7 +639,14 @@ const ruleColumns = [
   {
     title: '库存（剩余/总）',
     key: 'remainStock',
-    render: (row) => row.remainStock === -1 ? '不限' : `${row.remainStock ?? '-'} / ${row.stock ?? '-'}`,
+    render: (row) => (row.remainStock === -1 || row.stock === -1)
+      ? '不限制'
+      : `${row.remainStock ?? '-'} / ${row.stock ?? '-'}`,
+  },
+  {
+    title: '每次发放',
+    key: 'sendQuantity',
+    render: (row) => `× ${row.sendQuantity ?? 1}`,
   },
   {
     title: '数量限制',
@@ -672,7 +700,7 @@ onMounted(loadData)
 
 <template>
   <div class="page">
-    <PageHeader title="奖池管理" description="配置抽奖奖池、奖品概率、库存、数量限制与保底抽奖次数；创建奖池时自动加入谢谢参与兜底规则">
+    <PageHeader title="奖池管理" description="配置抽奖奖池、奖品概率、库存、每次发放数量、数量限制与保底抽奖次数；创建奖池时自动加入谢谢参与兜底规则">
       <template #actions>
         <n-button type="primary" @click="openCreatePool">
           <template #icon>
@@ -829,8 +857,14 @@ onMounted(loadData)
             />
           </n-form-item>
           <n-form-item label="库存">
-            <n-input-number v-model:value="ruleEditing.stock" :min="-1" :show-button="false" style="width: 100%" />
-            <span class="field-hint">-1 表示不限库存；编辑时按总量差额同步调整剩余库存，不限与有限不可互转</span>
+            <n-input
+              :value="ruleEditing.stock === -1 ? '' : String(ruleEditing.stock ?? '')"
+              placeholder="不限制"
+              @update:value="onStockInput"
+            />
+          </n-form-item>
+          <n-form-item label="每次发放数量" required>
+            <n-input-number v-model:value="ruleEditing.sendQuantity" :min="1" :show-button="false" style="width: 100%" />
           </n-form-item>
           <n-form-item label="领取方式">
             <n-select v-model:value="ruleEditing.needReceive" :options="RECEIVE_OPTIONS" />

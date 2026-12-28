@@ -58,6 +58,9 @@ public class UserVO {
     /** 锁定剩余秒数（来自 Redis，未锁定为 0） */
     private Long lockRemainingSeconds;
 
+    /** 用户等级与经验进度，等级组件不可用时为 null */
+    private UserGradeVO grade;
+
     /** 创建时间 */
     private LocalDateTime createTime;
 }

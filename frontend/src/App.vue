@@ -12,6 +12,7 @@
       </div>
       <template v-else>
         <router-view />
+        <DailyLoginReward />
         <SearchModal />
         <BackToTop />
         <!-- 鼠标点击特效由后台站点设置控制，两个开关都关闭时不挂载 -->
@@ -29,6 +30,7 @@ import { NConfigProvider, NMessageProvider, darkTheme, zhCN, dateZhCN } from 'na
 import SearchModal from '@/components/SearchModal.vue'
 import BackToTop from '@/components/BackToTop.vue'
 import ClickEffects from '@/components/ClickEffects.vue'
+import DailyLoginReward from '@/components/DailyLoginReward.vue'
 import { clickEffects } from '@/config/site'
 import { blogApi } from '@/api/blog'
 import { useFullBackground } from '@/composables/useFullBackground'

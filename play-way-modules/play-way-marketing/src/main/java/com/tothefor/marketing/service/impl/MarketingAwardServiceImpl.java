@@ -7,7 +7,7 @@ import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.award.vo.AwardRuleVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.util.Condition;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.MarketingAwardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
 
     @Override
     public List<AwardPoolVO> listPools(String keyword, Integer status) {
-        return awardApi.listPoolsByCondition(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, status);
+        return awardApi.listPoolsByCondition(CoreConstants.DEFAULT_BUSINESS_CODE, keyword, status);
     }
 
     @Override
@@ -35,7 +35,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     @Override
     public AwardPoolVO createPool(AwardPoolBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
+        bo.setBusinessCode(CoreConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return awardApi.createPool(bo);
     }
 
@@ -58,14 +58,14 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     @Override
     public List<AwardRuleVO> listRules(Long poolId) {
         AwardPoolVO pool = requireOwnedPool(poolId);
-        return awardApi.listRulesByPoolCode(MarketingConstants.DEFAULT_BUSINESS_CODE, pool.getPoolCode());
+        return awardApi.listRulesByPoolCode(CoreConstants.DEFAULT_BUSINESS_CODE, pool.getPoolCode());
     }
 
     @Override
     public AwardRuleVO addRule(Long poolId, AwardRuleBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         AwardPoolVO pool = requireOwnedPool(poolId);
-        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
+        bo.setBusinessCode(CoreConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         bo.setPoolCode(pool.getPoolCode());
         return awardApi.addRule(bo);
     }
@@ -84,7 +84,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
     @Override
     public AwardRuleVO tryDraw(Long poolId) {
         AwardPoolVO pool = requireOwnedPool(poolId);
-        return awardApi.randomRuleByPoolCode(MarketingConstants.DEFAULT_BUSINESS_CODE, pool.getPoolCode());
+        return awardApi.randomRuleByPoolCode(CoreConstants.DEFAULT_BUSINESS_CODE, pool.getPoolCode());
     }
 
     /**
@@ -96,7 +96,7 @@ public class MarketingAwardServiceImpl implements MarketingAwardService {
         Condition.checkNotNull(poolId, BizErrors.E23000005);
         AwardPoolVO vo = awardApi.getPoolById(poolId);
         Condition.checkTrue(Objects.nonNull(vo)
-                        && MarketingConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
+                        && CoreConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
                 BizErrors.E23000007);
         return vo;
     }

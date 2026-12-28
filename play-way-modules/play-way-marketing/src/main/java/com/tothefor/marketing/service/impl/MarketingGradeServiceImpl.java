@@ -11,7 +11,7 @@ import com.tothefor.grade.bo.GradeActivityBO;
 import com.tothefor.grade.bo.GradeLevelBO;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.MarketingGradeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,7 +30,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
 
     @Override
     public List<GradeActivityVO> listActivities(String keyword, Integer status) {
-        return gradeApi.listActivities(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, status);
+        return gradeApi.listActivities(CoreConstants.DEFAULT_BUSINESS_CODE, keyword, status);
     }
 
     @Override
@@ -41,7 +41,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     @Override
     public int createActivity(GradeActivityBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
-        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
+        bo.setBusinessCode(CoreConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return gradeApi.createActivity(bo);
     }
 
@@ -58,20 +58,20 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
 
     @Override
     public boolean deleteActivity(Long activityId) {
-        return gradeApi.deleteActivity(MarketingConstants.DEFAULT_BUSINESS_CODE, activityId);
+        return gradeApi.deleteActivity(CoreConstants.DEFAULT_BUSINESS_CODE, activityId);
     }
 
     @Override
     public List<GradeLevelVO> listLevels(Long activityId) {
         GradeActivityVO activity = requireOwnedActivity(activityId);
-        return gradeApi.listLevels(MarketingConstants.DEFAULT_BUSINESS_CODE, activity.getGradeCode());
+        return gradeApi.listLevels(CoreConstants.DEFAULT_BUSINESS_CODE, activity.getGradeCode());
     }
 
     @Override
     public int addLevel(Long activityId, GradeLevelBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         GradeActivityVO activity = requireOwnedActivity(activityId);
-        bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
+        bo.setBusinessCode(CoreConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         bo.setGradeCode(activity.getGradeCode());
         validateAwardRuleCode(bo.getAwardRuleCode());
         return gradeApi.addLevel(bo);
@@ -89,12 +89,12 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
 
     @Override
     public void deleteLevel(Long levelId) {
-        gradeApi.deleteLevel(MarketingConstants.DEFAULT_BUSINESS_CODE, levelId);
+        gradeApi.deleteLevel(CoreConstants.DEFAULT_BUSINESS_CODE, levelId);
     }
 
     @Override
     public List<AwardRuleOptionVO> searchAwardRules(String keyword, int limit) {
-        return awardApi.searchRuleOptions(MarketingConstants.DEFAULT_BUSINESS_CODE, keyword, limit);
+        return awardApi.searchRuleOptions(CoreConstants.DEFAULT_BUSINESS_CODE, keyword, limit);
     }
 
     /** 校验升级奖励规则存在、属于当前业务且不是系统兜底规则 */
@@ -103,7 +103,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
             return;
         }
         String trimmed = ruleCode.trim();
-        AwardRuleVO rule = awardApi.getRuleByCode(MarketingConstants.DEFAULT_BUSINESS_CODE, trimmed);
+        AwardRuleVO rule = awardApi.getRuleByCode(CoreConstants.DEFAULT_BUSINESS_CODE, trimmed);
         Condition.checkTrue(Objects.nonNull(rule)
                         && Objects.nonNull(rule.getStatus()) && rule.getStatus() == 1
                         && !Boolean.TRUE.equals(rule.getFallback())
@@ -120,7 +120,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
         Condition.checkNotNull(activityId, BizErrors.E23000005);
         GradeActivityVO vo = gradeApi.getActivityById(activityId);
         Condition.checkTrue(Objects.nonNull(vo)
-                        && MarketingConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
+                        && CoreConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
                 BizErrors.E23000007);
         return vo;
     }
@@ -134,7 +134,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
         Condition.checkNotNull(levelId, BizErrors.E23090008);
         GradeLevelVO vo = gradeApi.getLevelById(levelId);
         Condition.checkTrue(Objects.nonNull(vo)
-                        && MarketingConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
+                        && CoreConstants.DEFAULT_BUSINESS_CODE.equals(vo.getBusinessCode()),
                 BizErrors.E23000007);
         return vo;
     }

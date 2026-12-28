@@ -5,7 +5,7 @@ import com.tothefor.award.bo.AwardRecordQueryBO;
 import com.tothefor.award.vo.AwardRecordVO;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.entity.PageResult;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.impl.MarketingAwardRecordServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -31,7 +31,7 @@ class MarketingAwardRecordServiceTest {
     @InjectMocks
     private MarketingAwardRecordServiceImpl marketingAwardRecordService;
 
-    private static final String BIZ = MarketingConstants.DEFAULT_BUSINESS_CODE;
+    private static final String BIZ = CoreConstants.DEFAULT_BUSINESS_CODE;
 
     @BeforeEach
     void verifyConstant() {

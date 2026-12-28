@@ -44,6 +44,7 @@ public interface AwardRuleMapper extends BaseMapper<AwardRule> {
                    @Param("limitCount") Integer limitCount,
                    @Param("guaranteeScope") String guaranteeScope,
                    @Param("guaranteeCount") Integer guaranteeCount,
+                   @Param("sendQuantity") Integer sendQuantity,
                    @Param("needReceive") Integer needReceive,
                    @Param("status") Integer status,
                    @Param("now") LocalDateTime now);

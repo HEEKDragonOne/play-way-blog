@@ -67,6 +67,7 @@ public class PortalUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser>
     private final SecurityProperties securityProperties;
     private final LoginSecurityService loginSecurityService;
     private final NicknameGuard nicknameGuard;
+    private final UserGradeResolver userGradeResolver;
 
     /** 对象存储未配置时 Bean 不存在，允许为 null 并在使用时给出明确提示 */
     @Autowired(required = false)
@@ -426,6 +427,7 @@ public class PortalUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser>
         // 用户名修改冷却剩余秒数（0 表示可修改）
         Long remaining = redisService.getExpire(PortalConstants.NICKNAME_COOLDOWN_KEY + user.getLtUuid());
         vo.setNicknameCooldownRemaining(remaining != null && remaining > 0 ? remaining : 0L);
+        vo.setGrade(userGradeResolver.resolve(String.valueOf(user.getLtUuid())));
         return vo;
     }
 

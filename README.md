@@ -97,6 +97,7 @@ play-way/
 │   ├── play-way-blog/                 # 文章、分类、标签、友链、独立页面、站点设置、评论、文件柜、账号与认证等前后台接口
 │   ├── play-way-marketing/            # 商品/奖品、等级、奖池与发奖记录的后台管理与前台营销接口
 │   └── play-way-demo/                 # 演示占位模块（主启动类扫描包之一）
+├── script/                  # 用户可选执行SQL数据脚本
 ├── docker-compose.yml                 # 六服务编排（nginx / backend / PostgreSQL / MinIO / Redis / Laya）
 ├── .env                               # 部署环境变量（数据库、MinIO 密码等）
 ├── pom.xml                            # 根 POM：统一依赖版本与模块聚合

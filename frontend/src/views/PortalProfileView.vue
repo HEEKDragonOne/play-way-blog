@@ -74,6 +74,11 @@
             <n-button class="logout-btn" @click="doLogout">退出登录</n-button>
           </div>
 
+          <div v-if="auth.user?.grade" class="grade-section">
+            <div class="section-title">等级进度</div>
+            <UserGradeProgress :grade="auth.user.grade" />
+          </div>
+
           <n-divider />
 
           <div class="section-title">账号安全</div>
@@ -103,6 +108,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { NAvatar, NButton, NCard, NDivider, NEmpty, NInput, useMessage } from 'naive-ui'
 import PageLayout from '@/components/PageLayout.vue'
+import UserGradeProgress from '@/components/UserGradeProgress.vue'
 import { banners } from '@/config/site'
 import { resolveImageUrl } from '@/api/blog'
 import { useAuthStore } from '@/stores/auth'
@@ -314,6 +320,7 @@ async function doLogout() {
 .name-input { max-width: 240px; }
 .logout-btn { flex-shrink: 0; }
 .section-title { font-weight: 600; margin-bottom: 16px; }
+.grade-section { margin-top: 20px; }
 .security-row {
   display: flex;
   align-items: center;

@@ -10,6 +10,7 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 等级 API 默认实现
@@ -36,6 +37,11 @@ public class GradeApiImpl implements GradeApi {
     @Override
     public GradeResultVO queryGrade(String businessCode, String gradeCode, String userId) {
         return gradeService.queryGrade(businessCode, gradeCode, userId);
+    }
+
+    @Override
+    public Map<String, GradeResultVO> queryGrades(String businessCode, String gradeCode, List<String> userIds) {
+        return gradeService.queryGrades(businessCode, gradeCode, userIds);
     }
 
     @Override

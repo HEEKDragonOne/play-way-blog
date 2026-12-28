@@ -1,7 +1,7 @@
 package com.tothefor.marketing.controller.admin;
 
 import com.tothefor.goods.vo.GoodsRecordVO;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.MarketingGoodsService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,11 +29,11 @@ class MarketingGoodsRecordControllerTest {
     @Test
     @DisplayName("未提供 businessCode 时使用默认业务编码")
     void listUsesDefaultBusinessCode() {
-        when(marketingGoodsService.listRecords(MarketingConstants.DEFAULT_BUSINESS_CODE, "points_10", "u1", "ACQUIRE", 20))
+        when(marketingGoodsService.listRecords(CoreConstants.DEFAULT_BUSINESS_CODE, "points_10", "u1", "ACQUIRE", 20))
                 .thenReturn(List.of(new GoodsRecordVO()));
 
         assertEquals(1, marketingGoodsRecordController.list(null, "points_10", "u1", "ACQUIRE", 20).size());
-        verify(marketingGoodsService).listRecords("tothefor", "points_10", "u1", "ACQUIRE", 20);
+        verify(marketingGoodsService).listRecords(CoreConstants.DEFAULT_BUSINESS_CODE, "points_10", "u1", "ACQUIRE", 20);
     }
 
     @Test

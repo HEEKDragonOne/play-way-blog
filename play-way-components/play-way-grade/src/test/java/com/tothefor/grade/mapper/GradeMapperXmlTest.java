@@ -47,6 +47,7 @@ class GradeMapperXmlTest {
         params.put("businessCode", "tothefor");
         params.put("gradeCode", "G1");
         params.put("userId", "u1");
+        params.put("userIds", java.util.List.of("u1", "u2"));
         params.put("activityId", 1L);
         params.put("levelId", 1);
         params.put("levelIdPk", 1L);

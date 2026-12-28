@@ -6,7 +6,7 @@ import com.tothefor.goods.api.GoodsApi;
 import com.tothefor.goods.bo.GoodsBO;
 import com.tothefor.goods.enums.GoodsTypeEnum;
 import com.tothefor.goods.vo.GoodsVO;
-import com.tothefor.marketing.constant.MarketingConstants;
+import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.marketing.service.impl.MarketingGoodsServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +56,7 @@ class MarketingGoodsServiceTest {
 
     @BeforeEach
     void verifyConstant() {
-        assertEquals("tothefor", MarketingConstants.DEFAULT_BUSINESS_CODE);
+        assertEquals("tothefor", CoreConstants.DEFAULT_BUSINESS_CODE);
     }
 
     @Test
@@ -87,13 +87,13 @@ class MarketingGoodsServiceTest {
         GoodsBO bo = goodsBO();
         bo.setBusinessCode(null);
         bo.setId(99L);
-        when(goodsApi.createGoods(any(GoodsBO.class))).thenReturn(goodsVO("tothefor"));
+        when(goodsApi.createGoods(any(GoodsBO.class))).thenReturn(goodsVO(CoreConstants.DEFAULT_BUSINESS_CODE));
 
         marketingGoodsService.createGoods(bo);
 
         ArgumentCaptor<GoodsBO> captor = ArgumentCaptor.forClass(GoodsBO.class);
         verify(goodsApi).createGoods(captor.capture());
-        assertEquals("tothefor", captor.getValue().getBusinessCode());
+        assertEquals(CoreConstants.DEFAULT_BUSINESS_CODE, captor.getValue().getBusinessCode());
         assertEquals(99L, captor.getValue().getId());
         assertEquals("hacked_code", captor.getValue().getGoodsCode());
         assertEquals("10积分", captor.getValue().getGoodsName());

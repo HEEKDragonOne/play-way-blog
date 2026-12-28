@@ -1,9 +1,8 @@
 <script setup>
-import { computed, h, reactive, ref, watch } from 'vue'
+import { computed, h, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useWindowSize } from '@vueuse/core'
 import {
-  NAvatar,
   NBreadcrumb,
   NBreadcrumbItem,
   NButton,
@@ -49,6 +48,7 @@ import {
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { useContentStore } from '@/stores/content'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { frontendUrl } from '@/config/site'
 
 const route = useRoute()
@@ -204,6 +204,10 @@ function openFrontend() {
   window.open(frontendUrl('/'), '_blank', 'noopener')
 }
 
+onMounted(() => {
+  auth.refresh().catch(() => {})
+})
+
 watch(
   () => route.fullPath,
   () => {
@@ -311,10 +315,10 @@ watch(
           </n-tooltip>
           <n-dropdown :options="userOptions" trigger="click" @select="handleUserSelect">
             <div class="user-trigger">
-              <n-avatar round :size="32" src="/img/logo.png" object-fit="cover" />
+              <UserAvatar :src="auth.user?.avatar" :name="auth.user?.name" :size="32" />
               <div class="user-meta">
                 <strong>{{ auth.user?.name || '管理员' }}</strong>
-                <span>{{ roleLabel }}</span>
+                <span>{{ roleLabel }}<template v-if="auth.user?.grade?.levelName"> · {{ auth.user.grade.levelName }}</template></span>
               </div>
             </div>
           </n-dropdown>

@@ -21,6 +21,12 @@ public class LoginVO {
     /** 显示昵称 */
     private String nickname;
 
+    /** 头像 */
+    private String avatar;
+
     /** 角色标识 */
     private String role;
+
+    /** 用户等级与经验进度，等级组件不可用时为 null */
+    private UserGradeVO grade;
 }

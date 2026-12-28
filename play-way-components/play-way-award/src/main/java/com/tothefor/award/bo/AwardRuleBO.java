@@ -32,6 +32,9 @@ public class AwardRuleBO implements Serializable {
     /** 初始总库存 */
     private Integer stock;
 
+    /** 每次抽中该规则时发放的份数，默认 1 */
+    private Integer sendQuantity;
+
     /** 数量限制维度：USER-每用户，RULE-该规则，GOODS-该奖品定义 */
     private String limitScope;
 

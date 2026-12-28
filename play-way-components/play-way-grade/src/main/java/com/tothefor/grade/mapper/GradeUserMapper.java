@@ -5,6 +5,7 @@ import com.tothefor.grade.entity.GradeUser;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** 用户等级 Mapper */
 public interface GradeUserMapper extends BaseMapper<GradeUser> {
@@ -13,6 +14,11 @@ public interface GradeUserMapper extends BaseMapper<GradeUser> {
     GradeUser selectByBusinessAndUser(@Param("businessCode") String businessCode,
                                       @Param("gradeCode") String gradeCode,
                                       @Param("userId") String userId);
+
+    /** 批量查询指定用户在组件下的等级记录 */
+    List<GradeUser> selectByBusinessAndUserIds(@Param("businessCode") String businessCode,
+                                               @Param("gradeCode") String gradeCode,
+                                               @Param("userIds") List<String> userIds);
 
     /** 原子累加经验值 */
     int increaseScore(@Param("businessCode") String businessCode,
