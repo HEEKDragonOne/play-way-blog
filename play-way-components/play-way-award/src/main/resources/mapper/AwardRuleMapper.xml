@@ -3,6 +3,12 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tothefor.award.mapper.AwardRuleMapper">
 
+    <sql id="Base_Column_List">
+        id, business_code, pool_code, rule_code, goods_code, probability, stock, remain_stock,
+        limit_scope, limit_period, limit_count, guarantee_scope, guarantee_count,
+        need_receive, status, create_time, update_time
+    </sql>
+
     <!-- 规则定位条件：业务编码 + 奖池编码 + 规则编码 -->
     <sql id="Rule_Code_Condition">
         WHERE 1 = 1
@@ -12,14 +18,16 @@
     </sql>
 
     <select id="selectByRuleCode" resultType="com.tothefor.award.entity.AwardRule">
-        SELECT * FROM pw_award_rule
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_award_rule
         WHERE business_code = #{businessCode}
           AND rule_code = #{ruleCode}
         LIMIT 1
     </select>
 
     <select id="selectByPoolCode" resultType="com.tothefor.award.entity.AwardRule">
-        SELECT * FROM pw_award_rule
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_award_rule
         WHERE business_code = #{businessCode}
           AND pool_code = #{poolCode}
         ORDER BY probability DESC, id ASC

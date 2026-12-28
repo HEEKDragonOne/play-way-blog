@@ -105,13 +105,13 @@ class GradeManageServiceTest {
             when(gradeActivityMapper.selectByBusinessCodeAndGradeCode(eq(BIZ), anyString())).thenReturn(null);
             when(gradeActivityMapper.insert(any(GradeActivity.class))).thenReturn(1);
 
-            GradeActivityVO created = gradeService.createActivity(bo);
+            int created = gradeService.createActivity(bo);
 
             ArgumentCaptor<GradeActivity> captor = ArgumentCaptor.forClass(GradeActivity.class);
             verify(gradeActivityMapper).insert(captor.capture());
             assertTrue(captor.getValue().getGradeCode().matches("L[0-9A-F]{8}"));
             assertEquals(1, captor.getValue().getStatus());
-            assertEquals(captor.getValue().getGradeCode(), created.getGradeCode());
+            assertEquals(1, created);
         }
 
         @Test
@@ -151,11 +151,11 @@ class GradeManageServiceTest {
             bo.setActivityName("会员等级 V2");
             bo.setStatus(0);
 
-            GradeActivityVO updated = gradeService.updateActivity(bo);
+            int updated = gradeService.updateActivity(bo);
 
             verify(gradeActivityMapper).updateActivity(eq(BIZ), eq(GRADE), eq(7L),
                     eq("会员等级 V2"), isNull(), isNull(), eq(0), any());
-            assertNotNull(updated);
+            assertEquals(1, updated);
             assertEquals(BIZ, exist.getBusinessCode());
             assertEquals(GRADE, exist.getGradeCode());
         }
@@ -223,11 +223,13 @@ class GradeManageServiceTest {
             bo.setRequiredScore(100L);
             bo.setAwardRuleCode(" R00000002 ");
 
-            GradeLevelVO created = gradeService.addLevel(bo);
+            int created = gradeService.addLevel(bo);
 
-            assertEquals("R00000002", created.getAwardRuleCode());
-            assertEquals(2, created.getLevelId());
-            verify(gradeLevelMapper).insert(any(GradeLevel.class));
+            ArgumentCaptor<GradeLevel> captor = ArgumentCaptor.forClass(GradeLevel.class);
+            verify(gradeLevelMapper).insert(captor.capture());
+            assertEquals("R00000002", captor.getValue().getAwardRuleCode());
+            assertEquals(2, captor.getValue().getLevelId());
+            assertEquals(1, created);
         }
 
         @Test
@@ -280,7 +282,7 @@ class GradeManageServiceTest {
             bo.setRequiredScore(120L);
             bo.setAwardRuleCode("");
 
-            assertNotNull(gradeService.updateLevel(bo));
+            assertEquals(1, gradeService.updateLevel(bo));
             verify(gradeLevelMapper).updateLevel(eq(BIZ), eq(GRADE), eq(2), eq(5L),
                     eq("L2"), eq("白银会员"), eq(120L), isNull(), any());
         }

@@ -66,12 +66,12 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
-    public GradeActivityVO createActivity(GradeActivityBO bo) {
+    public int createActivity(GradeActivityBO bo) {
         return gradeService.createActivity(bo);
     }
 
     @Override
-    public GradeActivityVO updateActivity(GradeActivityBO bo) {
+    public int updateActivity(GradeActivityBO bo) {
         return gradeService.updateActivity(bo);
     }
 
@@ -96,12 +96,12 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
-    public GradeLevelVO addLevel(GradeLevelBO bo) {
+    public int addLevel(GradeLevelBO bo) {
         return gradeService.addLevel(bo);
     }
 
     @Override
-    public GradeLevelVO updateLevel(GradeLevelBO bo) {
+    public int updateLevel(GradeLevelBO bo) {
         return gradeService.updateLevel(bo);
     }
 

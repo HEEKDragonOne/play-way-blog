@@ -57,7 +57,7 @@ public class MarketingGradeController {
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping
-    public GradeActivityVO create(@RequestBody GradeActivityBO bo) {
+    public int create(@RequestBody GradeActivityBO bo) {
         return marketingGradeService.createActivity(bo);
     }
 
@@ -68,7 +68,7 @@ public class MarketingGradeController {
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping
-    public GradeActivityVO update(@RequestBody GradeActivityBO bo) {
+    public int update(@RequestBody GradeActivityBO bo) {
         return marketingGradeService.updateActivity(bo);
     }
 
@@ -113,7 +113,7 @@ public class MarketingGradeController {
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PostMapping("/{activityId}/levels")
-    public GradeLevelVO addLevel(@PathVariable Long activityId, @RequestBody GradeLevelBO bo) {
+    public int addLevel(@PathVariable Long activityId, @RequestBody GradeLevelBO bo) {
         return marketingGradeService.addLevel(activityId, bo);
     }
 
@@ -124,7 +124,7 @@ public class MarketingGradeController {
      */
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")
     @PutMapping("/levels")
-    public GradeLevelVO updateLevel(@RequestBody GradeLevelBO bo) {
+    public int updateLevel(@RequestBody GradeLevelBO bo) {
         return marketingGradeService.updateLevel(bo);
     }
 

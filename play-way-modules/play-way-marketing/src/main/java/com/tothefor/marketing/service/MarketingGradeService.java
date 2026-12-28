@@ -31,14 +31,14 @@ public interface MarketingGradeService {
      *
      * @param bo 活动入参
      */
-    GradeActivityVO createActivity(GradeActivityBO bo);
+    int createActivity(GradeActivityBO bo);
 
     /**
      * 更新当前项目下的等级活动，业务编码与组件编码不允许被覆盖
      *
      * @param bo 活动入参
      */
-    GradeActivityVO updateActivity(GradeActivityBO bo);
+    int updateActivity(GradeActivityBO bo);
 
     /**
      * 按主键启用或禁用等级活动
@@ -68,14 +68,14 @@ public interface MarketingGradeService {
      * @param activityId 活动主键
      * @param bo         等级项入参
      */
-    GradeLevelVO addLevel(Long activityId, GradeLevelBO bo);
+    int addLevel(Long activityId, GradeLevelBO bo);
 
     /**
      * 更新当前项目下的等级项，业务编码、组件编码与等级 ID 不允许被覆盖
      *
      * @param bo 等级项入参
      */
-    GradeLevelVO updateLevel(GradeLevelBO bo);
+    int updateLevel(GradeLevelBO bo);
 
     /**
      * 删除当前项目下的等级项

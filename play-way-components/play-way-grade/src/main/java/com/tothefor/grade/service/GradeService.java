@@ -92,14 +92,14 @@ public interface GradeService {
      *
      * @param bo 活动入参，businessCode 必填
      */
-    GradeActivityVO createActivity(GradeActivityBO bo);
+    int createActivity(GradeActivityBO bo);
 
     /**
      * 更新等级活动，业务编码与组件编码沿用原值，起止时间为空时清空时间窗
      *
      * @param bo 活动更新入参，id 必填
      */
-    GradeActivityVO updateActivity(GradeActivityBO bo);
+    int updateActivity(GradeActivityBO bo);
 
     /**
      * 按主键直接更新等级活动状态与更新时间
@@ -137,14 +137,14 @@ public interface GradeService {
      *
      * @param bo 等级项入参，businessCode、gradeCode、levelId、levelName、requiredScore 必填
      */
-    GradeLevelVO addLevel(GradeLevelBO bo);
+    int addLevel(GradeLevelBO bo);
 
     /**
      * 更新等级项，业务编码、组件编码与等级 ID 沿用原值
      *
      * @param bo 等级项更新入参，id 必填
      */
-    GradeLevelVO updateLevel(GradeLevelBO bo);
+    int updateLevel(GradeLevelBO bo);
 
     /**
      * 删除等级项

@@ -373,7 +373,7 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public GradeActivityVO createActivity(GradeActivityBO bo) {
+    public int createActivity(GradeActivityBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
         Condition.checkNotBlank(bo.getActivityName(), BizErrors.E23000003.errorCode(), "活动名称不能为空");
@@ -395,14 +395,15 @@ public class GradeServiceImpl implements GradeService {
         entity.setStatus(Objects.nonNull(bo.getStatus()) ? bo.getStatus() : 1);
         entity.setCreateTime(now);
         entity.setUpdateTime(now);
-        if (gradeActivityMapper.insert(entity) <= 0) {
+        int rows = gradeActivityMapper.insert(entity);
+        if (rows <= 0) {
             throw new BizRuntimeException(BizErrors.E23000010);
         }
-        return MapstructUtils.convert(entity, GradeActivityVO.class);
+        return rows;
     }
 
     @Override
-    public GradeActivityVO updateActivity(GradeActivityBO bo) {
+    public int updateActivity(GradeActivityBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotNull(bo.getId(), BizErrors.E23000005);
         Condition.checkNotBlank(bo.getActivityName(), BizErrors.E23000003.errorCode(), "活动名称不能为空");
@@ -412,11 +413,10 @@ public class GradeServiceImpl implements GradeService {
         checkBusinessCode(exist.getBusinessCode(), bo.getBusinessCode());
 
         // 显式写入起止时间（含两端或单端 null），避免 updateById 忽略 null 导致清空失效
-        gradeActivityMapper.updateActivity(exist.getBusinessCode(), exist.getGradeCode(), exist.getId(),
+        return gradeActivityMapper.updateActivity(exist.getBusinessCode(), exist.getGradeCode(), exist.getId(),
                 bo.getActivityName().trim(), bo.getStartTime(), bo.getEndTime(),
                 Objects.nonNull(bo.getStatus()) ? bo.getStatus() : exist.getStatus(),
                 LocalDateTime.now());
-        return MapstructUtils.convert(getActivityEntityById(bo.getId()), GradeActivityVO.class);
     }
 
     @Override
@@ -455,7 +455,7 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public GradeLevelVO addLevel(GradeLevelBO bo) {
+    public int addLevel(GradeLevelBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotBlank(bo.getBusinessCode(), BizErrors.E23000008);
         Condition.checkNotBlank(bo.getGradeCode(), BizErrors.E23000003.errorCode(), "等级组件编码不能为空");
@@ -474,14 +474,15 @@ public class GradeServiceImpl implements GradeService {
         entity.setAwardRuleCode(normalizeCode(bo.getAwardRuleCode()));
         entity.setCreateTime(now);
         entity.setUpdateTime(now);
-        if (gradeLevelMapper.insert(entity) <= 0) {
+        int rows = gradeLevelMapper.insert(entity);
+        if (rows <= 0) {
             throw new BizRuntimeException(BizErrors.E23000010);
         }
-        return MapstructUtils.convert(entity, GradeLevelVO.class);
+        return rows;
     }
 
     @Override
-    public GradeLevelVO updateLevel(GradeLevelBO bo) {
+    public int updateLevel(GradeLevelBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         Condition.checkNotNull(bo.getId(), BizErrors.E23000005);
         validateLevel(false, null, bo.getLevelName(), bo.getRequiredScore());
@@ -490,10 +491,9 @@ public class GradeServiceImpl implements GradeService {
         validateRequiredScore(exist.getBusinessCode(), exist.getGradeCode(),
                 exist.getLevelId(), bo.getRequiredScore(), exist.getId());
 
-        gradeLevelMapper.updateLevel(exist.getBusinessCode(), exist.getGradeCode(), exist.getLevelId(), exist.getId(),
-                normalizeCode(bo.getLevelCode()), bo.getLevelName().trim(), bo.getRequiredScore(),
+        return gradeLevelMapper.updateLevel(exist.getBusinessCode(), exist.getGradeCode(), exist.getLevelId(),
+                exist.getId(), normalizeCode(bo.getLevelCode()), bo.getLevelName().trim(), bo.getRequiredScore(),
                 normalizeCode(bo.getAwardRuleCode()), LocalDateTime.now());
-        return MapstructUtils.convert(getLevelEntityById(exist.getId()), GradeLevelVO.class);
     }
 
     @Override

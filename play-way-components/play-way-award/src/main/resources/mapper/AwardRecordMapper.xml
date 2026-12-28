@@ -3,8 +3,19 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tothefor.award.mapper.AwardRecordMapper">
 
+    <sql id="Base_Column_List">
+        id, business_code, source_code, rule_code, pool_code, goods_code, user_id,
+        prize_name, prize_type, prize_value, send_status, send_time, create_time, update_time
+    </sql>
+
+    <sql id="Aliased_Column_List">
+        r.id, r.business_code, r.source_code, r.rule_code, r.pool_code, r.goods_code, r.user_id,
+        r.prize_name, r.prize_type, r.prize_value, r.send_status, r.send_time, r.create_time, r.update_time
+    </sql>
+
     <select id="selectByUser" resultType="com.tothefor.award.entity.AwardRecord">
-        SELECT * FROM pw_award_record
+        SELECT <include refid="Base_Column_List"/>
+        FROM pw_award_record
         WHERE business_code = #{businessCode}
           AND user_id = #{userId}
         ORDER BY create_time DESC, id DESC
@@ -50,7 +61,7 @@
     </select>
 
     <select id="selectPage" resultType="com.tothefor.award.entity.AwardRecord">
-        SELECT r.*
+        SELECT <include refid="Aliased_Column_List"/>
         FROM pw_award_record r
         LEFT JOIN pw_award_pool p ON p.business_code = r.business_code
                                  AND p.pool_code = r.pool_code

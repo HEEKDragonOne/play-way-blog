@@ -83,7 +83,7 @@ class MarketingGradeServiceTest {
         bo.setId(99L);
         bo.setGradeCode("FORGED");
         bo.setActivityName("会员等级");
-        when(gradeApi.createActivity(any(GradeActivityBO.class))).thenReturn(activityVO(BIZ));
+        when(gradeApi.createActivity(any(GradeActivityBO.class))).thenReturn(1);
 
         marketingGradeService.createActivity(bo);
 
@@ -100,7 +100,7 @@ class MarketingGradeServiceTest {
         GradeActivityBO bo = new GradeActivityBO();
         bo.setBusinessCode("custom-biz");
         bo.setActivityName("会员等级");
-        when(gradeApi.createActivity(any(GradeActivityBO.class))).thenReturn(activityVO("custom-biz"));
+        when(gradeApi.createActivity(any(GradeActivityBO.class))).thenReturn(1);
 
         marketingGradeService.createActivity(bo);
 
@@ -116,7 +116,7 @@ class MarketingGradeServiceTest {
         bo.setId(2L);
         bo.setBusinessCode("other");
         bo.setGradeCode("FORGED");
-        when(gradeApi.updateActivity(any(GradeActivityBO.class))).thenReturn(activityVO(BIZ));
+        when(gradeApi.updateActivity(any(GradeActivityBO.class))).thenReturn(1);
 
         marketingGradeService.updateActivity(bo);
 
@@ -146,7 +146,7 @@ class MarketingGradeServiceTest {
     void listAndAddLevelsUseOwnedGradeCode() {
         when(gradeApi.getActivityById(1L)).thenReturn(activityVO(BIZ));
         when(gradeApi.listLevels(BIZ, GRADE)).thenReturn(List.of(levelVO(BIZ)));
-        when(gradeApi.addLevel(any(GradeLevelBO.class))).thenReturn(levelVO(BIZ));
+        when(gradeApi.addLevel(any(GradeLevelBO.class))).thenReturn(1);
 
         assertEquals(1, marketingGradeService.listLevels(1L).size());
         GradeLevelBO bo = new GradeLevelBO();
@@ -168,7 +168,7 @@ class MarketingGradeServiceTest {
     @DisplayName("添加等级项时前端已传业务编码则原样保留")
     void addLevelKeepsPassedBusinessCode() {
         when(gradeApi.getActivityById(1L)).thenReturn(activityVO(BIZ));
-        when(gradeApi.addLevel(any(GradeLevelBO.class))).thenReturn(levelVO(BIZ));
+        when(gradeApi.addLevel(any(GradeLevelBO.class))).thenReturn(1);
         GradeLevelBO bo = new GradeLevelBO();
         bo.setBusinessCode("custom-biz");
         bo.setLevelId(2);
@@ -186,7 +186,7 @@ class MarketingGradeServiceTest {
     @DisplayName("更新等级项透传实际业务编码且不覆盖组件编码，删除按默认业务编码委派")
     void updateAndDeleteLevelUseOwnedGradeCode() {
         when(gradeApi.getLevelById(11L)).thenReturn(levelVO(BIZ));
-        when(gradeApi.updateLevel(any(GradeLevelBO.class))).thenReturn(levelVO(BIZ));
+        when(gradeApi.updateLevel(any(GradeLevelBO.class))).thenReturn(1);
         GradeLevelBO bo = new GradeLevelBO();
         bo.setId(11L);
         bo.setBusinessCode("other");

@@ -39,14 +39,14 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     }
 
     @Override
-    public GradeActivityVO createActivity(GradeActivityBO bo) {
+    public int createActivity(GradeActivityBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         return gradeApi.createActivity(bo);
     }
 
     @Override
-    public GradeActivityVO updateActivity(GradeActivityBO bo) {
+    public int updateActivity(GradeActivityBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         return gradeApi.updateActivity(bo);
     }
@@ -68,7 +68,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     }
 
     @Override
-    public GradeLevelVO addLevel(Long activityId, GradeLevelBO bo) {
+    public int addLevel(Long activityId, GradeLevelBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         GradeActivityVO activity = requireOwnedActivity(activityId);
         bo.setBusinessCode(MarketingConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
@@ -78,7 +78,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     }
 
     @Override
-    public GradeLevelVO updateLevel(GradeLevelBO bo) {
+    public int updateLevel(GradeLevelBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         GradeLevelVO exist = requireOwnedLevel(bo.getId());
         if (!Objects.equals(exist.getAwardRuleCode(), bo.getAwardRuleCode())) {
