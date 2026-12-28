@@ -1,5 +1,6 @@
 package com.tothefor.grade.vo;
 
+import com.tothefor.award.vo.AwardRecordVO;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -22,6 +23,9 @@ public class GradeResultVO implements Serializable {
 
     /** 本次提交经验值后是否触发了升级 */
     private boolean upgraded;
+
+    /** 升级成功后按目标等级奖池发放的奖励记录，未升级或未配置发奖时为 null */
+    private AwardRecordVO upgradeAward;
 
     /** 当前等级累计经验值 */
     private Long totalScore;

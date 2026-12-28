@@ -64,8 +64,9 @@ COMMENT ON COLUMN pw_goods_record.source IS '来源/去向，由调用方传入�
 COMMENT ON COLUMN pw_goods_record.remark IS '备注';
 COMMENT ON COLUMN pw_goods_record.create_time IS '创建时间';
 
--- 初始配置数据：等级经验值道具（每日登录奖励发放）
-INSERT INTO pw_goods (id, business_code, goods_code, goods_name, goods_type, goods_value, icon, icon_unclaimed, icon_claimed, icon_pending, description, status, create_time, update_time) VALUES (1, 'tothefor', 'G11C716F8', '等级经验值', 'VIRTUAL', 1, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-23 17:14:22', '2026-12-24 10:44:51') ON CONFLICT DO NOTHING;
+-- 初始配置数据：等级经验值（每日登录奖励）、积分（用户等级奖励）道具
+INSERT INTO pw_goods (id, business_code, goods_code, goods_name, goods_type, goods_value, icon, icon_unclaimed, icon_claimed, icon_pending, description, status, create_time, update_time) VALUES (1, 'tothefor', 'G11C716F8', '等级经验值', 'VIRTUAL', 1, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-23 17:14:22.814025', '2026-12-24 10:44:51.716752') ON CONFLICT DO NOTHING;
+INSERT INTO pw_goods (id, business_code, goods_code, goods_name, goods_type, goods_value, icon, icon_unclaimed, icon_claimed, icon_pending, description, status, create_time, update_time) VALUES (3, 'tothefor', 'GDB626BB5', '积分', 'POINTS', 1, NULL, NULL, NULL, NULL, NULL, 1, '2026-12-28 17:21:00.003623', '2026-12-28 17:21:00.003623') ON CONFLICT DO NOTHING;
 
 -- 同步 IDENTITY 序列到当前最大 id（显式插入 id 后推进序列）
 DO $$

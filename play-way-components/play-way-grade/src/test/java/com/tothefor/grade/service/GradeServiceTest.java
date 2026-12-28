@@ -1,5 +1,7 @@
 package com.tothefor.grade.service;
 
+import com.tothefor.award.api.AwardApi;
+import com.tothefor.award.vo.AwardRecordVO;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.service.LockService;
 import com.tothefor.grade.entity.GradeActivity;
@@ -55,24 +57,27 @@ class GradeServiceTest {
     @Mock
     private LockService lockService;
 
+    @Mock
+    private AwardApi awardApi;
+
     private GradeServiceImpl gradeService;
 
     private List<GradeLevel> threeLevels() {
         return Arrays.asList(
                 level(1, "L1", "青铜", 0L, null),
-                level(2, "L2", "白银", 100L, "R00000002"),
-                level(3, "L3", "黄金", 500L, "R00000003")
+                level(2, "L2", "白银", 100L, "A00000002"),
+                level(3, "L3", "黄金", 500L, "A00000003")
         );
     }
 
-    private GradeLevel level(int id, String code, String name, long required, String ruleCode) {
+    private GradeLevel level(int id, String code, String name, long required, String poolCode) {
         GradeLevel level = new GradeLevel();
         level.setBusinessCode(BIZ);
         level.setLevelId(id);
         level.setLevelCode(code);
         level.setLevelName(name);
         level.setRequiredScore(required);
-        level.setAwardRuleCode(ruleCode);
+        level.setAwardPoolCode(poolCode);
         return level;
     }
 
@@ -111,7 +116,7 @@ class GradeServiceTest {
     @BeforeEach
     void stubActiveActivity() {
         gradeService = new GradeServiceImpl(gradeActivityMapper, gradeLevelMapper, gradeUserMapper,
-                lockService);
+                lockService, awardApi);
         lenient().when(gradeActivityMapper.selectActiveByBusinessCodeAndGradeCode(anyString(), anyString()))
                 .thenReturn(activeActivity());
     }
@@ -184,13 +189,13 @@ class GradeServiceTest {
         }
 
         @Test
-        @DisplayName("getGradeLevels - 按 businessCode 直接查询并返回 awardRuleCode")
+        @DisplayName("getGradeLevels - 按 businessCode 直接查询并返回 awardPoolCode")
         void testGetLevelsByBusiness() {
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(threeLevels());
             List<GradeLevelVO> levels = gradeService.getGradeLevels(BIZ, GRADE);
             assertEquals(3, levels.size());
-            assertEquals("R00000002", levels.get(1).getAwardRuleCode());
-            assertNull(levels.get(0).getAwardRuleCode());
+            assertEquals("A00000002", levels.get(1).getAwardPoolCode());
+            assertNull(levels.get(0).getAwardPoolCode());
             verify(gradeLevelMapper).selectByBusinessCodeAndGradeCode(BIZ, GRADE);
         }
 
@@ -298,13 +303,55 @@ class GradeServiceTest {
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(before);
             when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
             when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(2), any())).thenReturn(1);
+            AwardRecordVO award = new AwardRecordVO();
+            award.setPrizeName("10积分");
+            award.setPrizeValue(10L);
+            when(awardApi.sendByPool(BIZ, "A00000002", USER, GRADE)).thenReturn(award);
 
             GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 100, false);
 
             assertTrue(result.isUpgraded());
             assertEquals(2, result.getCurrentGradeId());
             assertEquals(150L, result.getTotalScore());
+            assertEquals(award, result.getUpgradeAward());
             verify(gradeUserMapper, times(1)).selectByBusinessAndUser(BIZ, GRADE, USER);
+            verify(awardApi).sendByPool(BIZ, "A00000002", USER, GRADE);
+        }
+
+        @Test
+        @DisplayName("升级目标等级未配置发奖规则 - 不触发定向发奖")
+        void testUpgradeWithoutRuleDoesNotSendAward() {
+            lockAcquired();
+            List<GradeLevel> levels = threeLevels();
+            levels.forEach(lv -> lv.setAwardPoolCode(null));
+            when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(levels);
+
+            when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(userWithId(99L, 1, 50L));
+            when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
+            when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(2), any())).thenReturn(1);
+
+            GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 100, false);
+            assertTrue(result.isUpgraded());
+            assertNull(result.getUpgradeAward());
+            verify(awardApi, never()).sendByPool(anyString(), anyString(), anyString(), anyString());
+        }
+
+        @Test
+        @DisplayName("升级发奖失败 - 降级不影响升级结果")
+        void testUpgradeAwardFailureDoesNotBlockUpgrade() {
+            lockAcquired();
+            stubLevels();
+            when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(userWithId(99L, 1, 50L));
+            when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
+            when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(2), any())).thenReturn(1);
+            doThrow(new RuntimeException("库存不足")).when(awardApi).sendByPool(BIZ, "A00000002", USER, GRADE);
+
+            GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 100, false);
+
+            assertTrue(result.isUpgraded());
+            assertEquals(2, result.getCurrentGradeId());
+            assertNull(result.getUpgradeAward());
+            verify(lockService).unlock(anyString());
         }
 
         @Test
@@ -379,8 +426,8 @@ class GradeServiceTest {
         void testNonContiguousLevels() {
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(Arrays.asList(
                     level(1, "L1", "青铜", 0L, null),
-                    level(3, "L3", "白银", 100L, "R00000003"),
-                    level(5, "L5", "黄金", 500L, "R00000005")
+                    level(3, "L3", "白银", 100L, "A00000003"),
+                    level(5, "L5", "黄金", 500L, "A00000005")
             ));
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(userWithId(99L, 3, 100L));
 

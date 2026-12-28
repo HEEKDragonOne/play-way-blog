@@ -32,7 +32,7 @@ public interface GradeLevelMapper extends BaseMapper<GradeLevel> {
                     @Param("levelCode") String levelCode,
                     @Param("levelName") String levelName,
                     @Param("requiredScore") Long requiredScore,
-                    @Param("awardRuleCode") String awardRuleCode,
+                    @Param("awardPoolCode") String awardPoolCode,
                     @Param("now") LocalDateTime now);
 
     /** 按业务编码 + 组件编码 + 等级 ID + 主键删除等级项 */

@@ -1,9 +1,7 @@
 package com.tothefor.marketing.service.impl;
 
 import com.tothefor.award.api.AwardApi;
-import com.tothefor.award.constant.AwardConstants;
-import com.tothefor.award.vo.AwardRuleOptionVO;
-import com.tothefor.award.vo.AwardRuleVO;
+import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.util.Condition;
 import com.tothefor.grade.api.GradeApi;
@@ -73,7 +71,7 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
         GradeActivityVO activity = requireOwnedActivity(activityId);
         bo.setBusinessCode(CoreConstants.defaultBusinessCodeIfBlank(bo.getBusinessCode()));
         bo.setGradeCode(activity.getGradeCode());
-        validateAwardRuleCode(bo.getAwardRuleCode());
+        validateAwardPoolCode(bo.getAwardPoolCode());
         return gradeApi.addLevel(bo);
     }
 
@@ -81,8 +79,8 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     public int updateLevel(GradeLevelBO bo) {
         Condition.checkNotNull(bo, BizErrors.E23000004);
         GradeLevelVO exist = requireOwnedLevel(bo.getId());
-        if (!Objects.equals(exist.getAwardRuleCode(), bo.getAwardRuleCode())) {
-            validateAwardRuleCode(bo.getAwardRuleCode());
+        if (!Objects.equals(exist.getAwardPoolCode(), bo.getAwardPoolCode())) {
+            validateAwardPoolCode(bo.getAwardPoolCode());
         }
         return gradeApi.updateLevel(bo);
     }
@@ -93,22 +91,21 @@ public class MarketingGradeServiceImpl implements MarketingGradeService {
     }
 
     @Override
-    public List<AwardRuleOptionVO> searchAwardRules(String keyword, int limit) {
-        return awardApi.searchRuleOptions(CoreConstants.DEFAULT_BUSINESS_CODE, keyword, limit);
+    public List<AwardPoolVO> searchAwardPools(String keyword, int limit) {
+        List<AwardPoolVO> pools = awardApi.listPoolsByCondition(CoreConstants.DEFAULT_BUSINESS_CODE, keyword, 1);
+        int safeLimit = limit < 1 ? 10 : limit;
+        return pools.size() <= safeLimit ? pools : pools.subList(0, safeLimit);
     }
 
-    /** 校验升级奖励规则存在、属于当前业务且不是系统兜底规则 */
-    private void validateAwardRuleCode(String ruleCode) {
-        if (!StringUtils.hasText(ruleCode)) {
+    /** 校验升级奖励奖池存在、属于当前业务且处于启用状态 */
+    private void validateAwardPoolCode(String poolCode) {
+        if (!StringUtils.hasText(poolCode)) {
             return;
         }
-        String trimmed = ruleCode.trim();
-        AwardRuleVO rule = awardApi.getRuleByCode(CoreConstants.DEFAULT_BUSINESS_CODE, trimmed);
-        Condition.checkTrue(Objects.nonNull(rule)
-                        && Objects.nonNull(rule.getStatus()) && rule.getStatus() == 1
-                        && !Boolean.TRUE.equals(rule.getFallback())
-                        && !AwardConstants.SYSTEM_THANKS_GOODS_CODE.equalsIgnoreCase(rule.getGoodsCode()),
-                BizErrors.E23050020.errorCode(), "升级奖励规则不存在或已禁用: " + trimmed);
+        String trimmed = poolCode.trim();
+        boolean exists = awardApi.listPoolsByCondition(CoreConstants.DEFAULT_BUSINESS_CODE, trimmed, 1)
+                .stream().anyMatch(pool -> trimmed.equals(pool.getPoolCode()));
+        Condition.checkTrue(exists, BizErrors.E23050014.errorCode(), "升级奖励奖池不存在或已禁用: " + trimmed);
     }
 
     /**

@@ -3,6 +3,7 @@ package com.tothefor.grade.service;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.tothefor.award.api.AwardApi;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.service.LockService;
 import com.tothefor.grade.bo.GradeActivityBO;
@@ -58,13 +59,15 @@ class GradeManageServiceTest {
     private GradeUserMapper gradeUserMapper;
     @Mock
     private LockService lockService;
+    @Mock
+    private AwardApi awardApi;
 
     private GradeServiceImpl gradeService;
 
     @BeforeEach
     void setUp() {
         gradeService = new GradeServiceImpl(gradeActivityMapper, gradeLevelMapper, gradeUserMapper,
-                lockService);
+                lockService, awardApi);
     }
 
     private GradeActivity activity(Long id, String gradeCode) {
@@ -88,7 +91,7 @@ class GradeManageServiceTest {
         entity.setLevelCode("L" + levelId);
         entity.setLevelName(name);
         entity.setRequiredScore(requiredScore);
-        entity.setAwardRuleCode(ruleCode);
+        entity.setAwardPoolCode(ruleCode);
         return entity;
     }
 
@@ -221,13 +224,13 @@ class GradeManageServiceTest {
             bo.setLevelCode("L2");
             bo.setLevelName("白银");
             bo.setRequiredScore(100L);
-            bo.setAwardRuleCode(" R00000002 ");
+            bo.setAwardPoolCode(" R00000002 ");
 
             int created = gradeService.addLevel(bo);
 
             ArgumentCaptor<GradeLevel> captor = ArgumentCaptor.forClass(GradeLevel.class);
             verify(gradeLevelMapper).insert(captor.capture());
-            assertEquals("R00000002", captor.getValue().getAwardRuleCode());
+            assertEquals("R00000002", captor.getValue().getAwardPoolCode());
             assertEquals(2, captor.getValue().getLevelId());
             assertEquals(1, created);
         }
@@ -265,9 +268,9 @@ class GradeManageServiceTest {
         }
 
         @Test
-        @DisplayName("updateLevel - 可清空升级奖励规则并保持等级 ID 不变")
-        void updateLevelClearsAwardRule() {
-            GradeLevel exist = level(5L, 2, "白银", 100L, "R00000002");
+        @DisplayName("updateLevel - 可清空升级奖励奖池并保持等级 ID 不变")
+        void updateLevelClearsAwardPool() {
+            GradeLevel exist = level(5L, 2, "白银", 100L, "P00000002");
             when(gradeLevelMapper.selectById(5L)).thenReturn(exist);
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE))
                     .thenReturn(Arrays.asList(level(1L, 1, "青铜", 0L, null), exist, level(6L, 3, "黄金", 500L, null)));
@@ -280,7 +283,7 @@ class GradeManageServiceTest {
             bo.setLevelCode("L2");
             bo.setLevelName("白银会员");
             bo.setRequiredScore(120L);
-            bo.setAwardRuleCode("");
+            bo.setAwardPoolCode("");
 
             assertEquals(1, gradeService.updateLevel(bo));
             verify(gradeLevelMapper).updateLevel(eq(BIZ), eq(GRADE), eq(2), eq(5L),

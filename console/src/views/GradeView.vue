@@ -236,62 +236,62 @@ const drawerVisible = ref(false)
 const activeActivity = ref(null)
 const levelsLoading = ref(false)
 const levels = ref([])
-const RULE_OPTION_LIMIT = 10
-const ruleCodeOptions = ref([])
-const extraRuleOptions = ref([])
-const ruleSearchLoading = ref(false)
-const awardRuleOptions = computed(() => {
+const POOL_OPTION_LIMIT = 10
+const poolCodeOptions = ref([])
+const extraPoolOptions = ref([])
+const poolSearchLoading = ref(false)
+const awardPoolOptions = computed(() => {
   const merged = new Map()
-  for (const option of [...ruleCodeOptions.value, ...extraRuleOptions.value]) {
+  for (const option of [...poolCodeOptions.value, ...extraPoolOptions.value]) {
     merged.set(option.value, option)
   }
   return Array.from(merged.values())
 })
 
-let ruleSearchTimer = null
-let ruleSearchSeq = 0
+let poolSearchTimer = null
+let poolSearchSeq = 0
 
-function normalizeRuleOption(item) {
+function normalizePoolOption(item) {
   return {
-    label: `${item.poolName || ''} · ${item.goodsName || item.goodsCode} (${item.ruleCode})`,
-    value: item.ruleCode,
+    label: `${item.poolName || item.poolCode} (${item.poolCode})`,
+    value: item.poolCode,
   }
 }
 
-async function fetchAwardRules(keyword = '') {
-  const seq = ++ruleSearchSeq
-  ruleSearchLoading.value = true
+async function fetchAwardPools(keyword = '') {
+  const seq = ++poolSearchSeq
+  poolSearchLoading.value = true
   try {
-    const list = (await blogApi.searchAwardRules(keyword.trim(), RULE_OPTION_LIMIT)) || []
-    if (seq === ruleSearchSeq) {
-      ruleCodeOptions.value = list.map(normalizeRuleOption)
+    const list = (await blogApi.searchAwardPools(keyword.trim(), POOL_OPTION_LIMIT)) || []
+    if (seq === poolSearchSeq) {
+      poolCodeOptions.value = list.map(normalizePoolOption)
     }
   } catch (e) {
-    if (seq === ruleSearchSeq) {
-      ruleCodeOptions.value = []
+    if (seq === poolSearchSeq) {
+      poolCodeOptions.value = []
     }
   } finally {
-    if (seq === ruleSearchSeq) {
-      ruleSearchLoading.value = false
+    if (seq === poolSearchSeq) {
+      poolSearchLoading.value = false
     }
   }
 }
 
-function handleRuleSearch(query) {
-  if (ruleSearchTimer) clearTimeout(ruleSearchTimer)
-  extraRuleOptions.value = []
-  ruleSearchTimer = setTimeout(() => fetchAwardRules(query || ''), 300)
+function handlePoolSearch(query) {
+  if (poolSearchTimer) clearTimeout(poolSearchTimer)
+  extraPoolOptions.value = []
+  poolSearchTimer = setTimeout(() => fetchAwardPools(query || ''), 300)
 }
 
-function handleRuleFocus() {
-  if (ruleSearchTimer) clearTimeout(ruleSearchTimer)
-  if (!ruleCodeOptions.value.length) {
-    fetchAwardRules('')
+function handlePoolFocus() {
+  if (poolSearchTimer) clearTimeout(poolSearchTimer)
+  if (!poolCodeOptions.value.length) {
+    fetchAwardPools('')
   }
 }
 
 onBeforeUnmount(() => {
-  if (ruleSearchTimer) clearTimeout(ruleSearchTimer)
+  if (poolSearchTimer) clearTimeout(poolSearchTimer)
 })
 
 async function loadLevels() {
@@ -322,7 +322,7 @@ const levelEditing = reactive({
   levelCode: '',
   levelName: '',
   requiredScore: 0,
-  awardRuleCode: null,
+  awardPoolCode: null,
 })
 
 function resetLevelForm() {
@@ -333,20 +333,20 @@ function resetLevelForm() {
     levelCode: '',
     levelName: '',
     requiredScore: 0,
-    awardRuleCode: null,
+    awardPoolCode: null,
   })
 }
 
 function openCreateLevel() {
   resetLevelForm()
-  extraRuleOptions.value = []
+  extraPoolOptions.value = []
   const maxLevel = levels.value.reduce((max, row) => Math.max(max, Number(row.levelId) || 0), 0)
   levelEditing.levelId = maxLevel + 1
   levelEditing.requiredScore = levels.value.length
     ? Math.max(...levels.value.map((row) => Number(row.requiredScore) || 0)) + 100
     : 0
   levelModalVisible.value = true
-  fetchAwardRules('')
+  fetchAwardPools('')
 }
 
 function openEditLevel(row) {
@@ -357,12 +357,12 @@ function openEditLevel(row) {
     levelCode: row.levelCode || '',
     levelName: row.levelName || '',
     requiredScore: row.requiredScore ?? 0,
-    awardRuleCode: row.awardRuleCode || null,
+    awardPoolCode: row.awardPoolCode || null,
   })
   levelModalVisible.value = true
-  fetchAwardRules('').then(() => {
-    extraRuleOptions.value = row.awardRuleCode && !awardRuleOptions.value.some((opt) => opt.value === row.awardRuleCode)
-      ? [{ label: `${row.awardRuleCode}（奖池规则已停用或删除）`, value: row.awardRuleCode }]
+  fetchAwardPools('').then(() => {
+    extraPoolOptions.value = row.awardPoolCode && !awardPoolOptions.value.some((opt) => opt.value === row.awardPoolCode)
+      ? [{ label: `${row.awardPoolCode}（奖池已停用或删除）`, value: row.awardPoolCode }]
       : []
   })
 }
@@ -386,7 +386,7 @@ async function saveLevel() {
     levelCode: levelEditing.levelCode?.trim() || null,
     levelName: levelEditing.levelName.trim(),
     requiredScore: levelEditing.requiredScore,
-    awardRuleCode: levelEditing.awardRuleCode || null,
+    awardPoolCode: levelEditing.awardPoolCode || null,
   }
   if (isLevelEdit.value) {
     payload.id = levelEditing.id
@@ -449,10 +449,10 @@ const levelColumns = [
     key: 'requiredScore',
   },
   {
-    title: '升级奖励规则',
-    key: 'awardRuleCode',
-    render: (row) => row.awardRuleCode
-      ? h(NTag, { size: 'small', bordered: false, type: 'success' }, { default: () => row.awardRuleCode })
+    title: '升级奖励奖池',
+    key: 'awardPoolCode',
+    render: (row) => row.awardPoolCode
+      ? h(NTag, { size: 'small', bordered: false, type: 'success' }, { default: () => row.awardPoolCode })
       : h('span', { style: 'color:var(--text-3);' }, '不发奖'),
   },
   {
@@ -474,7 +474,7 @@ onMounted(loadData)
 
 <template>
   <div class="page">
-    <PageHeader title="等级管理" description="配置等级组件有效期与等级阶梯，可为各等级关联奖池规则作为升级奖励">
+    <PageHeader title="等级管理" description="配置等级组件有效期与等级阶梯，可为各等级关联奖池作为升级奖励">
       <template #actions>
         <n-button type="primary" @click="openCreateActivity">
           <template #icon>
@@ -627,17 +627,17 @@ onMounted(loadData)
               style="width: 100%"
             />
           </n-form-item>
-          <n-form-item label="升级奖励规则" style="grid-column: 1 / -1">
+          <n-form-item label="升级奖励奖池" style="grid-column: 1 / -1">
             <n-select
-              v-model:value="levelEditing.awardRuleCode"
-              :options="awardRuleOptions"
-              :loading="ruleSearchLoading"
+              v-model:value="levelEditing.awardPoolCode"
+              :options="awardPoolOptions"
+              :loading="poolSearchLoading"
               filterable
               remote
               clearable
-              placeholder="输入关键字搜索奖池规则，留空表示不发奖"
-              @search="handleRuleSearch"
-              @focus="handleRuleFocus"
+              placeholder="输入关键字搜索奖池，留空表示不发奖"
+              @search="handlePoolSearch"
+              @focus="handlePoolFocus"
             />
           </n-form-item>
         </div>

@@ -21,6 +21,11 @@
             <groupId>com.tothefor</groupId>
             <artifactId>play-way-core</artifactId>
         </dependency>
+        <!-- 等级升级奖励：按等级项配置的规则定向发奖 -->
+        <dependency>
+            <groupId>com.tothefor</groupId>
+            <artifactId>play-way-award</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-spring-boot3-starter</artifactId>

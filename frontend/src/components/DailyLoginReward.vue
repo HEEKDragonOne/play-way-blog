@@ -20,6 +20,9 @@ watch(
         if (prize.won) message.success(prize.message, { duration: 6000 })
         else message.info(prize.message, { duration: 4000 })
       }
+      if (prize?.upgradeMessage) {
+        message.success(prize.upgradeMessage, { duration: 6000 })
+      }
     } catch {
       // 发奖接口异常时静默降级
     }

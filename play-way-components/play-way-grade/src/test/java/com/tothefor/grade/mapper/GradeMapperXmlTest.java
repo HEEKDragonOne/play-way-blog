@@ -54,7 +54,7 @@ class GradeMapperXmlTest {
         params.put("levelCode", "L1");
         params.put("levelName", "青铜");
         params.put("requiredScore", 100L);
-        params.put("awardRuleCode", "R1");
+        params.put("awardPoolCode", "A1");
         params.put("activityName", "活动");
         params.put("startTime", null);
         params.put("endTime", null);

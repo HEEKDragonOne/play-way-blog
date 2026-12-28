@@ -44,9 +44,9 @@ public class GradeLevel implements Serializable {
     @TableField("required_score")
     private Long requiredScore;
 
-    /** 奖池规则编码（对应 pw_award_rule.rule_code */
-    @TableField("award_rule_code")
-    private String awardRuleCode;
+    /** 升级发奖奖池编码（对应 pw_award_pool.pool_code） */
+    @TableField("award_pool_code")
+    private String awardPoolCode;
 
     /** 创建时间 */
     @TableField("create_time")

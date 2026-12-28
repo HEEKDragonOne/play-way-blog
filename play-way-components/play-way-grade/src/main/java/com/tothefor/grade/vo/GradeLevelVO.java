@@ -35,8 +35,8 @@ public class GradeLevelVO implements Serializable {
     /** 达到该等级所需的累计经验值 */
     private Long requiredScore;
 
-    /** 奖池规则编码 */
-    private String awardRuleCode;
+    /** 升级发奖奖池编码 */
+    private String awardPoolCode;
 
     /** 创建时间 */
     private LocalDateTime createTime;

@@ -7,6 +7,7 @@ import com.tothefor.core.constant.CoreConstants;
 import com.tothefor.core.service.LockService;
 import com.tothefor.goods.enums.GoodsTypeEnum;
 import com.tothefor.grade.api.GradeApi;
+import com.tothefor.grade.vo.GradeResultVO;
 import com.tothefor.marketing.service.impl.MarketingDailyLoginServiceImpl;
 import com.tothefor.marketing.vo.DailyLoginPrizeVO;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,6 +67,33 @@ class MarketingDailyLoginServiceTest {
         verify(gradeApi).submitScore(CoreConstants.DEFAULT_BUSINESS_CODE,
                 CoreConstants.USER_GRADE_CODE, "1", 10L, false);
         verify(lockService).unlock(anyString());
+    }
+
+    @Test
+    @DisplayName("经验触发升级时回传升级及升级奖励提示文案")
+    void claimIncludesUpgradeAwardMessage() {
+        when(awardApi.getUserPrizeRecords(CoreConstants.DEFAULT_BUSINESS_CODE, "1"))
+                .thenReturn(Collections.emptyList());
+        AwardRecordVO record = prizeRecord(GoodsTypeEnum.VIRTUAL, 10L, AwardSendStatusEnum.SENT.getValue());
+        when(awardApi.sendByPool(CoreConstants.DEFAULT_BUSINESS_CODE, CoreConstants.DAILY_LOGIN_POOL_CODE,
+                "1", CoreConstants.DAILY_LOGIN_SOURCE_CODE)).thenReturn(record);
+
+        GradeResultVO gradeResult = new GradeResultVO();
+        gradeResult.setUpgraded(true);
+        gradeResult.setCurrentGradeId(2);
+        gradeResult.setCurrentGradeName("研墨试笔");
+        AwardRecordVO upgradeAward = new AwardRecordVO();
+        upgradeAward.setPrizeName("积分");
+        upgradeAward.setPrizeType(GoodsTypeEnum.POINTS);
+        upgradeAward.setPrizeValue(10L);
+        gradeResult.setUpgradeAward(upgradeAward);
+        when(gradeApi.submitScore(CoreConstants.DEFAULT_BUSINESS_CODE,
+                CoreConstants.USER_GRADE_CODE, "1", 10L, false)).thenReturn(gradeResult);
+
+        DailyLoginPrizeVO vo = service.claim("1");
+
+        assertNotNull(vo);
+        assertEquals("等级升级至「研墨试笔」，获得升级奖励：积分 × 10", vo.getUpgradeMessage());
     }
 
     @Test

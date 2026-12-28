@@ -286,15 +286,7 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         Condition.checkNotBlank(userId, BizErrors.E23000009);
 
         AwardPoolVO pool = awardPoolService.getByCode(businessCode, poolCode);
-        Condition.checkTrue(Objects.nonNull(pool.getStatus()) && pool.getStatus() == 1,
-                BizErrors.E23050015.errorCode(), "奖池已禁用: " + poolCode);
-        LocalDateTime now = LocalDateTime.now();
-        if (Objects.nonNull(pool.getStartTime()) && now.isBefore(pool.getStartTime())) {
-            throw new BizRuntimeException(BizErrors.E23050011.errorCode(), "奖池尚未生效");
-        }
-        if (Objects.nonNull(pool.getEndTime()) && now.isAfter(pool.getEndTime())) {
-            throw new BizRuntimeException(BizErrors.E23050012.errorCode(), "奖池已过期");
-        }
+        validatePoolActive(pool);
 
         Map<String, GoodsVO> goodsMap = loadGoodsMap(businessCode);
         String lockKey = LockKeyUtils.build("sendaward", businessCode, poolCode, userId);
@@ -308,6 +300,20 @@ public class AwardRuleServiceImpl implements AwardRuleService {
                     poolCode, userId, sendTime, goodsMap));
         } finally {
             lockService.unlock(lockKey);
+        }
+    }
+
+    /** 校验奖池启用且处于有效期内 */
+    private void validatePoolActive(AwardPoolVO pool) {
+        Condition.checkNotNull(pool, BizErrors.E23050014);
+        Condition.checkTrue(Objects.nonNull(pool.getStatus()) && pool.getStatus() == 1,
+                BizErrors.E23050015.errorCode(), "奖池已禁用: " + pool.getPoolCode());
+        LocalDateTime now = LocalDateTime.now();
+        if (Objects.nonNull(pool.getStartTime()) && now.isBefore(pool.getStartTime())) {
+            throw new BizRuntimeException(BizErrors.E23050011.errorCode(), "奖池尚未生效");
+        }
+        if (Objects.nonNull(pool.getEndTime()) && now.isAfter(pool.getEndTime())) {
+            throw new BizRuntimeException(BizErrors.E23050012.errorCode(), "奖池已过期");
         }
     }
 
@@ -492,11 +498,21 @@ public class AwardRuleServiceImpl implements AwardRuleService {
             }
         }
 
+        AwardRecordVO result = insertAwardRecord(sourceCode, selected, goods, sendQuantity, now, goodsMap, userId);
+        log.info("奖池发奖成功: recordId={}, businessCode={}, sourceCode={}, poolCode={}, ruleCode={}, fallback={}, userId={}",
+                result.getId(), businessCode, sourceCode, poolCode, selected.getRuleCode(), usingFallback, userId);
+        return result;
+    }
+
+    /** 写入发奖记录，中奖即发时同步登记道具获取流水 */
+    private AwardRecordVO insertAwardRecord(String sourceCode, AwardRule selected, GoodsVO goods,
+                                            int sendQuantity, LocalDateTime now, Map<String, GoodsVO> goodsMap,
+                                            String userId) {
         AwardRecord record = new AwardRecord();
-        record.setBusinessCode(businessCode);
+        record.setBusinessCode(selected.getBusinessCode());
         record.setSourceCode(sourceCode);
         record.setRuleCode(selected.getRuleCode());
-        record.setPoolCode(poolCode);
+        record.setPoolCode(selected.getPoolCode());
         record.setGoodsCode(selected.getGoodsCode());
         record.setUserId(userId);
         boolean needReceive = isNeedReceive(selected, goodsMap);
@@ -512,11 +528,8 @@ public class AwardRuleServiceImpl implements AwardRuleService {
         record.setPrizeValue((long) sendQuantity);
         awardRecordMapper.insert(record);
         if (sendStatus == AwardSendStatusEnum.SENT.getValue()) {
-            registerGoodsAcquire(businessCode, sourceCode, record, sendQuantity);
+            registerGoodsAcquire(selected.getBusinessCode(), sourceCode, record, sendQuantity);
         }
-
-        log.info("奖池发奖成功: recordId={}, businessCode={}, sourceCode={}, poolCode={}, ruleCode={}, fallback={}, needReceive={}, userId={}",
-                record.getId(), businessCode, sourceCode, poolCode, selected.getRuleCode(), usingFallback, needReceive, userId);
         return MapstructUtils.convert(record, AwardRecordVO.class);
     }
 

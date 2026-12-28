@@ -6,7 +6,7 @@
     <sql id="Base_Column_List">
         id
         , business_code, grade_code, level_id, level_code, level_name, required_score,
-        award_rule_code, create_time, update_time
+        award_pool_code, create_time, update_time
     </sql>
 
     <!-- 组件定位条件：业务编码 + 等级组件编码（兼容历史 grade_code 为 NULL 的数据） -->
@@ -29,7 +29,7 @@
         <result column="level_code" property="levelCode"/>
         <result column="level_name" property="levelName"/>
         <result column="required_score" property="requiredScore"/>
-        <result column="award_rule_code" property="awardRuleCode"/>
+        <result column="award_pool_code" property="awardPoolCode"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
@@ -65,7 +65,7 @@
         SET level_code = #{levelCode},
         level_name = #{levelName},
         required_score = #{requiredScore},
-        award_rule_code = #{awardRuleCode},
+        award_pool_code = #{awardPoolCode},
         update_time = #{now}
         <include refid="Grade_Code_Condition"/>
         AND level_id = #{levelId}

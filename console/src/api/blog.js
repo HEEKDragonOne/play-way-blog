@@ -371,7 +371,7 @@ export const blogApi = {
   addGradeLevel: (activityId, data) => request(`/marketing/grades/${activityId}/levels`, { method: 'POST', ...jsonBody(data) }),
   updateGradeLevel: (data) => request('/marketing/grades/levels', { method: 'PUT', ...jsonBody(data) }),
   deleteGradeLevel: (levelId) => request(`/marketing/grades/levels/${levelId}`, { method: 'DELETE' }),
-  searchAwardRules: (keyword, limit = 10) => request(`/marketing/grades/award-rules${buildQuery({ keyword, limit })}`),
+  searchAwardPools: (keyword, limit = 10) => request(`/marketing/grades/award-pools${buildQuery({ keyword, limit })}`),
 
   // 营销 - 发奖记录管理（业务编码由后端统一绑定当前项目）
   listAwardRecords: (params) => request(`/marketing/award-records/list${buildQuery(params)}`),

@@ -34,6 +34,6 @@ public class GradeLevelBO implements Serializable {
     /** 升至该等级所需累计经验值 */
     private Long requiredScore;
 
-    /** 奖池规则编码 */
-    private String awardRuleCode;
+    /** 升级发奖奖池编码 */
+    private String awardPoolCode;
 }

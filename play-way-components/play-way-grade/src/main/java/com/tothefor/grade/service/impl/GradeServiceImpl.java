@@ -1,6 +1,8 @@
 package com.tothefor.grade.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.tothefor.award.api.AwardApi;
+import com.tothefor.award.vo.AwardRecordVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.service.LockService;
@@ -21,6 +23,8 @@ import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
 import com.tothefor.grade.vo.GradeResultVO;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -42,6 +46,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class GradeServiceImpl implements GradeService {
 
+    private static final Logger log = LoggerFactory.getLogger(GradeServiceImpl.class);
+
     /**
      * 分布式锁等待时间
      */
@@ -61,6 +67,7 @@ public class GradeServiceImpl implements GradeService {
     private final GradeLevelMapper gradeLevelMapper;
     private final GradeUserMapper gradeUserMapper;
     private final LockService lockService;
+    private final AwardApi awardApi;
 
     /**
      * 构造用户等级维度的锁 Key
@@ -211,10 +218,15 @@ public class GradeServiceImpl implements GradeService {
             user.setLastScoreTime(now);
         }
 
-        boolean upgraded = tryUpgrade(user, levels, upgradeUnlimited, now);
+        UpgradeOutcome outcome = tryUpgrade(user, levels, upgradeUnlimited, now);
         GradeResultVO result = doBuildGradeResult(levels, user, activity);
-        result.setUpgraded(upgraded);
+        result.setUpgraded(outcome.upgraded());
+        result.setUpgradeAward(outcome.award());
         return result;
+    }
+
+    /** 升级判定结果与升级奖励记录 */
+    private record UpgradeOutcome(boolean upgraded, AwardRecordVO award) {
     }
 
     /**
@@ -225,7 +237,7 @@ public class GradeServiceImpl implements GradeService {
      * @param upgradeUnlimited true-可连续跨多级升级，false-单次最多升一级
      * @param now              当前时间
      */
-    private boolean tryUpgrade(GradeUser user, List<GradeLevel> levels, boolean upgradeUnlimited, LocalDateTime now) {
+    private UpgradeOutcome tryUpgrade(GradeUser user, List<GradeLevel> levels, boolean upgradeUnlimited, LocalDateTime now) {
         int currentLevel = user.getCurrentLevelId();
         int targetLevel = currentLevel;
 
@@ -244,7 +256,7 @@ public class GradeServiceImpl implements GradeService {
         }
 
         if (targetLevel <= currentLevel) {
-            return false;
+            return new UpgradeOutcome(false, null);
         }
 
         int affected = gradeUserMapper.upgradeLevel(user.getBusinessCode(), user.getGradeCode(), user.getUserId(),
@@ -255,10 +267,28 @@ public class GradeServiceImpl implements GradeService {
             if (Objects.nonNull(fresh)) {
                 user.setCurrentLevelId(fresh.getCurrentLevelId());
             }
-            return false;
+            return new UpgradeOutcome(false, null);
         }
         user.setCurrentLevelId(targetLevel);
-        return true;
+        return new UpgradeOutcome(true, sendUpgradeAward(user, levels, targetLevel));
+    }
+
+    /** 升级成功后按目标等级配置的奖池发奖，发奖失败降级不影响升级结果 */
+    private AwardRecordVO sendUpgradeAward(GradeUser user, List<GradeLevel> levels, int targetLevel) {
+        GradeLevel target = levels.stream()
+                .filter(lv -> Objects.nonNull(lv.getLevelId()) && lv.getLevelId() == targetLevel)
+                .findFirst().orElse(null);
+        if (Objects.isNull(target) || !StringUtils.hasText(target.getAwardPoolCode())) {
+            return null;
+        }
+        String poolCode = target.getAwardPoolCode().trim();
+        try {
+            return awardApi.sendByPool(user.getBusinessCode(), poolCode, user.getUserId(), user.getGradeCode());
+        } catch (Exception e) {
+            log.warn("等级升级发奖失败，不影响升级结果: businessCode={}, gradeCode={}, levelId={}, poolCode={}, userId={}",
+                    user.getBusinessCode(), user.getGradeCode(), targetLevel, poolCode, user.getUserId(), e);
+            return null;
+        }
     }
 
     @Override
@@ -495,7 +525,7 @@ public class GradeServiceImpl implements GradeService {
         GradeLevel entity = MapstructUtils.convert(bo, GradeLevel.class);
         entity.setLevelName(bo.getLevelName().trim());
         entity.setLevelCode(normalizeCode(bo.getLevelCode()));
-        entity.setAwardRuleCode(normalizeCode(bo.getAwardRuleCode()));
+        entity.setAwardPoolCode(normalizeCode(bo.getAwardPoolCode()));
         entity.setCreateTime(now);
         entity.setUpdateTime(now);
         int rows = gradeLevelMapper.insert(entity);
@@ -517,7 +547,7 @@ public class GradeServiceImpl implements GradeService {
 
         return gradeLevelMapper.updateLevel(exist.getBusinessCode(), exist.getGradeCode(), exist.getLevelId(),
                 exist.getId(), normalizeCode(bo.getLevelCode()), bo.getLevelName().trim(), bo.getRequiredScore(),
-                normalizeCode(bo.getAwardRuleCode()), LocalDateTime.now());
+                normalizeCode(bo.getAwardPoolCode()), LocalDateTime.now());
     }
 
     @Override

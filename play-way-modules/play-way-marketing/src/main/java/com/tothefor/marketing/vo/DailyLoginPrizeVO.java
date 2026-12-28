@@ -24,4 +24,7 @@ public class DailyLoginPrizeVO implements Serializable {
 
     /** 提示文案 */
     private String message;
+
+    /** 本次触发等级升级及其升级奖励的提示文案，未升级时为 null */
+    private String upgradeMessage;
 }

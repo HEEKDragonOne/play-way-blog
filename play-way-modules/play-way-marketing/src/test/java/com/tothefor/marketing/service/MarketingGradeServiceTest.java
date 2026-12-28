@@ -1,7 +1,7 @@
 package com.tothefor.marketing.service;
 
 import com.tothefor.award.api.AwardApi;
-import com.tothefor.award.vo.AwardRuleOptionVO;
+import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.grade.api.GradeApi;
 import com.tothefor.grade.bo.GradeActivityBO;
@@ -203,18 +203,18 @@ class MarketingGradeServiceTest {
     }
 
     @Test
-    @DisplayName("搜索奖池规则候选项固定使用默认业务编码并透传条数")
-    void searchAwardRulesUsesDefaultBusinessCode() {
-        AwardRuleOptionVO option = new AwardRuleOptionVO();
-        option.setRuleCode("R00000001");
-        option.setPoolName("必中抽奖");
-        option.setGoodsName("10积分");
-        when(awardApi.searchRuleOptions(BIZ, "积分", 10)).thenReturn(List.of(option));
+    @DisplayName("搜索升级奖励奖池固定使用默认业务编码并按条数截断")
+    void searchAwardPoolsUsesDefaultBusinessCode() {
+        AwardPoolVO pool = new AwardPoolVO();
+        pool.setPoolCode("A00000001");
+        pool.setPoolName("用户等级奖励");
+        pool.setStatus(1);
+        when(awardApi.listPoolsByCondition(BIZ, "等级", 1)).thenReturn(List.of(pool));
 
-        List<AwardRuleOptionVO> result = marketingGradeService.searchAwardRules("积分", 10);
+        List<AwardPoolVO> result = marketingGradeService.searchAwardPools("等级", 10);
 
         assertEquals(1, result.size());
-        assertEquals("R00000001", result.get(0).getRuleCode());
-        verify(awardApi).searchRuleOptions(BIZ, "积分", 10);
+        assertEquals("A00000001", result.get(0).getPoolCode());
+        verify(awardApi).listPoolsByCondition(BIZ, "等级", 1);
     }
 }

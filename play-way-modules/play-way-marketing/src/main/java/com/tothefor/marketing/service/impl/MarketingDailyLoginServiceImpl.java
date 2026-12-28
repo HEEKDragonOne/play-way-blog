@@ -11,6 +11,7 @@ import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.LockKeyUtils;
 import com.tothefor.goods.enums.GoodsTypeEnum;
 import com.tothefor.grade.api.GradeApi;
+import com.tothefor.grade.vo.GradeResultVO;
 import com.tothefor.marketing.service.MarketingDailyLoginService;
 import com.tothefor.marketing.vo.DailyLoginPrizeVO;
 import lombok.RequiredArgsConstructor;
@@ -49,8 +50,12 @@ public class MarketingDailyLoginServiceImpl implements MarketingDailyLoginServic
             if (record == null) {
                 return null;
             }
-            syncExperience(userId, record);
-            return toVO(record);
+            DailyLoginPrizeVO vo = toVO(record);
+            GradeResultVO gradeResult = syncExperience(userId, record);
+            if (Objects.nonNull(gradeResult) && gradeResult.isUpgraded()) {
+                vo.setUpgradeMessage(buildUpgradeMessage(gradeResult));
+            }
+            return vo;
         } catch (Exception e) {
             log.warn("每日登录奖励发放失败，不影响访问: userId={}", userId, e);
             return null;
@@ -82,19 +87,38 @@ public class MarketingDailyLoginServiceImpl implements MarketingDailyLoginServic
     }
 
     /** 抽中等级经验值道具时同步累加用户等级经验，同步失败不影响发奖 */
-    private void syncExperience(String userId, AwardRecordVO record) {
+    private GradeResultVO syncExperience(String userId, AwardRecordVO record) {
         if (GoodsTypeEnum.THANKS == record.getPrizeType()
                 || !CoreConstants.GRADE_EXPERIENCE_GOODS_CODE.equals(record.getGoodsCode())
                 || record.getPrizeValue() == null || record.getPrizeValue() <= 0) {
-            return;
+            return null;
         }
         try {
-            gradeApi.submitScore(CoreConstants.DEFAULT_BUSINESS_CODE,
+            return gradeApi.submitScore(CoreConstants.DEFAULT_BUSINESS_CODE,
                     CoreConstants.USER_GRADE_CODE, userId, record.getPrizeValue(), false);
         } catch (Exception e) {
             log.warn("每日登录经验同步失败，不影响发奖: userId={}, prizeValue={}",
                     userId, record.getPrizeValue(), e);
+            return null;
         }
+    }
+
+    /** 组装等级升级与升级奖励提示文案 */
+    private String buildUpgradeMessage(GradeResultVO gradeResult) {
+        String levelName = Objects.nonNull(gradeResult.getCurrentGradeName())
+                ? gradeResult.getCurrentGradeName()
+                : String.valueOf(gradeResult.getCurrentGradeId());
+        StringBuilder message = new StringBuilder("等级升级至「").append(levelName).append("」");
+        AwardRecordVO award = gradeResult.getUpgradeAward();
+        if (Objects.nonNull(award)) {
+            if (GoodsTypeEnum.THANKS == award.getPrizeType()) {
+                message.append("，升级奖励：谢谢参与");
+            } else {
+                long quantity = Objects.nonNull(award.getPrizeValue()) ? award.getPrizeValue() : 1L;
+                message.append("，获得升级奖励：").append(award.getPrizeName()).append(" × ").append(quantity);
+            }
+        }
+        return message.toString();
     }
 
     private DailyLoginPrizeVO toVO(AwardRecordVO record) {

@@ -1,6 +1,6 @@
 package com.tothefor.marketing.controller.admin;
 
-import com.tothefor.award.vo.AwardRuleOptionVO;
+import com.tothefor.award.vo.AwardPoolVO;
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.grade.bo.GradeActivityBO;
 import com.tothefor.grade.bo.GradeLevelBO;
@@ -140,14 +140,14 @@ public class MarketingGradeController {
     }
 
     /**
-     * 远程搜索可作为升级奖励的奖池规则
+     * 远程搜索可作为升级奖励的启用奖池
      *
-     * @param keyword 奖池名 / 道具名 / 规则编码 / 道具编码关键字，可为空
+     * @param keyword 奖池名称或编码关键字，可为空
      * @param limit   最多返回条数，默认 10
      */
-    @GetMapping("/award-rules")
-    public List<AwardRuleOptionVO> searchAwardRules(@RequestParam(required = false) String keyword,
-                                                    @RequestParam(defaultValue = "10") int limit) {
-        return marketingGradeService.searchAwardRules(keyword, limit);
+    @GetMapping("/award-pools")
+    public List<AwardPoolVO> searchAwardPools(@RequestParam(required = false) String keyword,
+                                              @RequestParam(defaultValue = "10") int limit) {
+        return marketingGradeService.searchAwardPools(keyword, limit);
     }
 }

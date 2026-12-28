@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS pw_grade_level (
     level_code      VARCHAR(32)  DEFAULT NULL,
     level_name      VARCHAR(64)  NOT NULL,
     required_score  BIGINT       NOT NULL DEFAULT 0,
-    award_rule_code VARCHAR(64)  DEFAULT NULL,
+    award_pool_code VARCHAR(64)  DEFAULT NULL,
     create_time     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     update_time     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT pk_pw_grade_level PRIMARY KEY (id),
@@ -56,7 +56,7 @@ COMMENT ON COLUMN pw_grade_level.level_id IS '等级ID（从 1 开始递增，1 
 COMMENT ON COLUMN pw_grade_level.level_code IS '等级编码（如 L1、Bronze）';
 COMMENT ON COLUMN pw_grade_level.level_name IS '等级名称';
 COMMENT ON COLUMN pw_grade_level.required_score IS '升至该等级所需累计经验值';
-COMMENT ON COLUMN pw_grade_level.award_rule_code IS '奖池规则编码（对应 pw_award_rule.rule_code；有值表示升级发奖，为空表示不发奖）';
+COMMENT ON COLUMN pw_grade_level.award_pool_code IS '升级发奖奖池编码（对应 pw_award_pool.pool_code；有值表示升级发奖，为空表示不发奖）';
 
 -- 用户等级（一个用户在一个业务下只有一条记录）
 CREATE TABLE IF NOT EXISTS pw_grade_user (
@@ -83,7 +83,117 @@ COMMENT ON COLUMN pw_grade_user.total_score IS '累计经验值';
 COMMENT ON COLUMN pw_grade_user.last_score_time IS '最近一次提交经验值时间';
 
 -- 初始配置数据：用户等级组件活动
-INSERT INTO pw_grade_activity (id, business_code, grade_code, activity_name, start_time, end_time, status, create_time, update_time) VALUES (3, 'tothefor', 'LAC25B671', '用户等级组件', NULL, NULL, 1, '2026-12-28 13:19:42', '2026-12-28 13:19:42') ON CONFLICT DO NOTHING;
+INSERT INTO pw_grade_activity (id, business_code, grade_code, activity_name, start_time, end_time, status, create_time, update_time) VALUES (3, 'tothefor', 'LAC25B671', '用户等级组件', NULL, NULL, 1, '2026-12-28 13:19:42.247545', '2026-12-28 13:19:42.247545') ON CONFLICT DO NOTHING;
+
+-- 用户等级组件 100 级默认等级配置（按组件编码关联启用活动，幂等可重复执行）
+-- 经验门槛：S(n) = 50 * (n - 1) * n，第 n 级升第 n+1 级需 100 * n 经验，满级累计 495000
+INSERT INTO pw_grade_level (business_code, grade_code, level_id, level_code, level_name, required_score, award_pool_code)
+SELECT a.business_code, a.grade_code, v.level_id, v.level_code, v.level_name, v.required_score, v.award_pool_code
+FROM pw_grade_activity a
+CROSS JOIN (VALUES
+    (1, 'L001', '初入墨途', 0, NULL),
+    (2, 'L002', '研墨试笔', 100, 'A0E3AC538'),
+    (3, 'L003', '提笔临帖', 300, 'A0E3AC538'),
+    (4, 'L004', '墨痕初现', 600, NULL),
+    (5, 'L005', '习字修身', 1000, NULL),
+    (6, 'L006', '笔耕不辍', 1500, NULL),
+    (7, 'L007', '纸上谈兵', 2100, NULL),
+    (8, 'L008', '小成之境', 2800, NULL),
+    (9, 'L009', '墨香渐浓', 3600, NULL),
+    (10, 'L010', '初露锋芒', 4500, NULL),
+    (11, 'L011', '博览群书', 5500, NULL),
+    (12, 'L012', '勤学不倦', 6600, NULL),
+    (13, 'L013', '采撷百川', 7800, NULL),
+    (14, 'L014', '积墨成潭', 9100, NULL),
+    (15, 'L015', '妙笔生花', 10500, NULL),
+    (16, 'L016', '文思泉涌', 12000, NULL),
+    (17, 'L017', '字斟句酌', 13600, NULL),
+    (18, 'L018', '章法初具', 15300, NULL),
+    (19, 'L019', '行文如水', 17100, NULL),
+    (20, 'L020', '渐入佳境', 19000, NULL),
+    (21, 'L021', '沉潜涵泳', 21000, NULL),
+    (22, 'L022', '涵养心力', 23100, NULL),
+    (23, 'L023', '借阅万象', 25300, NULL),
+    (24, 'L024', '观澜知源', 27600, NULL),
+    (25, 'L025', '笔底生风', 30000, NULL),
+    (26, 'L026', '落纸云烟', 32500, NULL),
+    (27, 'L027', '辞采斐然', 35100, NULL),
+    (28, 'L028', '意境初开', 37800, NULL),
+    (29, 'L029', '自成格调', 40600, NULL),
+    (30, 'L030', '声名渐起', 43500, NULL),
+    (31, 'L031', '千锤百炼', 46500, NULL),
+    (32, 'L032', '镂月裁云', 49600, NULL),
+    (33, 'L033', '雕章琢句', 52800, NULL),
+    (34, 'L034', '钩深致远', 56100, NULL),
+    (35, 'L035', '笔力千钧', 59500, NULL),
+    (36, 'L036', '气韵生动', 63000, NULL),
+    (37, 'L037', '神采飞扬', 66600, NULL),
+    (38, 'L038', '独辟蹊径', 70300, NULL),
+    (39, 'L039', '融会贯通', 74100, NULL),
+    (40, 'L040', '游刃有余', 78000, NULL),
+    (41, 'L041', '探幽揽胜', 82000, NULL),
+    (42, 'L042', '洞见幽微', 86100, NULL),
+    (43, 'L043', '思接千载', 90300, NULL),
+    (44, 'L044', '视通万里', 94600, NULL),
+    (45, 'L045', '挥毫落纸', 99000, NULL),
+    (46, 'L046', '云蒸霞蔚', 103500, NULL),
+    (47, 'L047', '锦心绣口', 108100, NULL),
+    (48, 'L048', '珠圆玉润', 112800, NULL),
+    (49, 'L049', '风骨凛然', 117600, NULL),
+    (50, 'L050', '卓然成家', 122500, NULL),
+    (51, 'L051', '登堂入室', 127500, NULL),
+    (52, 'L052', '举重若轻', 132600, NULL),
+    (53, 'L053', '收放自如', 137800, NULL),
+    (54, 'L054', '纵横捭阖', 143100, NULL),
+    (55, 'L055', '汪洋恣肆', 148500, NULL),
+    (56, 'L056', '气象万千', 154000, NULL),
+    (57, 'L057', '文以载道', 159600, NULL),
+    (58, 'L058', '雅俗共赏', 165300, NULL),
+    (59, 'L059', '传诵一时', 171100, NULL),
+    (60, 'L060', '一代宗师', 177000, NULL),
+    (61, 'L061', '问道山河', 183000, NULL),
+    (62, 'L062', '师法自然', 189100, NULL),
+    (63, 'L063', '返璞归真', 195300, NULL),
+    (64, 'L064', '大巧若拙', 201600, NULL),
+    (65, 'L065', '不着一字', 208000, NULL),
+    (66, 'L066', '尽得风流', 214500, NULL),
+    (67, 'L067', '空灵澄澈', 221100, NULL),
+    (68, 'L068', '静水流深', 227800, NULL),
+    (69, 'L069', '明心见性', 234600, NULL),
+    (70, 'L070', '超然物外', 241500, NULL),
+    (71, 'L071', '入木三分', 248500, NULL),
+    (72, 'L072', '力透纸背', 255600, NULL),
+    (73, 'L073', '妙手天成', 262800, NULL),
+    (74, 'L074', '天机自运', 270100, NULL),
+    (75, 'L075', '信手拈来', 277500, NULL),
+    (76, 'L076', '随心所欲', 285000, NULL),
+    (77, 'L077', '不逾矩度', 292600, NULL),
+    (78, 'L078', '匠心独运', 300300, NULL),
+    (79, 'L079', '一气呵成', 308100, NULL),
+    (80, 'L080', '出神入化', 316000, NULL),
+    (81, 'L081', '妙绝时人', 324000, NULL),
+    (82, 'L082', '冠绝一时', 332100, NULL),
+    (83, 'L083', '名动四方', 340300, NULL),
+    (84, 'L084', '纸贵洛阳', 348600, NULL),
+    (85, 'L085', '流芳百世', 357000, NULL),
+    (86, 'L086', '碑传后世', 365500, NULL),
+    (87, 'L087', '墨韵长存', 374100, NULL),
+    (88, 'L088', '文脉相承', 382800, NULL),
+    (89, 'L089', '泽被后学', 391600, NULL),
+    (90, 'L090', '一代文宗', 400500, NULL),
+    (91, 'L091', '翰墨千秋', 409500, NULL),
+    (92, 'L092', '光耀千古', 418600, NULL),
+    (93, 'L093', '笔下乾坤', 427800, NULL),
+    (94, 'L094', '胸藏万卷', 437100, NULL),
+    (95, 'L095', '天地为笺', 446500, NULL),
+    (96, 'L096', '日月为墨', 456000, NULL),
+    (97, 'L097', '与古为徒', 465600, NULL),
+    (98, 'L098', '立言不朽', 475300, NULL),
+    (99, 'L099', '墨道无涯', 485100, NULL),
+    (100, 'L100', '墨圣', 495000, NULL)
+) AS v(level_id, level_code, level_name, required_score, award_pool_code)
+WHERE a.business_code = 'tothefor' AND a.grade_code = 'LAC25B671' AND a.status = 1
+ON CONFLICT (business_code, grade_code, level_id) DO NOTHING;
 
 -- 同步 IDENTITY 序列到当前最大 id（显式插入 id 后推进序列）
 DO $$
