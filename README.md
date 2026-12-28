@@ -130,6 +130,9 @@ docker-compose -f ./docker-compose.yml up -d
 
 <a id="showcase"></a>
 
+> 注意！！！
+> - script：该目录中为可选执行的SQL数据脚本，包括：等级配置数据
+
 ## 🎬 效果展示
 
 <a id="theme-show"></a>
