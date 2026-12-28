@@ -155,7 +155,6 @@ API、数据不出内网，兼顾隐私与成本；模型为轻量 CPU 推理，
 </tbody>
 </table>
 
-> 后台管理界面统一由 <code>play-way-marketing</code> 提供；规划中组件以通用道具、等级、奖池能力为底座逐步扩展。
 
 
 <a id="structure"></a>
