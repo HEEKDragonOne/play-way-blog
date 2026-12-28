@@ -12,8 +12,6 @@ import com.tothefor.grade.service.impl.GradeServiceImpl;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
 import com.tothefor.grade.vo.GradeResultVO;
-import com.tothefor.transaction.api.TransactionApi;
-import org.springframework.transaction.support.TransactionCallback;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -55,9 +53,6 @@ class GradeServiceTest {
 
     @Mock
     private LockService lockService;
-
-    @Mock
-    private TransactionApi transactionApi;
 
     private GradeServiceImpl gradeService;
 
@@ -115,13 +110,9 @@ class GradeServiceTest {
     @BeforeEach
     void stubActiveActivity() {
         gradeService = new GradeServiceImpl(gradeActivityMapper, gradeLevelMapper, gradeUserMapper,
-                lockService, transactionApi);
-        lenient().when(gradeActivityMapper.selectActiveByBusinessCode(anyString()))
+                lockService);
+        lenient().when(gradeActivityMapper.selectActiveByBusinessCodeAndGradeCode(anyString(), anyString()))
                 .thenReturn(activeActivity());
-        lenient().when(transactionApi.execute(any(TransactionCallback.class))).thenAnswer(invocation -> {
-            TransactionCallback<?> cb = invocation.getArgument(0);
-            return cb.doInTransaction(null);
-        });
     }
 
     private void lockAcquired() {
@@ -140,7 +131,7 @@ class GradeServiceTest {
         @Test
         @DisplayName("getActiveActivity - 返回启用中且在有效期内的活动")
         void testGetActiveActivity() {
-            GradeActivityVO activity = gradeService.getActiveActivity(BIZ);
+            GradeActivityVO activity = gradeService.getActiveActivity(BIZ, GRADE);
             assertNotNull(activity);
             assertEquals(BIZ, activity.getBusinessCode());
             assertEquals(START, activity.getStartTime());
@@ -148,16 +139,23 @@ class GradeServiceTest {
         }
 
         @Test
+        @DisplayName("getActiveActivity - gradeCode 为空 → 抛异常")
+        void testGradeCodeBlank() {
+            assertThrows(BizRuntimeException.class, () -> gradeService.getActiveActivity(BIZ, ""));
+            assertThrows(BizRuntimeException.class, () -> gradeService.getActiveActivity(BIZ, null));
+        }
+
+        @Test
         @DisplayName("活动不存在/未启用/过期 → 各入口均拒绝")
         void testNoActiveActivity() {
-            when(gradeActivityMapper.selectActiveByBusinessCode(BIZ)).thenReturn(null);
+            when(gradeActivityMapper.selectActiveByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(null);
 
-            assertThrows(BizRuntimeException.class, () -> gradeService.getGradeLevels(BIZ));
-            assertThrows(BizRuntimeException.class, () -> gradeService.queryGrade(BIZ, USER));
-            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, USER, 10, false));
-            assertThrows(BizRuntimeException.class, () -> gradeService.resetGrade(BIZ, USER));
+            assertThrows(BizRuntimeException.class, () -> gradeService.getGradeLevels(BIZ, GRADE));
+            assertThrows(BizRuntimeException.class, () -> gradeService.queryGrade(BIZ, GRADE, USER));
+            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, GRADE, USER, 10, false));
+            assertThrows(BizRuntimeException.class, () -> gradeService.resetGrade(BIZ, GRADE, USER));
 
-            verify(gradeActivityMapper, atLeastOnce()).selectActiveByBusinessCode(BIZ);
+            verify(gradeActivityMapper, atLeastOnce()).selectActiveByBusinessCodeAndGradeCode(BIZ, GRADE);
             verify(gradeUserMapper, never()).insert(any(GradeUser.class));
         }
 
@@ -167,7 +165,7 @@ class GradeServiceTest {
             stubLevels();
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(null);
 
-            GradeResultVO result = gradeService.queryGrade(BIZ, USER);
+            GradeResultVO result = gradeService.queryGrade(BIZ, GRADE, USER);
 
             assertEquals(START, result.getStartTime());
             assertEquals(END, result.getEndTime());
@@ -181,14 +179,14 @@ class GradeServiceTest {
         @Test
         @DisplayName("getGradeLevels - businessCode 为空 → 抛异常")
         void testParamEmpty() {
-            assertThrows(BizRuntimeException.class, () -> gradeService.getGradeLevels(""));
+            assertThrows(BizRuntimeException.class, () -> gradeService.getGradeLevels("", GRADE));
         }
 
         @Test
         @DisplayName("getGradeLevels - 按 businessCode 直接查询并返回 awardRuleCode")
         void testGetLevelsByBusiness() {
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(threeLevels());
-            List<GradeLevelVO> levels = gradeService.getGradeLevels(BIZ);
+            List<GradeLevelVO> levels = gradeService.getGradeLevels(BIZ, GRADE);
             assertEquals(3, levels.size());
             assertEquals("R00000002", levels.get(1).getAwardRuleCode());
             assertNull(levels.get(0).getAwardRuleCode());
@@ -199,7 +197,7 @@ class GradeServiceTest {
         @DisplayName("getGradeLevels - 等级项为空 → 抛异常")
         void testNoLevels() {
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(new ArrayList<>());
-            assertThrows(BizRuntimeException.class, () -> gradeService.getGradeLevels(BIZ));
+            assertThrows(BizRuntimeException.class, () -> gradeService.getGradeLevels(BIZ, GRADE));
         }
 
         @Test
@@ -208,7 +206,7 @@ class GradeServiceTest {
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(threeLevels());
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(null);
 
-            GradeResultVO result = gradeService.queryGrade(BIZ, USER);
+            GradeResultVO result = gradeService.queryGrade(BIZ, GRADE, USER);
 
             assertEquals(1, result.getCurrentGradeId());
             assertEquals(0L, result.getTotalScore());
@@ -224,10 +222,10 @@ class GradeServiceTest {
         @Test
         @DisplayName("参数校验")
         void testParamCheck() {
-            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore("", USER, 10, true));
-            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, USER, 0, true));
-            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, "", 10, true));
-            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, USER, -1, true));
+            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore("", GRADE, USER, 10, true));
+            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, GRADE, USER, 0, true));
+            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, GRADE, "", 10, true));
+            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, GRADE, USER, -1, true));
         }
 
         @Test
@@ -235,7 +233,7 @@ class GradeServiceTest {
         void testLockFailed() {
             when(lockService.tryLock(anyString(), eq(3L), eq(30L), any(TimeUnit.class)))
                     .thenReturn(false);
-            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, USER, 10, true));
+            assertThrows(BizRuntimeException.class, () -> gradeService.submitScore(BIZ, GRADE, USER, 10, true));
             verify(gradeUserMapper, never()).insert(any(GradeUser.class));
             verify(gradeUserMapper, never()).increaseScore(anyString(), anyString(), anyString(), anyLong(), anyLong(), any());
         }
@@ -256,7 +254,7 @@ class GradeServiceTest {
                 return 1;
             }).when(gradeUserMapper).insert(any(GradeUser.class));
 
-            GradeResultVO result = gradeService.submitScore(BIZ, USER, 50, false);
+            GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 50, false);
 
             assertEquals(1, result.getCurrentGradeId());
             assertEquals(50L, result.getTotalScore());
@@ -279,7 +277,7 @@ class GradeServiceTest {
             when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
             when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(2), any())).thenReturn(1);
 
-            GradeResultVO result = gradeService.submitScore(BIZ, USER, 100, false);
+            GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 100, false);
 
             assertTrue(result.isUpgraded());
             assertEquals(2, result.getCurrentGradeId());
@@ -298,7 +296,7 @@ class GradeServiceTest {
             when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(1950L), any())).thenReturn(1);
             when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(3), any())).thenReturn(1);
 
-            GradeResultVO result = gradeService.submitScore(BIZ, USER, 1950, true);
+            GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 1950, true);
 
             assertTrue(result.isUpgraded());
             assertEquals(3, result.getCurrentGradeId());
@@ -317,7 +315,7 @@ class GradeServiceTest {
                     .thenReturn(u).thenReturn(u2);
             when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
 
-            GradeResultVO result = gradeService.submitScore(BIZ, USER, 100, false);
+            GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 100, false);
 
             assertEquals(3, result.getCurrentGradeId());
             assertEquals(10100L, result.getTotalScore());
@@ -336,7 +334,7 @@ class GradeServiceTest {
             when(gradeUserMapper.increaseScore(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(100L), any())).thenReturn(1);
             when(gradeUserMapper.upgradeLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), eq(2), any())).thenReturn(0);
 
-            GradeResultVO result = gradeService.submitScore(BIZ, USER, 100, false);
+            GradeResultVO result = gradeService.submitScore(BIZ, GRADE, USER, 100, false);
 
             assertFalse(result.isUpgraded());
             assertEquals(2, result.getCurrentGradeId());
@@ -349,9 +347,9 @@ class GradeServiceTest {
             stubLevels();
             when(gradeLevelMapper.selectByBusinessCodeAndGradeCode(BIZ, GRADE)).thenReturn(new ArrayList<>());
 
-            BizRuntimeException ex = assertThrows(BizRuntimeException.class, () -> gradeService.queryGrade(BIZ, USER));
+            BizRuntimeException ex = assertThrows(BizRuntimeException.class, () -> gradeService.queryGrade(BIZ, GRADE, USER));
             assertTrue(ex.getMessage().contains("未配置等级项"));
-            assertThrows(BizRuntimeException.class, () -> gradeService.resetGrade(BIZ, USER));
+            assertThrows(BizRuntimeException.class, () -> gradeService.resetGrade(BIZ, GRADE, USER));
         }
 
         @Test
@@ -364,7 +362,7 @@ class GradeServiceTest {
             ));
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(userWithId(99L, 3, 100L));
 
-            GradeResultVO result = gradeService.queryGrade(BIZ, USER);
+            GradeResultVO result = gradeService.queryGrade(BIZ, GRADE, USER);
 
             assertEquals(3, result.getCurrentGradeId());
             assertEquals(5, result.getNextGradeId());
@@ -379,7 +377,7 @@ class GradeServiceTest {
             when(gradeLevelMapper.selectMaxLevelByGradeCode(BIZ, GRADE)).thenReturn(max);
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(userWithId(99L, 5, 600L));
 
-            assertTrue(gradeService.isMaxGrade(BIZ, USER));
+            assertTrue(gradeService.isMaxGrade(BIZ, GRADE, USER));
             verify(gradeLevelMapper, never()).selectByBusinessCodeAndGradeCode(BIZ, GRADE);
         }
     }
@@ -397,7 +395,7 @@ class GradeServiceTest {
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(u);
             when(gradeUserMapper.resetLevel(eq(BIZ), eq(GRADE), eq(USER), eq(99L), any())).thenReturn(1);
 
-            GradeResultVO result = gradeService.resetGrade(BIZ, USER);
+            GradeResultVO result = gradeService.resetGrade(BIZ, GRADE, USER);
 
             assertEquals(1, result.getCurrentGradeId());
             assertEquals(0L, result.getTotalScore());
@@ -414,7 +412,7 @@ class GradeServiceTest {
             when(gradeUserMapper.selectByBusinessAndUser(BIZ, GRADE, USER)).thenReturn(null);
             when(gradeUserMapper.insert(any(GradeUser.class))).thenReturn(1);
 
-            GradeResultVO result = gradeService.resetGrade(BIZ, USER);
+            GradeResultVO result = gradeService.resetGrade(BIZ, GRADE, USER);
 
             assertEquals(1, result.getCurrentGradeId());
             assertEquals(0L, result.getTotalScore());

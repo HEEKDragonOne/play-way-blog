@@ -20,7 +20,6 @@ import com.tothefor.grade.service.GradeService;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
 import com.tothefor.grade.vo.GradeResultVO;
-import com.tothefor.transaction.api.TransactionApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,7 +57,6 @@ public class GradeServiceImpl implements GradeService {
     private final GradeLevelMapper gradeLevelMapper;
     private final GradeUserMapper gradeUserMapper;
     private final LockService lockService;
-    private final TransactionApi transactionApi;
 
     /**
      * 构造用户等级维度的锁 Key
@@ -81,11 +79,13 @@ public class GradeServiceImpl implements GradeService {
      * 查询启用中且在有效期内的等级活动实体
      *
      * @param businessCode 业务编码
-     * @param gradeCode    等级组件编码，为空时按业务编码取第一个启用活动
+     * @param gradeCode    等级组件编码
      */
     private GradeActivity getActiveActivityEntity(String businessCode, String gradeCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
-        GradeActivity activity = gradeActivityMapper.selectActiveByBusinessCodeAndGradeCode(businessCode, gradeCode.trim());
+        Condition.checkNotBlank(gradeCode, BizErrors.E23000003.errorCode(), "等级组件编码不能为空");
+        GradeActivity activity = gradeActivityMapper.selectActiveByBusinessCodeAndGradeCode(
+                businessCode, gradeCode.trim());
         if (!Objects.nonNull(activity)) {
             throw new BizRuntimeException(BizErrors.E23090001);
         }
@@ -152,8 +152,7 @@ public class GradeServiceImpl implements GradeService {
             throw new BizRuntimeException(BizErrors.E23000006);
         }
         try {
-            return transactionApi.execute(status -> doSubmitScore(resolvedBusinessCode, resolvedGradeCode,
-                    userId, score, upgradeUnlimited, activity));
+            return doSubmitScore(resolvedBusinessCode, resolvedGradeCode, userId, score, upgradeUnlimited, activity);
         } finally {
             lockService.unlock(lockKey);
         }
@@ -239,11 +238,6 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public GradeResultVO resetGrade(String businessCode, String userId) {
-        return resetGrade(businessCode, null, userId);
-    }
-
-    @Override
     public GradeResultVO resetGrade(String businessCode, String gradeCode, String userId) {
         Condition.checkNotBlank(userId, BizErrors.E23000009);
         GradeActivity activity = getActiveActivityEntity(businessCode, gradeCode);
@@ -256,7 +250,7 @@ public class GradeServiceImpl implements GradeService {
             throw new BizRuntimeException(BizErrors.E23000006);
         }
         try {
-            return transactionApi.execute(status -> doResetGrade(resolvedBusinessCode, resolvedGradeCode, userId, activity));
+            return doResetGrade(resolvedBusinessCode, resolvedGradeCode, userId, activity);
         } finally {
             lockService.unlock(lockKey);
         }

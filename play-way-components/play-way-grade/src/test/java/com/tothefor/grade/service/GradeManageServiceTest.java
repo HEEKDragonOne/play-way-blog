@@ -15,7 +15,6 @@ import com.tothefor.grade.mapper.GradeUserMapper;
 import com.tothefor.grade.service.impl.GradeServiceImpl;
 import com.tothefor.grade.vo.GradeActivityVO;
 import com.tothefor.grade.vo.GradeLevelVO;
-import com.tothefor.transaction.api.TransactionApi;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,15 +59,12 @@ class GradeManageServiceTest {
     @Mock
     private LockService lockService;
 
-    @Mock
-    private TransactionApi transactionApi;
-
     private GradeServiceImpl gradeService;
 
     @BeforeEach
     void setUp() {
         gradeService = new GradeServiceImpl(gradeActivityMapper, gradeLevelMapper, gradeUserMapper,
-                lockService, transactionApi);
+                lockService);
     }
 
     private GradeActivity activity(Long id, String gradeCode) {

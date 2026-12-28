@@ -51,11 +51,6 @@ public class GradeApiImpl implements GradeApi {
     }
 
     @Override
-    public GradeResultVO resetGrade(String businessCode, String userId) {
-        return gradeService.resetGrade(businessCode, null, userId);
-    }
-
-    @Override
     public GradeResultVO resetGrade(String businessCode, String gradeCode, String userId) {
         return gradeService.resetGrade(businessCode, gradeCode, userId);
     }

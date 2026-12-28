@@ -18,7 +18,7 @@ public interface GradeApi {
      * 按业务编码 + 等级组件编码查询当前启用中且在有效期内的等级活动
      *
      * @param businessCode 业务编码
-     * @param gradeCode    等级组件编码，为空时按业务编码取第一个启用活动
+     * @param gradeCode    等级组件编码
      */
     GradeActivityVO getActiveActivity(String businessCode, String gradeCode);
 
@@ -27,7 +27,7 @@ public interface GradeApi {
      * 按业务编码 + 等级组件编码查询等级项
      *
      * @param businessCode 业务编码
-     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @param gradeCode    等级组件编码
      */
     List<GradeLevelVO> getGradeLevels(String businessCode, String gradeCode);
 
@@ -36,7 +36,7 @@ public interface GradeApi {
      * 按业务编码 + 等级组件编码查询用户当前等级及完整上下文
      *
      * @param businessCode 业务编码
-     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @param gradeCode    等级组件编码
      * @param userId       用户 ID
      */
     GradeResultVO queryGrade(String businessCode, String gradeCode, String userId);
@@ -46,7 +46,7 @@ public interface GradeApi {
      * 返回是否成功
      *
      * @param businessCode 业务编码
-     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @param gradeCode    等级组件编码
      * @param userId       用户 ID
      */
     boolean isMaxGrade(String businessCode, String gradeCode, String userId);
@@ -55,7 +55,7 @@ public interface GradeApi {
      * 按业务编码 + 等级组件编码提交经验值并判定升级
      *
      * @param businessCode     业务编码
-     * @param gradeCode        等级组件编码，为空时按业务编码自动定位启用活动
+     * @param gradeCode        等级组件编码
      * @param userId           用户 ID
      * @param score            经验值增量，必须大于 0
      * @param upgradeUnlimited true-可连续跨多级升级，false-单次最多升一级
@@ -64,18 +64,10 @@ public interface GradeApi {
                               long score, boolean upgradeUnlimited);
 
     /**
-     * 重置用户等级至最低级并经验清零
-     *
-     * @param businessCode 业务编码
-     * @param userId       用户 ID
-     */
-    GradeResultVO resetGrade(String businessCode, String userId);
-
-    /**
      * 按业务编码 + 等级组件编码重置用户等级至最低级并经验清零
      *
      * @param businessCode 业务编码
-     * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
+     * @param gradeCode    等级组件编码
      * @param userId       用户 ID
      */
     GradeResultVO resetGrade(String businessCode, String gradeCode, String userId);
