@@ -73,6 +73,13 @@ public class PortalAuthController {
         return portalUserService.currentUser();
     }
 
+    /** 当前登录用户的 RSA 公钥（Base64），供前端加密请求签名 */
+    @SaCheckLogin
+    @GetMapping("/public-key")
+    public String publicKey() {
+        return portalUserService.currentPublicKey();
+    }
+
     /** 设置/修改密码 */
     @SaCheckLogin
     @RepeatSubmit(interval = 3000, message = "请勿重复提交，请稍后再试")

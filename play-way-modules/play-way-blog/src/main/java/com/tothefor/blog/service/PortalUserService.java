@@ -30,6 +30,9 @@ public interface PortalUserService {
     /** 当前登录的前台用户实体，未登录返回 null（评论提交按登录态识别用） */
     BlogUser currentUserOrNull();
 
+    /** 当前登录用户的 RSA 公钥（Base64），供前端加密请求签名 */
+    String currentPublicKey();
+
     /** 设置/修改密码 */
     void setPassword(SetPasswordBO bo);
 

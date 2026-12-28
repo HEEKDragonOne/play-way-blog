@@ -263,7 +263,7 @@ public class GradeServiceImpl implements GradeService {
         List<GradeLevel> levels = requireLevels(businessCode, gradeCode);
         GradeUser user = gradeUserMapper.selectByBusinessAndUser(businessCode, gradeCode, userId);
         LocalDateTime now = LocalDateTime.now();
-        if (!Objects.nonNull(user)) {
+        if (Objects.isNull(user)) {
             user = new GradeUser();
             user.setBusinessCode(businessCode);
             user.setGradeCode(gradeCode);

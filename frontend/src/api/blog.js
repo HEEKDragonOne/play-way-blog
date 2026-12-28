@@ -1,5 +1,7 @@
 /** 博客前台公开 API 层 */
 
+import { buildSignatureHeaders, clearSignaturePublicKey } from '@/utils/apiSignature'
+
 const BASE_PATH = '/api/blog'
 const REQUEST_TIMEOUT_MS = 15000
 
@@ -19,6 +21,7 @@ export function setPortalToken(token) {
 }
 export function clearPortalToken() {
   localStorage.removeItem(PORTAL_TOKEN_KEY)
+  clearSignaturePublicKey()
 }
 
 /** 前台带登录态请求的鉴权头 */
@@ -44,6 +47,22 @@ function inFlightKey(path, options) {
   return `${method}:${path}:${body}`
 }
 
+/** 为标记 signed 的请求附加 RSA 公钥加密签名头 */
+async function withSignature(path, options) {
+  if (!options.signed) return options
+  const method = (options.method || 'GET').toUpperCase()
+  const body = options.body == null
+    ? ''
+    : (typeof options.body === 'string' ? options.body : JSON.stringify(options.body))
+  const signatureHeaders = await buildSignatureHeaders({
+    method,
+    path,
+    body,
+    token: getPortalToken(),
+  })
+  return { ...options, headers: { ...(options.headers || {}), ...signatureHeaders } }
+}
+
 async function request(path, options = {}) {
   const key = inFlightKey(path, options)
   if (key && pendingWrites.has(key)) {
@@ -61,12 +80,13 @@ async function request(path, options = {}) {
 
 /** 统一响应解析：校验 HTTP 状态与业务 code，返回 data */
 async function doRequest(path, options = {}) {
+  const signedOptions = await withSignature(path, options)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
     const response = await fetch(path, {
-      ...options,
-      headers: { Accept: 'application/json', ...(options.headers || {}) },
+      ...signedOptions,
+      headers: { Accept: 'application/json', ...(signedOptions.headers || {}) },
       signal: controller.signal,
     })
     const text = await response.text()

@@ -24,6 +24,7 @@ import com.tothefor.blog.util.ImageReencoder;
 import com.tothefor.blog.util.NicknameGuard;
 import com.tothefor.blog.pojo.vo.PortalConfigVO;
 import com.tothefor.blog.pojo.vo.PortalLoginVO;
+import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.config.SecurityProperties;
 import com.tothefor.core.service.RedisService;
@@ -192,6 +193,18 @@ public class PortalUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser>
         } catch (Exception e) {
             return null;
         }
+    }
+
+    @Override
+    public String currentPublicKey() {
+        BlogUser user = currentUserOrNull();
+        if (user == null) {
+            throw new BizRuntimeException("未登录或登录已过期");
+        }
+        if (!StringUtils.hasText(user.getPublicKey())) {
+            throw new BizRuntimeException(BizErrors.E23000014);
+        }
+        return user.getPublicKey();
     }
 
     @Override
