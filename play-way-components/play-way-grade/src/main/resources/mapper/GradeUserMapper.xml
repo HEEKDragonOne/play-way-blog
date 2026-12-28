@@ -43,7 +43,6 @@
         <if test="gradeCode == null">
             AND grade_code IS NULL
         </if>
-        LIMIT 1
     </select>
 
     <!-- 原子累加经验值，delta > 0 且业务/组件/用户编码匹配才生效 -->

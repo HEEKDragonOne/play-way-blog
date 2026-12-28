@@ -4,7 +4,8 @@
 <mapper namespace="com.tothefor.grade.mapper.GradeLevelMapper">
 
     <sql id="Base_Column_List">
-        id, business_code, grade_code, level_id, level_code, level_name, required_score,
+        id
+        , business_code, grade_code, level_id, level_code, level_name, required_score,
         award_rule_code, create_time, update_time
     </sql>
 
@@ -33,49 +34,49 @@
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
-    <select id="selectByBusinessCode" resultMap="GradeLevelResult">
-        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
-        WHERE business_code = #{businessCode}
-        ORDER BY level_id ASC
-    </select>
-
     <select id="selectByBusinessCodeAndGradeCode" resultMap="GradeLevelResult">
-        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM pw_grade_level
         <include refid="Grade_Code_Condition"/>
         ORDER BY level_id ASC
     </select>
 
     <select id="selectMaxLevelByGradeCode" resultMap="GradeLevelResult">
-        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM pw_grade_level
         <include refid="Grade_Code_Condition"/>
         ORDER BY level_id DESC
         LIMIT 1
     </select>
 
     <select id="selectByLevelId" resultMap="GradeLevelResult">
-        SELECT <include refid="Base_Column_List"/> FROM pw_grade_level
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM pw_grade_level
         <include refid="Grade_Code_Condition"/>
-          AND level_id = #{levelId}
+        AND level_id = #{levelId}
         LIMIT 1
     </select>
 
     <update id="updateLevel">
         UPDATE pw_grade_level
         SET level_code = #{levelCode},
-            level_name = #{levelName},
-            required_score = #{requiredScore},
-            award_rule_code = #{awardRuleCode},
-            update_time = #{now}
+        level_name = #{levelName},
+        required_score = #{requiredScore},
+        award_rule_code = #{awardRuleCode},
+        update_time = #{now}
         <include refid="Grade_Code_Condition"/>
-          AND level_id = #{levelId}
-          AND id = #{levelIdPk}
+        AND level_id = #{levelId}
+        AND id = #{levelIdPk}
     </update>
 
     <delete id="deleteLevel">
         DELETE FROM pw_grade_level
         <include refid="Grade_Code_Condition"/>
-          AND level_id = #{levelId}
-          AND id = #{levelIdPk}
+        AND level_id = #{levelId}
+        AND id = #{levelIdPk}
     </delete>
 
     <delete id="deleteByGradeCode">

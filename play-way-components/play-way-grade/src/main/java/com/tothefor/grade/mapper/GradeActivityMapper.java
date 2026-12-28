@@ -10,8 +10,6 @@ import java.util.List;
 /** 等级活动配置 Mapper */
 public interface GradeActivityMapper extends BaseMapper<GradeActivity> {
 
-    /** 按业务编码查询启用中的等级活动 */
-    GradeActivity selectActiveByBusinessCode(@Param("businessCode") String businessCode);
 
     /** 按业务编码与等级组件编码查询启用中且在有效期内的活动 */
     GradeActivity selectActiveByBusinessCodeAndGradeCode(@Param("businessCode") String businessCode,

@@ -32,18 +32,26 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
-/** 等级服务核心实现 */
+/**
+ * 等级服务核心实现
+ */
 @Service
 @RequiredArgsConstructor
 public class GradeServiceImpl implements GradeService {
 
-    /** 分布式锁等待时间 */
+    /**
+     * 分布式锁等待时间
+     */
     private static final long LOCK_WAIT_SECONDS = 3L;
 
-    /** 分布式锁持有时间 */
+    /**
+     * 分布式锁持有时间
+     */
     private static final long LOCK_LEASE_SECONDS = 30L;
 
-    /** 未指定组件编码时的锁 Key 占位符 */
+    /**
+     * 未指定组件编码时的锁 Key 占位符
+     */
     private static final String DEFAULT_GRADE_CODE = "DEFAULT";
 
     private final GradeActivityMapper gradeActivityMapper;
@@ -65,11 +73,6 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public GradeActivityVO getActiveActivity(String businessCode) {
-        return getActiveActivity(businessCode, null);
-    }
-
-    @Override
     public GradeActivityVO getActiveActivity(String businessCode, String gradeCode) {
         return MapstructUtils.convert(getActiveActivityEntity(businessCode, gradeCode), GradeActivityVO.class);
     }
@@ -82,9 +85,7 @@ public class GradeServiceImpl implements GradeService {
      */
     private GradeActivity getActiveActivityEntity(String businessCode, String gradeCode) {
         Condition.checkNotBlank(businessCode, BizErrors.E23000008);
-        GradeActivity activity = StringUtils.hasText(gradeCode)
-                ? gradeActivityMapper.selectActiveByBusinessCodeAndGradeCode(businessCode, gradeCode.trim())
-                : gradeActivityMapper.selectActiveByBusinessCode(businessCode);
+        GradeActivity activity = gradeActivityMapper.selectActiveByBusinessCodeAndGradeCode(businessCode, gradeCode.trim());
         if (!Objects.nonNull(activity)) {
             throw new BizRuntimeException(BizErrors.E23090001);
         }
@@ -104,20 +105,10 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public List<GradeLevelVO> getGradeLevels(String businessCode) {
-        return getGradeLevels(businessCode, null);
-    }
-
-    @Override
     public List<GradeLevelVO> getGradeLevels(String businessCode, String gradeCode) {
         GradeActivity activity = getActiveActivityEntity(businessCode, gradeCode);
         return MapstructUtils.convert(requireLevels(activity.getBusinessCode(), activity.getGradeCode()),
                 GradeLevelVO.class);
-    }
-
-    @Override
-    public boolean isMaxGrade(String businessCode, String userId) {
-        return isMaxGrade(businessCode, null, userId);
     }
 
     @Override
@@ -137,11 +128,6 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public GradeResultVO queryGrade(String businessCode, String userId) {
-        return queryGrade(businessCode, null, userId);
-    }
-
-    @Override
     public GradeResultVO queryGrade(String businessCode, String gradeCode, String userId) {
         Condition.checkNotBlank(userId, BizErrors.E23000009);
         GradeActivity activity = getActiveActivityEntity(businessCode, gradeCode);
@@ -153,13 +139,7 @@ public class GradeServiceImpl implements GradeService {
     }
 
     @Override
-    public GradeResultVO submitScore(String businessCode, String userId, long score, boolean upgradeUnlimited) {
-        return submitScore(businessCode, null, userId, score, upgradeUnlimited);
-    }
-
-    @Override
-    public GradeResultVO submitScore(String businessCode, String gradeCode, String userId,
-                                     long score, boolean upgradeUnlimited) {
+    public GradeResultVO submitScore(String businessCode, String gradeCode, String userId, long score, boolean upgradeUnlimited) {
         Condition.checkNotBlank(userId, BizErrors.E23000009);
         Condition.checkPositive(score, BizErrors.E23090003);
         GradeActivity activity = getActiveActivityEntity(businessCode, gradeCode);
@@ -179,7 +159,9 @@ public class GradeServiceImpl implements GradeService {
         }
     }
 
-    /** 锁内执行经验累加与升级判定，尽量复用内存中的用户等级状态减少查询次数 */
+    /**
+     * 锁内执行经验累加与升级判定，尽量复用内存中的用户等级状态减少查询次数
+     */
     private GradeResultVO doSubmitScore(String businessCode, String gradeCode, String userId, long score,
                                         boolean upgradeUnlimited, GradeActivity activity) {
         List<GradeLevel> levels = requireLevels(businessCode, gradeCode);
@@ -280,7 +262,9 @@ public class GradeServiceImpl implements GradeService {
         }
     }
 
-    /** 锁内执行等级重置，使用原子 SQL 只更新允许变更的列 */
+    /**
+     * 锁内执行等级重置，使用原子 SQL 只更新允许变更的列
+     */
     private GradeResultVO doResetGrade(String businessCode, String gradeCode, String userId, GradeActivity activity) {
         List<GradeLevel> levels = requireLevels(businessCode, gradeCode);
         GradeUser user = gradeUserMapper.selectByBusinessAndUser(businessCode, gradeCode, userId);
@@ -526,7 +510,9 @@ public class GradeServiceImpl implements GradeService {
         gradeLevelMapper.deleteLevel(exist.getBusinessCode(), exist.getGradeCode(), exist.getLevelId(), exist.getId());
     }
 
-    /** 校验入参业务编码与实体归属一致 */
+    /**
+     * 校验入参业务编码与实体归属一致
+     */
     private void checkBusinessCode(String expected, String actual) {
         if (StringUtils.hasText(actual)) {
             Condition.checkTrue(expected.equals(actual.trim()), BizErrors.E23000007);

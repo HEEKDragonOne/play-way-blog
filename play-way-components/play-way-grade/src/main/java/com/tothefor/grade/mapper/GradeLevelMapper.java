@@ -10,8 +10,6 @@ import java.util.List;
 /** 等级项 Mapper */
 public interface GradeLevelMapper extends BaseMapper<GradeLevel> {
 
-    /** 按业务编码查询所有等级项 */
-    List<GradeLevel> selectByBusinessCode(@Param("businessCode") String businessCode);
 
     /** 按业务编码与等级组件编码查询等级项 */
     List<GradeLevel> selectByBusinessCodeAndGradeCode(@Param("businessCode") String businessCode,

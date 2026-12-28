@@ -8,15 +8,11 @@ import com.tothefor.grade.vo.GradeResultVO;
 
 import java.util.List;
 
-/** 等级服务接口 */
+/**
+ * 等级服务接口
+ */
 public interface GradeService {
 
-    /**
-     * 查询当前启用中且在有效期内的等级活动
-     *
-     * @param businessCode 业务编码
-     */
-    GradeActivityVO getActiveActivity(String businessCode);
 
     /**
      * 按业务编码 + 等级组件编码查询当前启用中且在有效期内的等级活动
@@ -26,12 +22,6 @@ public interface GradeService {
      */
     GradeActivityVO getActiveActivity(String businessCode, String gradeCode);
 
-    /**
-     * 查询业务下全部等级项
-     *
-     * @param businessCode 业务编码
-     */
-    List<GradeLevelVO> getGradeLevels(String businessCode);
 
     /**
      * 按业务编码 + 等级组件编码查询等级项
@@ -41,13 +31,6 @@ public interface GradeService {
      */
     List<GradeLevelVO> getGradeLevels(String businessCode, String gradeCode);
 
-    /**
-     * 查询用户当前等级及下一等级、最高等级等完整上下文
-     *
-     * @param businessCode 业务编码
-     * @param userId       用户 ID
-     */
-    GradeResultVO queryGrade(String businessCode, String userId);
 
     /**
      * 按业务编码 + 等级组件编码查询用户当前等级及完整上下文
@@ -62,28 +45,10 @@ public interface GradeService {
      * 返回是否成功
      *
      * @param businessCode 业务编码
-     * @param userId       用户 ID
-     */
-    boolean isMaxGrade(String businessCode, String userId);
-
-    /**
-     * 返回是否成功
-     *
-     * @param businessCode 业务编码
      * @param gradeCode    等级组件编码，为空时按业务编码自动定位启用活动
      * @param userId       用户 ID
      */
     boolean isMaxGrade(String businessCode, String gradeCode, String userId);
-
-    /**
-     * 提交经验值并按配置判定升级
-     *
-     * @param businessCode     业务编码
-     * @param userId           用户 ID
-     * @param score            经验值增量，必须大于 0
-     * @param upgradeUnlimited true-可连续跨多级升级，false-单次最多升一级
-     */
-    GradeResultVO submitScore(String businessCode, String userId, long score, boolean upgradeUnlimited);
 
     /**
      * 按业务编码 + 等级组件编码提交经验值并判定升级

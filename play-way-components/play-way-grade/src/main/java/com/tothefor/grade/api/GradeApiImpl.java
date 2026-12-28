@@ -11,46 +11,31 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-/** 等级 API 默认实现 */
+/**
+ * 等级 API 默认实现
+ */
 @Service
 public class GradeApiImpl implements GradeApi {
 
     @Resource
     private GradeService gradeService;
 
-    @Override
-    public GradeActivityVO getActiveActivity(String businessCode) {
-        return gradeService.getActiveActivity(businessCode);
-    }
 
     @Override
     public GradeActivityVO getActiveActivity(String businessCode, String gradeCode) {
         return gradeService.getActiveActivity(businessCode, gradeCode);
     }
 
-    @Override
-    public List<GradeLevelVO> getGradeLevels(String businessCode) {
-        return gradeService.getGradeLevels(businessCode);
-    }
 
     @Override
     public List<GradeLevelVO> getGradeLevels(String businessCode, String gradeCode) {
         return gradeService.getGradeLevels(businessCode, gradeCode);
     }
 
-    @Override
-    public GradeResultVO queryGrade(String businessCode, String userId) {
-        return gradeService.queryGrade(businessCode, userId);
-    }
 
     @Override
     public GradeResultVO queryGrade(String businessCode, String gradeCode, String userId) {
         return gradeService.queryGrade(businessCode, gradeCode, userId);
-    }
-
-    @Override
-    public GradeResultVO submitScore(String businessCode, String userId, long score, boolean upgradeUnlimited) {
-        return gradeService.submitScore(businessCode, null, userId, score, upgradeUnlimited);
     }
 
     @Override
@@ -59,10 +44,6 @@ public class GradeApiImpl implements GradeApi {
         return gradeService.submitScore(businessCode, gradeCode, userId, score, upgradeUnlimited);
     }
 
-    @Override
-    public boolean isMaxGrade(String businessCode, String userId) {
-        return gradeService.isMaxGrade(businessCode, userId);
-    }
 
     @Override
     public boolean isMaxGrade(String businessCode, String gradeCode, String userId) {

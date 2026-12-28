@@ -31,16 +31,6 @@
         </if>
     </sql>
 
-    <select id="selectActiveByBusinessCode" resultMap="GradeActivityResult">
-        SELECT <include refid="Base_Column_List"/> FROM pw_grade_activity
-        WHERE business_code = #{businessCode}
-          AND status = 1
-          AND (start_time IS NULL OR start_time &lt;= NOW())
-          AND (end_time IS NULL OR end_time &gt; NOW())
-        ORDER BY id ASC
-        LIMIT 1
-    </select>
-
     <select id="selectActiveByBusinessCodeAndGradeCode" resultMap="GradeActivityResult">
         SELECT <include refid="Base_Column_List"/> FROM pw_grade_activity
         WHERE business_code = #{businessCode}
