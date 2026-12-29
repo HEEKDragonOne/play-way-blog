@@ -28,7 +28,6 @@
           AND (start_time IS NULL OR start_time &lt;= NOW())
           AND (end_time IS NULL OR end_time &gt; NOW())
         ORDER BY id ASC
-        LIMIT 1
     </select>
 
     <select id="selectByBusinessCodeAndRelationCode" resultMap="RelationActivityResult">
@@ -36,7 +35,6 @@
         WHERE business_code = #{businessCode}
           AND relation_code = #{relationCode}
         ORDER BY id ASC
-        LIMIT 1
     </select>
 
     <select id="selectActivitiesByCondition" resultMap="RelationActivityResult">
