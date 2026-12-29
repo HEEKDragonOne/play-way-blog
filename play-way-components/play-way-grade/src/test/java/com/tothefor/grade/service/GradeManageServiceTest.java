@@ -136,7 +136,7 @@ class GradeManageServiceTest {
             GradeActivity exist = activity(7L, GRADE);
             when(gradeActivityMapper.selectById(7L)).thenReturn(exist);
             when(gradeActivityMapper.updateActivity(anyString(), anyString(), anyLong(),
-                    anyString(), nullable(LocalDateTime.class), nullable(LocalDateTime.class),
+                    anyString(), nullable(String.class), nullable(LocalDateTime.class), nullable(LocalDateTime.class),
                     anyInt(), any())).thenReturn(1);
 
             GradeActivityBO forged = new GradeActivityBO();
@@ -147,17 +147,22 @@ class GradeManageServiceTest {
             forged.setStatus(0);
             assertThrows(BizRuntimeException.class, () -> gradeService.updateActivity(forged));
             verify(gradeActivityMapper, never()).updateActivity(anyString(), anyString(), anyLong(),
-                    anyString(), any(), any(), anyInt(), any());
+                    anyString(), any(), any(), any(), anyInt(), any());
 
             GradeActivityBO bo = new GradeActivityBO();
             bo.setId(7L);
             bo.setActivityName("会员等级 V2");
+            bo.setDescription("# 会员等级介绍");
             bo.setStatus(0);
 
             int updated = gradeService.updateActivity(bo);
 
             verify(gradeActivityMapper).updateActivity(eq(BIZ), eq(GRADE), eq(7L),
-                    eq("会员等级 V2"), isNull(), isNull(), eq(0), any());
+                    eq("会员等级 V2"), eq("# 会员等级介绍"), isNull(), isNull(), eq(0), any());
+            bo.setDescription(null);
+            gradeService.updateActivity(bo);
+            verify(gradeActivityMapper).updateActivity(eq(BIZ), eq(GRADE), eq(7L),
+                    eq("会员等级 V2"), isNull(), isNull(), isNull(), eq(0), any());
             assertEquals(1, updated);
             assertEquals(BIZ, exist.getBusinessCode());
             assertEquals(GRADE, exist.getGradeCode());

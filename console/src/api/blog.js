@@ -373,6 +373,17 @@ export const blogApi = {
   deleteGradeLevel: (levelId) => request(`/marketing/grades/levels/${levelId}`, { method: 'DELETE' }),
   searchAwardPools: (keyword, limit = 10) => request(`/marketing/grades/award-pools${buildQuery({ keyword, limit })}`),
 
+  // 营销 - 关联组件配置（业务编码由后端统一绑定当前项目，组件编码自动生成）
+  listRelations: (params) => request(`/marketing/relations/list${buildQuery(params)}`),
+  getRelation: (activityId) => request(`/marketing/relations/${activityId}`),
+  createRelation: (data) => request('/marketing/relations', { method: 'POST', ...jsonBody(data) }),
+  updateRelation: (data) => request('/marketing/relations', { method: 'PUT', ...jsonBody(data) }),
+  setRelationStatus: (activityId, status) => request(`/marketing/relations/${activityId}/status/${status}`, { method: 'PUT' }),
+  deleteRelation: (activityId) => request(`/marketing/relations/${activityId}`, { method: 'DELETE' }),
+  listRelationRecords: (activityId, userId) => request(`/marketing/relations/${activityId}/relations${buildQuery({ userId })}`),
+  deleteRelationRecord: (activityId, userId, targetUserId) =>
+    request(`/marketing/relations/${activityId}/relations${buildQuery({ userId, targetUserId })}`, { method: 'DELETE' }),
+
   // 营销 - 发奖记录管理（业务编码由后端统一绑定当前项目）
   listAwardRecords: (params) => request(`/marketing/award-records/list${buildQuery(params)}`),
   getAwardRecord: (recordId) => request(`/marketing/award-records/${recordId}`),

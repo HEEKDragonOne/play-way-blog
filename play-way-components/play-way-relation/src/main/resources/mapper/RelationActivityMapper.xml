@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.relation.mapper.RelationActivityMapper">
+
+    <resultMap id="RelationActivityResult" type="com.tothefor.relation.entity.RelationActivity">
+        <id column="id" property="id"/>
+        <result column="business_code" property="businessCode"/>
+        <result column="relation_code" property="relationCode"/>
+        <result column="activity_name" property="activityName"/>
+        <result column="description" property="description"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, business_code, relation_code, activity_name, description, start_time, end_time, status, create_time, update_time
+    </sql>
+
+    <select id="selectActiveByBusinessCodeAndRelationCode" resultMap="RelationActivityResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_relation_activity
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+          AND status = 1
+          AND (start_time IS NULL OR start_time &lt;= NOW())
+          AND (end_time IS NULL OR end_time &gt; NOW())
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectByBusinessCodeAndRelationCode" resultMap="RelationActivityResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_relation_activity
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+        ORDER BY id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectActivitiesByCondition" resultMap="RelationActivityResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_relation_activity
+        WHERE business_code = #{businessCode}
+        <if test="keyword != null and keyword != ''">
+            AND (activity_name ILIKE CONCAT('%', #{keyword}, '%')
+                 OR relation_code ILIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY id DESC
+    </select>
+
+    <update id="updateActivity">
+        UPDATE pw_relation_activity
+        SET activity_name = #{activityName},
+            description = #{description},
+            start_time = #{startTime},
+            end_time = #{endTime},
+            status = #{status},
+            update_time = #{now}
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+          AND id = #{activityId}
+    </update>
+
+    <delete id="deleteActivity">
+        DELETE FROM pw_relation_activity
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+          AND id = #{activityId}
+    </delete>
+
+</mapper>

@@ -466,9 +466,9 @@ public class GradeServiceImpl implements GradeService {
         GradeActivity exist = getActivityEntityById(bo.getId());
         checkBusinessCode(exist.getBusinessCode(), bo.getBusinessCode());
 
-        // 显式写入起止时间（含两端或单端 null），避免 updateById 忽略 null 导致清空失效
+        // 显式写入介绍与起止时间（含 null），避免 updateById 忽略 null 导致清空失效
         return gradeActivityMapper.updateActivity(exist.getBusinessCode(), exist.getGradeCode(), exist.getId(),
-                bo.getActivityName().trim(), bo.getStartTime(), bo.getEndTime(),
+                bo.getActivityName().trim(), bo.getDescription(), bo.getStartTime(), bo.getEndTime(),
                 Objects.nonNull(bo.getStatus()) ? bo.getStatus() : exist.getStatus(),
                 LocalDateTime.now());
     }

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tothefor.relation.mapper.RelationMapper">
+
+    <resultMap id="RelationResult" type="com.tothefor.relation.entity.Relation">
+        <id column="id" property="id"/>
+        <result column="business_code" property="businessCode"/>
+        <result column="relation_code" property="relationCode"/>
+        <result column="user_id" property="userId"/>
+        <result column="target_user_id" property="targetUserId"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, business_code, relation_code, user_id, target_user_id, status, remark, create_time, update_time
+    </sql>
+
+    <select id="selectPair" resultMap="RelationResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_relation
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+          AND user_id = #{userId}
+          AND target_user_id = #{targetUserId}
+        LIMIT 1
+    </select>
+
+    <select id="existsPair" resultType="int">
+        SELECT 1 FROM pw_relation
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+          AND user_id = #{userId}
+          AND target_user_id = #{targetUserId}
+          AND status = 1
+        LIMIT 1
+    </select>
+
+    <select id="selectByUser" resultMap="RelationResult">
+        SELECT <include refid="Base_Column_List"/> FROM pw_relation
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+        <if test="userId != null and userId != ''">
+          AND (user_id = #{userId} OR target_user_id = #{userId})
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY id DESC
+    </select>
+
+    <delete id="deletePair">
+        DELETE FROM pw_relation
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+          AND user_id = #{userId}
+          AND target_user_id = #{targetUserId}
+    </delete>
+
+    <delete id="deleteByRelationCode">
+        DELETE FROM pw_relation
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+    </delete>
+
+</mapper>

@@ -8,6 +8,7 @@
         <result column="business_code" property="businessCode"/>
         <result column="grade_code" property="gradeCode"/>
         <result column="activity_name" property="activityName"/>
+        <result column="description" property="description"/>
         <result column="start_time" property="startTime"/>
         <result column="end_time" property="endTime"/>
         <result column="status" property="status"/>
@@ -16,7 +17,7 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, business_code, grade_code, activity_name, start_time, end_time, status, create_time, update_time
+        id, business_code, grade_code, activity_name, description, start_time, end_time, status, create_time, update_time
     </sql>
 
     <!-- 组件定位条件：业务编码 + 等级组件编码（兼容历史 grade_code 为 NULL 的数据） -->
@@ -76,6 +77,7 @@
     <update id="updateActivity">
         UPDATE pw_grade_activity
         SET activity_name = #{activityName},
+            description = #{description},
             start_time = #{startTime},
             end_time = #{endTime},
             status = #{status},

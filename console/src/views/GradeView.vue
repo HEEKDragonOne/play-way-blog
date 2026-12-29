@@ -1,5 +1,7 @@
 <script setup>
 import { computed, h, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { MdEditor } from 'md-editor-v3'
+import 'md-editor-v3/lib/style.css'
 import {
   NButton,
   NCard,
@@ -22,8 +24,10 @@ import {
 } from 'naive-ui'
 import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5'
 import PageHeader from '@/components/PageHeader.vue'
+import { useAppStore } from '@/stores/app'
 import { blogApi } from '@/api/blog'
 
+const app = useAppStore()
 const dialog = useDialog()
 const message = useMessage()
 
@@ -84,11 +88,11 @@ function handleSearch() {
 /* ==================== 等级组件新建 / 编辑 ==================== */
 const activityModalVisible = ref(false)
 const activitySaving = ref(false)
-const activityEditing = reactive({ id: null, businessCode: null, activityName: '', timeRange: null, status: 1 })
+const activityEditing = reactive({ id: null, businessCode: null, activityName: '', description: '', timeRange: null, status: 1 })
 const isActivityEdit = computed(() => Boolean(activityEditing.id))
 
 function resetActivityForm() {
-  Object.assign(activityEditing, { id: null, businessCode: null, activityName: '', timeRange: null, status: 1 })
+  Object.assign(activityEditing, { id: null, businessCode: null, activityName: '', description: '', timeRange: null, status: 1 })
 }
 
 function openCreateActivity() {
@@ -103,6 +107,7 @@ function openEditActivity(row) {
     id: row.id,
     businessCode: row.businessCode || null,
     activityName: row.activityName || '',
+    description: row.description || '',
     timeRange: startTime || endTime ? [startTime, endTime] : null,
     status: row.status ?? 1,
   })
@@ -122,6 +127,7 @@ async function saveActivity() {
   const payload = {
     businessCode: activityEditing.businessCode,
     activityName: activityEditing.activityName.trim(),
+    description: activityEditing.description?.trim() || null,
     startTime: fromDateTime(startTime),
     endTime: fromDateTime(endTime),
     status: activityEditing.status,
@@ -195,6 +201,11 @@ const activityColumns = [
       h('div', { style: 'font-weight:600;' }, cellText(row.activityName || '-', 220)),
       h('code', { style: 'font-size:12px;color:var(--text-3);' }, row.gradeCode),
     ]),
+  },
+  {
+    title: '活动介绍',
+    key: 'description',
+    render: (row) => cellText(row.description, 220),
   },
   {
     title: '有效期',
@@ -562,7 +573,7 @@ onMounted(loadData)
       v-model:show="activityModalVisible"
       preset="card"
       :title="isActivityEdit ? '编辑等级组件' : '新建等级组件'"
-      style="width: min(560px, 94vw)"
+      style="width: min(780px, 94vw)"
       :bordered="false"
     >
       <n-form label-placement="top">
@@ -581,6 +592,17 @@ onMounted(loadData)
         </div>
         <n-form-item label="状态">
           <n-switch v-model:value="activityEditing.status" :checked-value="1" :unchecked-value="0" />
+        </n-form-item>
+        <n-form-item label="活动介绍（Markdown）">
+          <MdEditor
+            v-model="activityEditing.description"
+            :theme="app.dark ? 'dark' : 'light'"
+            language="zh-CN"
+            preview-theme="github"
+            code-theme="atom"
+            :toolbars-exclude="['github', 'save', 'previewOnly']"
+            style="height: 340px"
+          />
         </n-form-item>
       </n-form>
       <template #footer>

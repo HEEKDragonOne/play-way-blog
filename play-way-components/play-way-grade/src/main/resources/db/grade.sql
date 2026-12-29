@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS pw_grade_activity (
     business_code  VARCHAR(64)  NOT NULL,
     grade_code     VARCHAR(64)  DEFAULT NULL,
     activity_name  VARCHAR(128) DEFAULT NULL,
+    description    TEXT         DEFAULT NULL,
     start_time     TIMESTAMP    DEFAULT NULL,
     end_time       TIMESTAMP    DEFAULT NULL,
     status         SMALLINT     NOT NULL DEFAULT 1,
@@ -25,6 +26,7 @@ COMMENT ON COLUMN pw_grade_activity.id IS '主键ID';
 COMMENT ON COLUMN pw_grade_activity.business_code IS '业务编码';
 COMMENT ON COLUMN pw_grade_activity.grade_code IS '等级组件编码（与业务编码共同定位等级组件）';
 COMMENT ON COLUMN pw_grade_activity.activity_name IS '活动名称';
+COMMENT ON COLUMN pw_grade_activity.description IS '活动介绍（Markdown 源码）';
 COMMENT ON COLUMN pw_grade_activity.start_time IS '活动开始时间';
 COMMENT ON COLUMN pw_grade_activity.end_time IS '活动截止时间';
 COMMENT ON COLUMN pw_grade_activity.status IS '状态：1-启用，0-禁用';
@@ -83,7 +85,7 @@ COMMENT ON COLUMN pw_grade_user.total_score IS '累计经验值';
 COMMENT ON COLUMN pw_grade_user.last_score_time IS '最近一次提交经验值时间';
 
 -- 初始配置数据：用户等级组件活动
-INSERT INTO pw_grade_activity (id, business_code, grade_code, activity_name, start_time, end_time, status, create_time, update_time) VALUES (3, 'tothefor', 'LAC25B671', '用户等级组件', NULL, NULL, 1, '2026-12-28 13:19:42.247545', '2026-12-28 13:19:42.247545') ON CONFLICT DO NOTHING;
+INSERT INTO pw_grade_activity (id, business_code, grade_code, activity_name, description, start_time, end_time, status, create_time, update_time) VALUES (3, 'tothefor', 'LAC25B671', '用户等级组件', NULL, NULL, NULL, 1, '2026-12-28 13:19:42.247545', '2026-12-28 13:19:42.247545') ON CONFLICT DO NOTHING;
 
 -- 用户等级组件 100 级默认等级配置（按组件编码关联启用活动，幂等可重复执行）
 -- 经验门槛：S(n) = 50 * (n - 1) * n，第 n 级升第 n+1 级需 100 * n 经验，满级累计 495000

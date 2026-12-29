@@ -27,11 +27,12 @@ public interface GradeActivityMapper extends BaseMapper<GradeActivity> {
     GradeActivity selectByBusinessCodeAndGradeCode(@Param("businessCode") String businessCode,
                                                    @Param("gradeCode") String gradeCode);
 
-    /** 按业务编码 + 组件编码 + 活动主键更新活动配置，显式置空起止时间 */
+    /** 按业务编码 + 组件编码 + 活动主键更新活动配置，显式置空介绍与起止时间 */
     int updateActivity(@Param("businessCode") String businessCode,
                        @Param("gradeCode") String gradeCode,
                        @Param("activityId") Long activityId,
                        @Param("activityName") String activityName,
+                       @Param("description") String description,
                        @Param("startTime") LocalDateTime startTime,
                        @Param("endTime") LocalDateTime endTime,
                        @Param("status") Integer status,

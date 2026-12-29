@@ -26,6 +26,9 @@ public class GradeActivityVO implements Serializable {
     /** 活动名称 */
     private String activityName;
 
+    /** 活动介绍（Markdown 源码） */
+    private String description;
+
     /** 活动开始时间 */
     private LocalDateTime startTime;
 

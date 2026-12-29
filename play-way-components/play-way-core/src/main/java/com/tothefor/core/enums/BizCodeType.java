@@ -22,7 +22,10 @@ public enum BizCodeType {
     AWARD_RULE("R", "奖池规则编码"),
 
     /** 发奖记录编码 */
-    AWARD_RECORD("T", "发奖记录编码");
+    AWARD_RECORD("T", "发奖记录编码"),
+
+    /** 关联组件编码 */
+    RELATION("C", "关联组件编码");
 
     /** 编码前缀，用于区分场景 */
     private final String prefix;

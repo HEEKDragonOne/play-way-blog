@@ -32,6 +32,10 @@ public class GradeActivity implements Serializable {
     @TableField("activity_name")
     private String activityName;
 
+    /** 活动介绍（Markdown 源码） */
+    @TableField("description")
+    private String description;
+
     /** 活动开始时间 */
     @TableField("start_time")
     private LocalDateTime startTime;

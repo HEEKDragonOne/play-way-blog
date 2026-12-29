@@ -27,6 +27,7 @@
         <module>play-way-jev</module>
         <module>play-way-sensitive</module>
         <module>play-way-transaction</module>
+        <module>play-way-relation</module>
         <module>play-way-all</module>
     </modules>
 

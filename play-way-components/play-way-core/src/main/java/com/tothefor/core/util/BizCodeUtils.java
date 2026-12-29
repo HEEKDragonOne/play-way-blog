@@ -119,6 +119,15 @@ public final class BizCodeUtils {
     }
 
     /**
+     * 生成关联组件编码（C 前缀，十六进制）
+     *
+     * @return 关联组件编码
+     */
+    public static String relationCode() {
+        return generate(BizCodeType.RELATION);
+    }
+
+    /**
      * 根据编码前缀识别所属场景
      *
      * @param code 业务编码
