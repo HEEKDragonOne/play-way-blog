@@ -1,6 +1,13 @@
 /** 前台 RSA 公钥加密签名工具，与后端 @ApiSignature 对齐 */
 
 const PUBLIC_KEY_PATH = '/api/blog/auth/public-key'
+const BEARER_PREFIX = 'Bearer '
+
+/** 统一 Sa-Token 鉴权头值，避免重复拼接前缀 */
+export function withBearer(token) {
+  if (!token) return ''
+  return token.startsWith(BEARER_PREFIX) ? token : `${BEARER_PREFIX}${token}`
+}
 
 let cachedPublicKey = ''
 let cachedToken = ''
@@ -10,7 +17,7 @@ async function loadPublicKey(token) {
   if (!token) throw new Error('请先登录')
   if (cachedToken === token && cachedPublicKey) return cachedPublicKey
   const response = await fetch(PUBLIC_KEY_PATH, {
-    headers: { Accept: 'application/json', Authorization: token },
+    headers: { Accept: 'application/json', Authorization: withBearer(token) },
   })
   const result = response.ok ? await response.json() : null
   if (!response.ok || result?.code !== 200 || !result?.data) {

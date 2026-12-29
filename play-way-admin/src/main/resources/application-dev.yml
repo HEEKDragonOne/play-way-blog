@@ -162,12 +162,13 @@ sa-token:
   timeout: 2592000              # token 有效期（秒），30 天
   active-timeout: 1800          # 无操作自动续期前有效期（秒）
   is-concurrent: true
-  is-share: true
-  token-style: uuid
+  is-share: false               # JWT Simple 模式下恒为 false（每次登录生成独立 token）
   is-read-cookie: false         # 关闭 cookie 鉴权，从根源杜绝 CSRF
   is-read-header: true
-  # jwt秘钥
-  jwt-secret-key: abcdefghijklmnopqrstuvwxyz
+  # token前缀
+  token-prefix: "Bearer"
+  # jwt秘钥（生产环境通过 SA_TOKEN_JWT_SECRET_KEY 注入）
+  jwt-secret-key: ${SA_TOKEN_JWT_SECRET_KEY:playway_jwt_secret_key_2026_tothefor}
 
 # 后台登录验证码（play-way-captcha 模块）
 captcha:

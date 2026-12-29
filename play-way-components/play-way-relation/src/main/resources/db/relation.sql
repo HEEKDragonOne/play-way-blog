@@ -63,3 +63,20 @@ COMMENT ON COLUMN pw_relation.status IS '状态：1-有效，0-已解除';
 COMMENT ON COLUMN pw_relation.remark IS '备注（如好友备注名）';
 COMMENT ON COLUMN pw_relation.create_time IS '创建时间';
 COMMENT ON COLUMN pw_relation.update_time IS '更新时间';
+
+-- 初始配置数据：前台用户关注组件（幂等，按业务编码 + 组件编码去重）
+INSERT INTO pw_relation_activity (id, business_code, relation_code, activity_name, description, start_time, end_time, status, create_time, update_time) VALUES (1, 'tothefor', 'CFEABFBDF', '用户关注组件', NULL, NULL, NULL, 1, '2026-12-29 10:12:14.901017', '2026-12-29 10:12:14.901017') ON CONFLICT DO NOTHING;
+
+-- 同步 IDENTITY 序列到当前最大 id（显式插入 id 后推进序列）
+DO $$
+DECLARE
+    t text;
+    seq text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['pw_relation_activity','pw_relation'] LOOP
+        seq := pg_get_serial_sequence(t, 'id');
+        IF seq IS NOT NULL THEN
+            EXECUTE format('SELECT setval(%L, COALESCE((SELECT MAX(id) FROM %I), 1))', seq, t);
+        END IF;
+    END LOOP;
+END $$;

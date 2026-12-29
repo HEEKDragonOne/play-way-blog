@@ -8,6 +8,13 @@
 const BASE_PATH = '/api/admin'
 const STORAGE_PATH = '/api/storage'
 const REQUEST_TIMEOUT_MS = 15000
+const BEARER_PREFIX = 'Bearer '
+
+/** 统一 Sa-Token 鉴权头值，避免重复拼接前缀 */
+function withBearer(token) {
+  if (!token) return ''
+  return token.startsWith(BEARER_PREFIX) ? token : `${BEARER_PREFIX}${token}`
+}
 
 /** 图片访问前缀：与后端 playway.storage.public-url-prefix / nginx /files/ 反代一致 */
 const IMAGE_URL_PREFIX = '/files/'
@@ -45,7 +52,7 @@ export async function uploadImage(file) {
     const response = await fetch(`${STORAGE_PATH}/upload`, {
       method: 'POST',
       body: form,
-      headers: token ? { Authorization: token } : {},
+      headers: token ? { Authorization: withBearer(token) } : {},
       signal: controller.signal,
     })
     const text = await response.text()
@@ -135,7 +142,7 @@ async function doRequest(path, options = {}) {
       ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: token } : {}),
+        ...(token ? { Authorization: withBearer(token) } : {}),
         ...(options.headers || {}),
       },
       signal: controller.signal,
@@ -178,7 +185,7 @@ async function uploadFile(path, file, fields = {}) {
     const response = await fetch(`${BASE_PATH}${path}`, {
       method: 'POST',
       body: form,
-      headers: token ? { Authorization: token } : {},
+      headers: token ? { Authorization: withBearer(token) } : {},
       signal: controller.signal,
     })
     const text = await response.text()
@@ -308,7 +315,7 @@ export const blogApi = {
   downloadCabinetFile: async (id, title) => {
     const token = readToken()
     const response = await fetch(`${BASE_PATH}/cabinet/${id}/download`, {
-      headers: token ? { Authorization: token } : {},
+      headers: token ? { Authorization: withBearer(token) } : {},
     })
     if (!response.ok) {
       if (response.status === 401) handleUnauthorized()

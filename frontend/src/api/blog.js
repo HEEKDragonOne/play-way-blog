@@ -1,6 +1,6 @@
 /** 博客前台公开 API 层 */
 
-import { buildSignatureHeaders, clearSignaturePublicKey } from '@/utils/apiSignature'
+import { buildSignatureHeaders, clearSignaturePublicKey, withBearer } from '@/utils/apiSignature'
 
 const BASE_PATH = '/api/blog'
 const REQUEST_TIMEOUT_MS = 15000
@@ -27,7 +27,7 @@ export function clearPortalToken() {
 /** 前台带登录态请求的鉴权头 */
 function authHeaders() {
   const token = getPortalToken()
-  return token ? { Authorization: token } : {}
+  return token ? { Authorization: withBearer(token) } : {}
 }
 
 /**
