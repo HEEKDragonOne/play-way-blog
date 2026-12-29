@@ -20,6 +20,9 @@ public final class CoreConstants {
     /** 等级经验值道具编码：抽中该道具时同步累加到用户等级经验 */
     public static final String GRADE_EXPERIENCE_GOODS_CODE = "G11C716F8";
 
+    /** 前台用户关注组件编码：与库内启用关联组件对应，重命名活动不影响定位 */
+    public static final String FOLLOW_RELATION_CODE = "CFEABFBDF";
+
     /**
      * 创建组件时空值兜底：前端已传业务编码则原样使用，否则回填默认编码
      *

@@ -266,6 +266,34 @@ export const blogApi = {
     })
   },
 
+  /** 用户公开资料（头像、昵称） */
+  getUserProfile(userId) {
+    return request(`${BASE_PATH}/users/${encodeURIComponent(userId)}/profile`)
+  },
+
+  /** 关注统计：粉丝数、关注数与当前用户是否已关注 */
+  getFollowProfile(userId) {
+    return request(`${BASE_PATH}/marketing/follow/profile${toQuery({ userId })}`, {
+      headers: authHeaders(),
+    })
+  },
+
+  /** 关注指定用户 */
+  followUser(targetUserId) {
+    return request(`${BASE_PATH}/marketing/follow/${encodeURIComponent(targetUserId)}`, {
+      method: 'POST',
+      headers: authHeaders(),
+    })
+  },
+
+  /** 取消关注指定用户 */
+  unfollowUser(targetUserId) {
+    return request(`${BASE_PATH}/marketing/follow/${encodeURIComponent(targetUserId)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    })
+  },
+
   /** 退出登录 */
   portalLogout() {
     return request(`${BASE_PATH}/auth/logout`, {

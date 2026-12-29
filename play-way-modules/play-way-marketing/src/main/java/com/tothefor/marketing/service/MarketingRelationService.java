@@ -1,8 +1,8 @@
 package com.tothefor.marketing.service;
 
+import com.tothefor.marketing.vo.MarketingRelationVO;
 import com.tothefor.relation.bo.RelationActivityBO;
 import com.tothefor.relation.vo.RelationActivityVO;
-import com.tothefor.relation.vo.RelationVO;
 
 import java.util.List;
 
@@ -27,8 +27,8 @@ public interface MarketingRelationService {
     /** 删除当前项目下的关联组件，并级联清理其下关系记录 */
     boolean deleteActivity(Long activityId);
 
-    /** 查询关联组件下的用户关联关系，userId 为空查全部 */
-    List<RelationVO> listRelations(Long activityId, String userId);
+    /** 查询关联组件下的用户关联关系（含双方昵称），userId 为空查全部 */
+    List<MarketingRelationVO> listRelations(Long activityId, String userId);
 
     /** 解除指定用户对在当前项目关联组件下的关系 */
     int deleteRelation(Long activityId, String userId, String targetUserId);

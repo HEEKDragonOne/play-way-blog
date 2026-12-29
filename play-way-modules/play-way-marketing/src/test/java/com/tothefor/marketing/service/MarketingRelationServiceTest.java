@@ -2,10 +2,12 @@ package com.tothefor.marketing.service;
 
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.constant.CoreConstants;
+import com.tothefor.core.service.UserNicknameProvider;
 import com.tothefor.marketing.service.impl.MarketingRelationServiceImpl;
 import com.tothefor.relation.api.RelationApi;
 import com.tothefor.relation.bo.RelationActivityBO;
 import com.tothefor.relation.vo.RelationActivityVO;
+import com.tothefor.relation.vo.RelationVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,8 +16,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,6 +31,10 @@ class MarketingRelationServiceTest {
 
     @Mock
     private RelationApi relationApi;
+    @Mock
+    private ObjectProvider<UserNicknameProvider> nicknameProviderProvider;
+    @Mock
+    private UserNicknameProvider nicknameProvider;
 
     @InjectMocks
     private MarketingRelationServiceImpl marketingRelationService;
@@ -125,5 +133,25 @@ class MarketingRelationServiceTest {
 
         assertTrue(marketingRelationService.listRelations(1L, "u1").isEmpty());
         assertEquals(1, marketingRelationService.deleteRelation(1L, "u1", "u2"));
+    }
+
+    @Test
+    @DisplayName("查询关联关系时按双方用户 ID 批量补充昵称")
+    void listRelationsFillsNicknames() {
+        RelationVO relation = new RelationVO();
+        relation.setId(10L);
+        relation.setUserId("u1");
+        relation.setTargetUserId("u2");
+        when(relationApi.getActivityById(1L)).thenReturn(activityVO(BIZ));
+        when(relationApi.listRelations(BIZ, RELATION, null)).thenReturn(List.of(relation));
+        when(nicknameProviderProvider.getIfAvailable()).thenReturn(nicknameProvider);
+        when(nicknameProvider.findNicknames(any())).thenReturn(Map.of("u1", "小明", "u2", "小红"));
+
+        var list = marketingRelationService.listRelations(1L, null);
+        assertEquals(1, list.size());
+        assertEquals("u1", list.get(0).getUserId());
+        assertEquals("小明", list.get(0).getUserNickname());
+        assertEquals("u2", list.get(0).getTargetUserId());
+        assertEquals("小红", list.get(0).getTargetUserNickname());
     }
 }

@@ -11,6 +11,7 @@ import {
   NDrawerContent,
   NForm,
   NFormItem,
+  NIcon,
   NInput,
   NModal,
   NSelect,
@@ -20,7 +21,7 @@ import {
   useDialog,
   useMessage,
 } from 'naive-ui'
-import { AddOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5'
+import { AddOutline, CopyOutline, RefreshOutline, SearchOutline } from '@vicons/ionicons5'
 import PageHeader from '@/components/PageHeader.vue'
 import { useAppStore } from '@/stores/app'
 import { blogApi } from '@/api/blog'
@@ -215,10 +216,39 @@ function openRecords(row) {
   loadRecords()
 }
 
+async function copyUserId(id) {
+  if (!id) return
+  try {
+    await navigator.clipboard.writeText(String(id))
+    message.success('用户 ID 已复制')
+  } catch {
+    message.warning('复制失败，请手动选择复制')
+  }
+}
+
+/** 关系列表用户列：昵称与可复制的业务 ID 并排展示 */
+function userCell(nickname, id) {
+  const text = id || '-'
+  return h('div', { class: 'relation-user-cell' }, [
+    h('span', { class: 'relation-user-name', title: nickname || text }, nickname || '未知用户'),
+    id
+      ? h('div', { class: 'relation-user-id' }, [
+          h('code', { title: text }, text),
+          h(NButton, {
+            size: 'tiny',
+            quaternary: true,
+            title: '复制用户 ID',
+            onClick: () => copyUserId(id),
+          }, { icon: () => h(NIcon, { component: CopyOutline }) }),
+        ])
+      : null,
+  ])
+}
+
 function confirmDeleteRecord(row) {
   dialog.warning({
     title: '解除关联关系',
-    content: `确定解除「${row.userId}」与「${row.targetUserId}」的关联关系吗？`,
+    content: `确定解除「${row.userNickname || row.userId}」与「${row.targetUserNickname || row.targetUserId}」的关联关系吗？`,
     positiveText: '解除',
     negativeText: '取消',
     onPositiveClick: async () => {
@@ -235,14 +265,14 @@ function confirmDeleteRecord(row) {
 
 const recordColumns = [
   {
-    title: '发起方用户 ID',
+    title: '发起方用户',
     key: 'userId',
-    render: (row) => cellText(row.userId || '-', 180),
+    render: (row) => userCell(row.userNickname, row.userId),
   },
   {
-    title: '目标用户 ID',
+    title: '目标用户',
     key: 'targetUserId',
-    render: (row) => cellText(row.targetUserId || '-', 180),
+    render: (row) => userCell(row.targetUserNickname, row.targetUserId),
   },
   {
     title: '备注',
@@ -462,6 +492,33 @@ onMounted(loadData)
   font-size: 13px;
   color: var(--text-3);
   margin-right: auto;
+}
+
+.relation-user-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.relation-user-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.relation-user-id {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--text-3);
+}
+
+.relation-user-id code {
+  font-size: 12px;
+  cursor: text;
+  user-select: all;
 }
 
 .modal-footer {

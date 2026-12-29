@@ -15,6 +15,11 @@
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
+    <resultMap id="RelationCountResult" type="com.tothefor.relation.vo.RelationCountVO">
+        <result column="source_count" property="sourceCount"/>
+        <result column="target_count" property="targetCount"/>
+    </resultMap>
+
     <sql id="Base_Column_List">
         id, business_code, relation_code, user_id, target_user_id, status, remark, create_time, update_time
     </sql>
@@ -29,13 +34,12 @@
     </select>
 
     <select id="existsPair" resultType="int">
-        SELECT 1 FROM pw_relation
+        SELECT COUNT(1) FROM pw_relation
         WHERE business_code = #{businessCode}
           AND relation_code = #{relationCode}
           AND user_id = #{userId}
           AND target_user_id = #{targetUserId}
           AND status = 1
-        LIMIT 1
     </select>
 
     <select id="selectByUser" resultMap="RelationResult">
@@ -64,5 +68,16 @@
         WHERE business_code = #{businessCode}
           AND relation_code = #{relationCode}
     </delete>
+
+    <select id="countByUser" resultMap="RelationCountResult">
+        SELECT
+            COUNT(*) FILTER (WHERE user_id = #{userId}) AS source_count,
+            COUNT(*) FILTER (WHERE target_user_id = #{userId}) AS target_count
+        FROM pw_relation
+        WHERE business_code = #{businessCode}
+          AND relation_code = #{relationCode}
+          AND status = 1
+          AND (user_id = #{userId} OR target_user_id = #{userId})
+    </select>
 
 </mapper>

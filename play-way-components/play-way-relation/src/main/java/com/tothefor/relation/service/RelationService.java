@@ -3,6 +3,7 @@ package com.tothefor.relation.service;
 import com.tothefor.relation.bo.RelationActivityBO;
 import com.tothefor.relation.bo.RelationBO;
 import com.tothefor.relation.vo.RelationActivityVO;
+import com.tothefor.relation.vo.RelationCountVO;
 import com.tothefor.relation.vo.RelationVO;
 
 import java.util.List;
@@ -42,4 +43,7 @@ public interface RelationService {
 
     /** 查询有效关联记录（userId 为空查组件全部，非空含其作为目标用户的记录） */
     List<RelationVO> listRelations(String businessCode, String relationCode, String userId);
+
+    /** 统计用户作为发起方与目标方的有效关联数 */
+    RelationCountVO countByUser(String businessCode, String relationCode, String userId);
 }

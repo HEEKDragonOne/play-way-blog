@@ -14,6 +14,7 @@ import com.tothefor.relation.mapper.RelationActivityMapper;
 import com.tothefor.relation.mapper.RelationMapper;
 import com.tothefor.relation.service.RelationService;
 import com.tothefor.relation.vo.RelationActivityVO;
+import com.tothefor.relation.vo.RelationCountVO;
 import com.tothefor.relation.vo.RelationVO;
 import com.tothefor.transaction.api.TransactionApi;
 import lombok.RequiredArgsConstructor;
@@ -173,6 +174,16 @@ public class RelationServiceImpl implements RelationService {
         String safeUserId = StringUtils.hasText(userId) ? userId.trim() : null;
         return MapstructUtils.convert(relationMapper.selectByUser(
                 businessCode.trim(), relationCode.trim(), safeUserId, 1), RelationVO.class);
+    }
+
+    @Override
+    public RelationCountVO countByUser(String businessCode, String relationCode, String userId) {
+        Condition.checkNotBlank(businessCode, BizErrors.E23000008);
+        Condition.checkNotBlank(relationCode, BizErrors.E23000003.errorCode(), "关联组件编码不能为空");
+        Condition.checkNotBlank(userId, BizErrors.E23000009);
+        RelationCountVO count = relationMapper.countByUser(
+                businessCode.trim(), relationCode.trim(), userId.trim());
+        return Objects.nonNull(count) ? count : new RelationCountVO();
     }
 
     private RelationActivity getActiveActivityEntity(String businessCode, String relationCode) {

@@ -7,6 +7,7 @@ import com.tothefor.blog.pojo.bo.SetPasswordBO;
 import com.tothefor.blog.pojo.entity.BlogUser;
 import com.tothefor.blog.pojo.vo.PortalConfigVO;
 import com.tothefor.blog.pojo.vo.PortalLoginVO;
+import com.tothefor.blog.pojo.vo.PortalUserProfileVO;
 import org.springframework.web.multipart.MultipartFile;
 
 /** 前台读者用户服务（与后台管理员共用 blog_user 表，通过 role 与 userType 区分） */
@@ -41,6 +42,9 @@ public interface PortalUserService {
 
     /** 前台公开配置（评论、注册开关） */
     PortalConfigVO config();
+
+    /** 按用户业务ID查询公开资料，用户不存在返回 null */
+    PortalUserProfileVO getUserProfile(String userId);
 
     /**
      * 上传并更新当前前台用户的头像。

@@ -2,9 +2,9 @@ package com.tothefor.marketing.controller.admin;
 
 import com.tothefor.core.annotation.RepeatSubmit;
 import com.tothefor.marketing.service.MarketingRelationService;
+import com.tothefor.marketing.vo.MarketingRelationVO;
 import com.tothefor.relation.bo.RelationActivityBO;
 import com.tothefor.relation.vo.RelationActivityVO;
-import com.tothefor.relation.vo.RelationVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -69,7 +69,7 @@ public class MarketingRelationController {
 
     /** 查询关联组件下的用户关联关系 */
     @GetMapping("/{activityId}/relations")
-    public List<RelationVO> listRelations(@PathVariable Long activityId,
+    public List<MarketingRelationVO> listRelations(@PathVariable Long activityId,
                                           @RequestParam(required = false) String userId) {
         return marketingRelationService.listRelations(activityId, userId);
     }

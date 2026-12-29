@@ -4,6 +4,7 @@ import com.tothefor.relation.bo.RelationActivityBO;
 import com.tothefor.relation.bo.RelationBO;
 import com.tothefor.relation.service.RelationService;
 import com.tothefor.relation.vo.RelationActivityVO;
+import com.tothefor.relation.vo.RelationCountVO;
 import com.tothefor.relation.vo.RelationVO;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -70,5 +71,10 @@ public class RelationApiImpl implements RelationApi {
     @Override
     public List<RelationVO> listRelations(String businessCode, String relationCode, String userId) {
         return relationService.listRelations(businessCode, relationCode, userId);
+    }
+
+    @Override
+    public RelationCountVO countByUser(String businessCode, String relationCode, String userId) {
+        return relationService.countByUser(businessCode, relationCode, userId);
     }
 }

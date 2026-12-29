@@ -133,6 +133,8 @@ playway:
       - /api/blog/pet-config
       - /api/blog/comments/**
       - /api/blog/cabinet/**
+      - /api/blog/users/*/profile
+      - /api/blog/marketing/follow/profile
     # 仅后台用户（SYS_USER）可访问的前缀（防止前台 token 越权）
     admin-prefixes:
       - /api/admin/

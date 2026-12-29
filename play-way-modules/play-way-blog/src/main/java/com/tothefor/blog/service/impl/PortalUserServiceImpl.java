@@ -24,12 +24,15 @@ import com.tothefor.blog.util.ImageReencoder;
 import com.tothefor.blog.util.NicknameGuard;
 import com.tothefor.blog.pojo.vo.PortalConfigVO;
 import com.tothefor.blog.pojo.vo.PortalLoginVO;
+import com.tothefor.blog.pojo.vo.PortalUserProfileVO;
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.BizRuntimeException;
 import com.tothefor.core.config.SecurityProperties;
 import com.tothefor.core.service.RedisService;
 import com.tothefor.core.util.AesUtils;
+import com.tothefor.core.util.Condition;
 import com.tothefor.core.util.IdWorker;
+import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.core.util.RsaKeyUtils;
 import com.tothefor.storage.service.StorageService;
 import com.tothefor.satoken.core.domain.LoginUser;
@@ -288,6 +291,23 @@ public class PortalUserServiceImpl extends ServiceImpl<BlogUserMapper, BlogUser>
         vo.setCabinetAnonymous(BlogSettingService.parseBoolean(
                 values.get(PortalConstants.KEY_CABINET_ANONYMOUS), false));
         return vo;
+    }
+
+    @Override
+    public PortalUserProfileVO getUserProfile(String userId) {
+        Condition.checkNotBlank(userId, BizErrors.E23000009);
+        long uid;
+        try {
+            uid = Long.parseLong(userId.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        BlogUser user = lambdaQuery()
+                .select(BlogUser::getLtUuid, BlogUser::getNickname, BlogUser::getAvatar)
+                .eq(BlogUser::getLtUuid, uid)
+                .last("LIMIT 1")
+                .one();
+        return MapstructUtils.convert(user, PortalUserProfileVO.class);
     }
 
     @Override

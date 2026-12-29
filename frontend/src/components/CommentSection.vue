@@ -9,7 +9,7 @@
     <div v-if="comments.length" class="comment-list">
       <div v-for="item in rootComments" :key="item.id" class="comment-thread">
         <div class="comment-item">
-          <div class="comment-avatar">
+          <div class="comment-avatar" :class="{ 'user-profile-trigger': item.userId }" @click="openProfile(item, $event)">
             <span class="comment-avatar-fallback">{{ (item.nickname || '匿').slice(0, 1).toUpperCase() }}</span>
             <img
               v-if="avatarSrc(item)"
@@ -21,7 +21,7 @@
           </div>
           <div class="comment-body">
             <div class="comment-meta">
-              <span class="comment-name">{{ item.nickname || '匿名' }}</span>
+              <span class="comment-name" :class="{ 'user-profile-trigger': item.userId }" @click="openProfile(item, $event)">{{ item.nickname || '匿名' }}</span>
               <span class="comment-time">{{ formatTime(item.createTime) }}</span>
             </div>
             <p class="comment-content">{{ item.content }}</p>
@@ -32,7 +32,7 @@
         <!-- 楼中楼 -->
         <div v-if="repliesOf(item.id).length" class="comment-children">
           <div v-for="child in repliesOf(item.id)" :key="child.id" class="comment-item">
-            <div class="comment-avatar comment-avatar-sm">
+            <div class="comment-avatar comment-avatar-sm" :class="{ 'user-profile-trigger': child.userId }" @click="openProfile(child, $event)">
               <span class="comment-avatar-fallback">{{ (child.nickname || '匿').slice(0, 1).toUpperCase() }}</span>
               <img
                 v-if="avatarSrc(child)"
@@ -44,7 +44,7 @@
             </div>
             <div class="comment-body">
               <div class="comment-meta">
-                <span class="comment-name">{{ child.nickname || '匿名' }}</span>
+                <span class="comment-name" :class="{ 'user-profile-trigger': child.userId }" @click="openProfile(child, $event)">{{ child.nickname || '匿名' }}</span>
                 <span v-if="replyTargetName(child)" class="comment-reply-to">回复 @{{ replyTargetName(child) }}</span>
                 <span class="comment-time">{{ formatTime(child.createTime) }}</span>
               </div>
@@ -135,6 +135,7 @@ import { useRoute } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import { blogApi, resolveImageUrl } from '@/api/blog'
 import { useAuthStore } from '@/stores/auth'
+import { useUiStore } from '@/stores/ui'
 
 // 表情分组：全部为 Unicode 字符，随正文一起提交，后端与 Laya 审核无需改动
 const emojiGroups = [
@@ -152,6 +153,7 @@ const props = defineProps({
 const route = useRoute()
 const message = useMessage()
 const auth = useAuthStore()
+const ui = useUiStore()
 const comments = ref([])
 const loading = ref(false)
 const submitting = ref(false)
@@ -227,6 +229,18 @@ function avatarSrc(item) {
 /** 头像图片加载失败（404/损坏）时隐藏图片，露出底层首字母占位 */
 function onAvatarError(e) {
   if (e && e.target) e.target.style.display = 'none'
+}
+
+/** 点击登录用户的头像或昵称查看资料；游客评论无 userId，不弹窗 */
+function openProfile(item, event) {
+  if (!item?.userId) return
+  const rect = event?.currentTarget?.getBoundingClientRect?.()
+  ui.openUserProfile({
+    userId: String(item.userId),
+    nickname: item.nickname,
+    avatar: item.avatar,
+    anchorRect: rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : null,
+  })
 }
 
 // 请求序号：切换文章时快速连续加载，只让最后一次请求的结果生效，避免旧文章评论覆盖新文章
@@ -397,6 +411,12 @@ onBeforeUnmount(() => {
 .comment-name {
   font-weight: 600;
   color: var(--post-heading-color);
+}
+.user-profile-trigger {
+  cursor: pointer;
+}
+.user-profile-trigger:hover {
+  color: var(--post-link-color);
 }
 .comment-reply-to {
   color: var(--post-link-color);

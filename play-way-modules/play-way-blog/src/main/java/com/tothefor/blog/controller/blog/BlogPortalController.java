@@ -9,6 +9,7 @@ import com.tothefor.blog.service.BlogLinkService;
 import com.tothefor.blog.service.BlogSettingService;
 import com.tothefor.blog.service.BlogStatsService;
 import com.tothefor.blog.service.PetConfigService;
+import com.tothefor.blog.service.PortalUserService;
 import com.tothefor.blog.service.SiteVisitService;
 import com.tothefor.blog.pojo.vo.ArticleVO;
 import com.tothefor.blog.pojo.vo.BlogStatsVO;
@@ -16,6 +17,7 @@ import com.tothefor.blog.pojo.vo.CategoryVO;
 import com.tothefor.blog.pojo.vo.LinkVO;
 import com.tothefor.blog.pojo.vo.PageVO;
 import com.tothefor.blog.pojo.vo.PetConfigVO;
+import com.tothefor.blog.pojo.vo.PortalUserProfileVO;
 import com.tothefor.blog.pojo.vo.SettingVO;
 import com.tothefor.blog.pojo.vo.TagVO;
 import com.tothefor.core.entity.PageResult;
@@ -54,6 +56,8 @@ public class BlogPortalController {
     private final BlogStatsService blogStatsService;
 
     private final SiteVisitService siteVisitService;
+
+    private final PortalUserService portalUserService;
 
     /**
      * 分页查询已发布文章。
@@ -187,5 +191,11 @@ public class BlogPortalController {
     @GetMapping("/pet-config")
     public PetConfigVO petConfig() {
         return petConfigService.getPublicConfig();
+    }
+
+    /** 查询用户公开资料（头像、昵称），用户不存在返回 null */
+    @GetMapping("/users/{userId}/profile")
+    public PortalUserProfileVO userProfile(@PathVariable String userId) {
+        return portalUserService.getUserProfile(userId);
     }
 }

@@ -47,6 +47,19 @@ class RelationMapperXmlTest {
                 String allSql = selectByUser.getBoundSql(blankUser).getSql().replaceAll("\\s+", " ").trim();
                 assertTrue(allSql.contains("WHERE") && !allSql.contains("user_id ="),
                         () -> "userId 为空时应查组件全部关系: " + allSql);
+                MappedStatement countByUser = configuration.getMappedStatements().stream()
+                        .filter(ms -> ms.getId().endsWith("countByUser"))
+                        .findFirst().orElseThrow();
+                String countSql = countByUser.getBoundSql(params()).getSql().replaceAll("\\s+", " ").trim();
+                assertTrue(countSql.contains("source_count") && countSql.contains("target_count")
+                        && countSql.contains("status = 1"),
+                        () -> "统计 SQL 应分别计算两个方向的有效关联数: " + countSql);
+                MappedStatement existsPair = configuration.getMappedStatements().stream()
+                        .filter(ms -> ms.getId().endsWith("existsPair"))
+                        .findFirst().orElseThrow();
+                String existsSql = existsPair.getBoundSql(params()).getSql().replaceAll("\\s+", " ").trim();
+                assertTrue(existsSql.matches("(?i).*SELECT\\s+COUNT\\s*\\(.*"),
+                        () -> "existsPair 应返回 COUNT 避免无记录时返回 null 导致 int 拆箱失败: " + existsSql);
             }
         }
     }

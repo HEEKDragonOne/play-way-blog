@@ -10,6 +10,7 @@ import com.tothefor.relation.mapper.RelationActivityMapper;
 import com.tothefor.relation.mapper.RelationMapper;
 import com.tothefor.relation.service.impl.RelationServiceImpl;
 import com.tothefor.relation.vo.RelationActivityVO;
+import com.tothefor.relation.vo.RelationCountVO;
 import com.tothefor.relation.vo.RelationVO;
 import com.tothefor.transaction.api.TransactionApi;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
@@ -187,6 +188,20 @@ class RelationServiceTest {
 
         when(relationMapper.selectByUser(BIZ, CODE, null, 1)).thenReturn(List.of(relation));
         assertEquals(1, service.listRelations(BIZ, CODE, "  ").size());
+    }
+
+    @Test
+    @DisplayName("统计用户发起与目标方向的关联数")
+    void countByUser() {
+        RelationCountVO count = new RelationCountVO();
+        count.setSourceCount(3);
+        count.setTargetCount(5);
+        when(relationMapper.countByUser(BIZ, CODE, "u1")).thenReturn(count);
+
+        RelationCountVO result = service.countByUser(BIZ, CODE, " u1 ");
+        assertEquals(3, result.getSourceCount());
+        assertEquals(5, result.getTargetCount());
+        assertThrows(BizRuntimeException.class, () -> service.countByUser(BIZ, CODE, ""));
     }
 
     @Test

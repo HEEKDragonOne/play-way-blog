@@ -4,9 +4,11 @@ import com.tothefor.blog.pojo.bo.CategorySaveBO;
 import com.tothefor.blog.pojo.entity.BlogCategory;
 import com.tothefor.blog.pojo.entity.BlogComment;
 import com.tothefor.blog.pojo.entity.BlogFileCabinet;
+import com.tothefor.blog.pojo.entity.BlogUser;
 import com.tothefor.blog.pojo.vo.CabinetVO;
 import com.tothefor.blog.pojo.vo.CategoryVO;
 import com.tothefor.blog.pojo.vo.CommentVO;
+import com.tothefor.blog.pojo.vo.PortalUserProfileVO;
 import com.tothefor.core.util.MapstructUtils;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,5 +74,19 @@ class AutoMapperConversionTest {
         assertEquals(entity.getExpireTime(), vo.getExpireTime());
         assertNull(vo.getExpired());
         assertNull(vo.getExhausted());
+    }
+
+    @Test
+    @DisplayName("用户实体转公开资料 VO，业务ID转字符串")
+    void testUserToProfileVo() {
+        BlogUser user = new BlogUser();
+        user.setLtUuid(123456789L);
+        user.setNickname("墨客");
+        user.setAvatar("avatar/demo.png");
+
+        PortalUserProfileVO vo = MapstructUtils.convert(user, PortalUserProfileVO.class);
+        assertEquals("123456789", vo.getLtUuid());
+        assertEquals("墨客", vo.getNickname());
+        assertEquals("avatar/demo.png", vo.getAvatar());
     }
 }

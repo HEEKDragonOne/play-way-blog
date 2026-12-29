@@ -2,17 +2,26 @@ package com.tothefor.marketing.service.impl;
 
 import com.tothefor.core.BizErrors;
 import com.tothefor.core.constant.CoreConstants;
+import com.tothefor.core.service.UserNicknameProvider;
 import com.tothefor.core.util.Condition;
+import com.tothefor.core.util.MapstructUtils;
 import com.tothefor.marketing.service.MarketingRelationService;
+import com.tothefor.marketing.vo.MarketingRelationVO;
 import com.tothefor.relation.api.RelationApi;
 import com.tothefor.relation.bo.RelationActivityBO;
 import com.tothefor.relation.vo.RelationActivityVO;
 import com.tothefor.relation.vo.RelationVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** 后台关联组件管理服务实现 */
 @Service
@@ -20,6 +29,7 @@ import java.util.Objects;
 public class MarketingRelationServiceImpl implements MarketingRelationService {
 
     private final RelationApi relationApi;
+    private final ObjectProvider<UserNicknameProvider> nicknameProviderProvider;
 
     @Override
     public List<RelationActivityVO> listActivities(String keyword, Integer status) {
@@ -60,9 +70,26 @@ public class MarketingRelationServiceImpl implements MarketingRelationService {
     }
 
     @Override
-    public List<RelationVO> listRelations(Long activityId, String userId) {
+    public List<MarketingRelationVO> listRelations(Long activityId, String userId) {
         RelationActivityVO activity = requireOwnedActivity(activityId);
-        return relationApi.listRelations(activity.getBusinessCode(), activity.getRelationCode(), userId);
+        List<RelationVO> relations = relationApi.listRelations(
+                activity.getBusinessCode(), activity.getRelationCode(), userId);
+        if (relations.isEmpty()) {
+            return List.of();
+        }
+        Set<String> userIds = relations.stream()
+                .flatMap(r -> Stream.of(r.getUserId(), r.getTargetUserId()))
+                .filter(StringUtils::hasText)
+                .collect(Collectors.toSet());
+        UserNicknameProvider provider = nicknameProviderProvider == null
+                ? null : nicknameProviderProvider.getIfAvailable();
+        Map<String, String> nicknames = provider == null ? Map.of() : provider.findNicknames(userIds);
+        return relations.stream().map(r -> {
+            MarketingRelationVO vo = MapstructUtils.convert(r, MarketingRelationVO.class);
+            vo.setUserNickname(nicknames.get(r.getUserId()));
+            vo.setTargetUserNickname(nicknames.get(r.getTargetUserId()));
+            return vo;
+        }).toList();
     }
 
     @Override
